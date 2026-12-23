@@ -1,0 +1,305 @@
+
+ RUN  v5.1.2 D:/Code/video-downloader/extension
+
+ ❯ tests/logic.test.ts (32 tests | 19 failed) 16ms
+   ❯ manifest classification (9)
+     × https://a/master.m3u8?token=1  4ms
+     × https://a/play application/vnd.apple.mpegurl; charset=utf-8 0ms
+     × https://a/x application/x-mpegURL 0ms
+     × https://a/m.mpd  0ms
+     × https://a/x application/dash+xml 0ms
+   ❯ player association (BL-02, BL-03, BL-04) (8)
+     × drops child playlists and repeated manifests 1ms
+     × assigns the only manifest with a matching duration 2ms
+     × refuses to guess between similar manifests 1ms
+     × does not assign a manifest with another duration 0ms
+     × reports a stream without any manifest 0ms
+     × reports protection from the manifest or the player 0ms
+     × passes on the only known failure 0ms
+     × keeps complete blobs separate 0ms
+   ❯ labels (5)
+     × never implies sound in silent video 0ms
+     × marks estimates and separate sound 0ms
+     × states unknown resolution 0ms
+     × keeps portrait dimensions accurate 0ms
+     × describes audio 0ms
+   ❯ event revisions (1)
+     × applies the next, ignores old and detects gaps 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 19 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/logic.test.ts > manifest classification > https://a/master.m3u8?token=1 
+ FAIL  tests/logic.test.ts > manifest classification > https://a/play application/vnd.apple.mpegurl; charset=utf-8
+ FAIL  tests/logic.test.ts > manifest classification > https://a/x application/x-mpegURL
+AssertionError: expected null to be 'hls' // Object.is equality
+
+- Expected:
+"hls"
+
++ Received:
+null
+
+ ❯ tests/logic.test.ts:18:68
+     16|     ['https://a/m.mpd', '', 'dash'], ['https://a/x', 'application/dash…
+     17|     ['https://a/seg1.ts', 'video/mp2t', null], ['https://a/c.m4s', 'vi…
+     18|   ])('%s %s', (url, mime, want) => expect(manifestKind(url, mime)).toB…
+       |                                                                    ^
+     19| })
+     20|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/16]⎯
+
+ FAIL  tests/logic.test.ts > manifest classification > https://a/m.mpd 
+ FAIL  tests/logic.test.ts > manifest classification > https://a/x application/dash+xml
+AssertionError: expected null to be 'dash' // Object.is equality
+
+- Expected:
+"dash"
+
++ Received:
+null
+
+ ❯ tests/logic.test.ts:18:68
+     16|     ['https://a/m.mpd', '', 'dash'], ['https://a/x', 'application/dash…
+     17|     ['https://a/seg1.ts', 'video/mp2t', null], ['https://a/c.m4s', 'vi…
+     18|   ])('%s %s', (url, mime, want) => expect(manifestKind(url, mime)).toB…
+       |                                                                    ^
+     19| })
+     20|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/16]⎯
+
+ FAIL  tests/logic.test.ts > player association (BL-02, BL-03, BL-04) > drops child playlists and repeated manifests
+AssertionError: expected [ 'https://a/m', 'https://a/v1', …(1) ] to deeply equal [ 'https://a/m' ]
+
+- Expected
++ Received
+
+  [
+    "https://a/m",
++   "https://a/v1",
++   "https://a/m",
+  ]
+
+ ❯ tests/logic.test.ts:24:48
+     22|   it('drops child playlists and repeated manifests', () => {
+     23|     const a = [asset('https://a/m', 9, ['https://a/v1', 'https://a/v2'…
+     24|     expect(withoutChildren(a).map(x => x.url)).toEqual(['https://a/m'])
+       |                                                ^
+     25|   })
+     26|   it('assigns the only manifest with a matching duration', () =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/16]⎯
+
+ FAIL  tests/logic.test.ts > player association (BL-02, BL-03, BL-04) > assigns the only manifest with a matching duration
+AssertionError: expected { type: 'blob', size: +0 } to match object { type: 'asset', url: 'https://a/1' }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "type": "asset",
+-   "url": "https://a/1",
++   "type": "blob",
+  }
+
+ ❯ tests/logic.test.ts:27:91
+     25|   })
+     26|   it('assigns the only manifest with a matching duration', () =>
+     27|     expect(matchPlayer(mse(102), [asset('https://a/1', 102.1), asset('…
+       |                                                                                           ^
+     28|   it('refuses to guess between similar manifests', () => expect(codeOf…
+     29|   it('does not assign a manifest with another duration', () => expect(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/16]⎯
+
+ FAIL  tests/logic.test.ts > player association (BL-02, BL-03, BL-04) > refuses to guess between similar manifests
+AssertionError: expected 'blob' to be 'AMBIGUOUS_PLAYER' // Object.is equality
+
+Expected: "AMBIGUOUS_PLAYER"
+Received: "blob"
+
+ ❯ tests/logic.test.ts:28:148
+     26|   it('assigns the only manifest with a matching duration', () =>
+     27|     expect(matchPlayer(mse(102), [asset('https://a/1', 102.1), asset('…
+     28|   it('refuses to guess between similar manifests', () => expect(codeOf…
+       |                                                                                                                                                    ^
+     29|   it('does not assign a manifest with another duration', () => expect(…
+     30|   it('reports a stream without any manifest', () => expect(codeOf(matc…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/16]⎯
+
+ FAIL  tests/logic.test.ts > player association (BL-02, BL-03, BL-04) > does not assign a manifest with another duration
+AssertionError: expected 'blob' to be 'UNRESOLVED_BLOB' // Object.is equality
+
+Expected: "UNRESOLVED_BLOB"
+Received: "blob"
+
+ ❯ tests/logic.test.ts:29:130
+     27|     expect(matchPlayer(mse(102), [asset('https://a/1', 102.1), asset('…
+     28|   it('refuses to guess between similar manifests', () => expect(codeOf…
+     29|   it('does not assign a manifest with another duration', () => expect(…
+       |                                                                                                                                  ^
+     30|   it('reports a stream without any manifest', () => expect(codeOf(matc…
+     31|   it('reports protection from the manifest or the player', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/16]⎯
+
+ FAIL  tests/logic.test.ts > player association (BL-02, BL-03, BL-04) > reports a stream without any manifest
+AssertionError: expected 'blob' to be 'UNRESOLVED_BLOB' // Object.is equality
+
+Expected: "UNRESOLVED_BLOB"
+Received: "blob"
+
+ ❯ tests/logic.test.ts:30:95
+     28|   it('refuses to guess between similar manifests', () => expect(codeOf…
+     29|   it('does not assign a manifest with another duration', () => expect(…
+     30|   it('reports a stream without any manifest', () => expect(codeOf(matc…
+       |                                                                                               ^
+     31|   it('reports protection from the manifest or the player', () => {
+     32|     expect(codeOf(matchPlayer(mse(null), [failed('PROTECTED_CONTENT')]…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/16]⎯
+
+ FAIL  tests/logic.test.ts > player association (BL-02, BL-03, BL-04) > reports protection from the manifest or the player
+AssertionError: expected 'blob' to be 'PROTECTED_CONTENT' // Object.is equality
+
+Expected: "PROTECTED_CONTENT"
+Received: "blob"
+
+ ❯ tests/logic.test.ts:32:75
+     30|   it('reports a stream without any manifest', () => expect(codeOf(matc…
+     31|   it('reports protection from the manifest or the player', () => {
+     32|     expect(codeOf(matchPlayer(mse(null), [failed('PROTECTED_CONTENT')]…
+       |                                                                           ^
+     33|     expect(codeOf(matchPlayer(mse(102, true), [asset('https://a/1', 10…
+     34|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/16]⎯
+
+ FAIL  tests/logic.test.ts > player association (BL-02, BL-03, BL-04) > passes on the only known failure
+AssertionError: expected 'blob' to be 'WORKER_UNAVAILABLE' // Object.is equality
+
+Expected: "WORKER_UNAVAILABLE"
+Received: "blob"
+
+ ❯ tests/logic.test.ts:35:116
+     33|     expect(codeOf(matchPlayer(mse(102, true), [asset('https://a/1', 10…
+     34|   })
+     35|   it('passes on the only known failure', () => expect(codeOf(matchPlay…
+       |                                                                                                                    ^
+     36|   it('keeps complete blobs separate', () => expect(matchPlayer({ ...ms…
+     37| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/16]⎯
+
+ FAIL  tests/logic.test.ts > player association (BL-02, BL-03, BL-04) > keeps complete blobs separate
+AssertionError: expected { type: 'blob', size: +0 } to deeply equal { type: 'blob', size: 7 }
+
+- Expected
++ Received
+
+  {
+-   "size": 7,
++   "size": 0,
+    "type": "blob",
+  }
+
+ ❯ tests/logic.test.ts:36:134
+     34|   })
+     35|   it('passes on the only known failure', () => expect(codeOf(matchPlay…
+     36|   it('keeps complete blobs separate', () => expect(matchPlayer({ ...ms…
+       |                                                                                                                                      ^
+     37| })
+     38|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/16]⎯
+
+ FAIL  tests/logic.test.ts > labels > never implies sound in silent video
+AssertionError: expected '' to be '720p · 30 fps · h264 · no sound · siz…' // Object.is equality
+
+- Expected
++ Received
+
+- 720p · 30 fps · h264 · no sound · size unknown
+
+ ❯ tests/logic.test.ts:42:78
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/16]⎯
+
+ FAIL  tests/logic.test.ts > labels > marks estimates and separate sound
+AssertionError: expected '' to be '720p · 60 fps · h264 · with sound · a…' // Object.is equality
+
+- Expected
++ Received
+
+- 720p · 60 fps · h264 · with sound · about 50 MB
+
+ ❯ tests/logic.test.ts:43:138
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/16]⎯
+
+ FAIL  tests/logic.test.ts > labels > states unknown resolution
+AssertionError: expected '' to be 'Original quality · with sound · 1.5 MB' // Object.is equality
+
+- Expected
++ Received
+
+- Original quality · with sound · 1.5 MB
+
+ ❯ tests/logic.test.ts:44:161
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/16]⎯
+
+ FAIL  tests/logic.test.ts > labels > keeps portrait dimensions accurate
+AssertionError: expected '' to be '1080×1920 · 30 fps · h264 · with soun…' // Object.is equality
+
+- Expected
++ Received
+
+- 1080×1920 · 30 fps · h264 · with sound · 1.0 MB
+
+ ❯ tests/logic.test.ts:45:141
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/16]⎯
+
+ FAIL  tests/logic.test.ts > labels > describes audio
+AssertionError: expected '' to be 'Audio only · vi · aac · size unknown' // Object.is equality
+
+- Expected
++ Received
+
+- Audio only · vi · aac · size unknown
+
+ ❯ tests/logic.test.ts:46:131
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/16]⎯
+
+ FAIL  tests/logic.test.ts > event revisions > applies the next, ignores old and detects gaps
+AssertionError: expected 'applied' to be 'stale' // Object.is equality
+
+Expected: "stale"
+Received: "applied"
+
+ ❯ tests/logic.test.ts:53:43
+     51|   it('applies the next, ignores old and detects gaps', () => {
+     52|     const s = { revision: 5, jobs: [job('a', 5)] }
+     53|     expect(applyEvent(s, 5, job('a', 5))).toBe('stale')
+       |                                           ^
+     54|     expect(applyEvent(s, 6, job('b', 6))).toBe('applied')
+     55|     expect(s).toMatchObject({ revision: 6, jobs: [{ id: 'b' }, { id: '…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/16]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  19 failed | 13 passed (32)
+   Start at  01:32:36
+   Duration  205ms (import 57%, transform 25%, tests 15%, worker 3%)
+

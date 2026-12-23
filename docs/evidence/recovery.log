@@ -1,0 +1,9 @@
+PASS [recovery] LC-06 Kill the worker during transfer, restart, resume the verified range (12181 ms)
+PASS [recovery] LC-06 Kill the worker during merging: no orphan writer, then recovery (10852 ms)
+PASS [recovery] LC-07 Simultaneous identical requests, lost acknowledgement, conflicting reuse (384 ms)
+PASS [recovery] LC-08 Crash before publish, then reconcile (1223 ms)
+PASS [recovery] LC-08 Crash after publish, then reconcile (1226 ms)
+PASS [recovery] SETUP-01 Startup registration is reversible (1277 ms)
+PASS [recovery] LC-06 No staging remains (0 ms)
+PASS [recovery] SETUP-02 Uninstall removes the program and registration and keeps downloads (577 ms)
+[recovery] 8 passed, 0 failed

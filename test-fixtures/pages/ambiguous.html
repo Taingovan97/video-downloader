@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><title>Two similar players</title><style>body{margin:20px;font-family:sans-serif}video{width:640px;height:360px;background:#000;display:block;margin-bottom:20px}</style>
+<video id="a" muted controls></video><video id="b" muted controls></video><script src="/lib/hls.js"></script>
+<script>for (const [el, src] of [[a, '/media/uhd/master.m3u8'], [b, '/media/variants/master.m3u8']]) { const h = new Hls(); h.loadSource(src); h.attachMedia(el) }</script>

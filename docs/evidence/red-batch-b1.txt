@@ -1,0 +1,41 @@
+--- FAIL: TestResumesWithRangeAfterInterruption (0.00s)
+    downloader_test.go:74: not implemented
+--- FAIL: TestRestartsWhenSourceChangedOrRangeUnsupported (0.00s)
+    downloader_test.go:125: changed not implemented
+--- FAIL: TestResumesFromJournalInANewProcess (0.00s)
+    downloader_test.go:161: not implemented
+--- FAIL: TestRetryPolicy (0.00s)
+    downloader_test.go:188: 503: err=not implemented hits=0
+    downloader_test.go:188: 429: err=not implemented hits=0
+    downloader_test.go:188: 404: err=not implemented hits=0
+    downloader_test.go:188: 500: err=not implemented hits=0
+--- FAIL: TestHonorsRetryAfter (0.00s)
+    downloader_test.go:205: not implemented after 0s
+--- FAIL: TestExpiredPartsAreRefreshedOnce (0.00s)
+    downloader_test.go:234: err=not implemented refreshes=0 want <nil>
+    downloader_test.go:234: err=not implemented refreshes=0 want RESELECT_REQUIRED
+    downloader_test.go:234: err=not implemented refreshes=0 want EXPIRED_OR_FORBIDDEN
+--- FAIL: TestDiskFullIsReportedWithoutRetry (0.00s)
+    downloader_test.go:259: not implemented hits=0
+FAIL
+FAIL	streamcatch/internal/downloader	0.025s
+--- FAIL: TestMuxKeepsPictureSoundAndSync (0.00s)
+    media_test.go:33: not implemented
+--- FAIL: TestVerifyRejectsWrongOutput (0.01s)
+    media_test.go:78: unexpected audio: <nil>
+    media_test.go:78: wrong fps: <nil>
+    media_test.go:78: too short: <nil>
+    media_test.go:78: truncated: <nil>
+    media_test.go:78: garbage: <nil>
+    media_test.go:78: damaged payload: <nil>
+    media_test.go:78: missing audio: <nil>
+    media_test.go:78: wrong size: <nil>
+    media_test.go:78: wrong codec: <nil>
+--- FAIL: TestMuxFailures (0.00s)
+    media_test.go:93: corrupt input: not implemented
+    media_test.go:96: nonzero exit: not implemented
+    media_test.go:99: missing ffmpeg: not implemented
+    media_test.go:104: cancel: not implemented
+FAIL
+FAIL	streamcatch/internal/media	0.029s
+FAIL

@@ -1,0 +1,144 @@
+--- FAIL: TestTransitions (0.00s)
+    rules_test.go:13: PENDING -> QUEUED must be allowed
+    rules_test.go:13: QUEUED -> EXTRACTING must be allowed
+    rules_test.go:13: EXTRACTING -> DOWNLOADING must be allowed
+    rules_test.go:13: DOWNLOADING -> MERGING must be allowed
+    rules_test.go:13: DOWNLOADING -> VERIFYING must be allowed
+    rules_test.go:13: MERGING -> VERIFYING must be allowed
+    rules_test.go:13: VERIFYING -> COMPLETED must be allowed
+    rules_test.go:13: FAILED -> QUEUED must be allowed
+    rules_test.go:13: CANCELLED -> QUEUED must be allowed
+    rules_test.go:13: DOWNLOADING -> PAUSED must be allowed
+    rules_test.go:13: PAUSED -> QUEUED must be allowed
+    rules_test.go:13: DOWNLOADING -> QUEUED must be allowed
+    rules_test.go:13: MERGING -> FAILED must be allowed
+--- FAIL: TestSafeFileName (0.00s)
+    rules_test.go:31: SafeFileName("a/b:c*?\"<>|d") = "a/b:c*?\"<>|d", want "a b c d"
+    rules_test.go:31: SafeFileName("CON") = "CON", want "_CON"
+    rules_test.go:31: SafeFileName("nul.txt") = "nul.txt", want "_nul.txt"
+    rules_test.go:31: SafeFileName("  trailing. . ") = "  trailing. . ", want "trailing"
+    rules_test.go:31: SafeFileName("") = "", want "video"
+    rules_test.go:31: SafeFileName("...") = "...", want "video"
+    rules_test.go:31: SafeFileName("a\x00b\nc") = "a\x00b\nc", want "a b c"
+    rules_test.go:31: SafeFileName("..\\..\\Windows\\evil") = "..\\..\\Windows\\evil", want "Windows evil"
+    rules_test.go:31: SafeFileName("abc\u202egpj.exe") = "abc\u202egpj.exe", want "abcgpj.exe"
+    rules_test.go:35: name too long: 500
+FAIL
+FAIL	streamcatch/internal/domain	0.029s
+--- FAIL: TestAdaptiveSourcesListExactlyTheRealQualities (0.00s)
+    extractor_test.go:64: hls: heights []
+--- FAIL: TestVariantsSharingHeightStayDistinct (0.00s)
+    extractor_test.go:105: got map[]
+--- FAIL: TestDirectMedia (0.00s)
+    extractor_test.go:118: /progressive.mp4: []
+--- FAIL: TestRejectedManifests (0.00s)
+    extractor_test.go:149: /bad.mpd: got <nil>, want MALFORMED_MANIFEST
+    extractor_test.go:149: /live.mpd: got <nil>, want UNSUPPORTED_LIVE
+    extractor_test.go:149: /drm.mpd: got <nil>, want PROTECTED_CONTENT
+    extractor_test.go:149: /aes.m3u8: got <nil>, want UNSUPPORTED_ENCRYPTION
+    extractor_test.go:149: /empty.m3u8: got <nil>, want MALFORMED_MANIFEST
+    extractor_test.go:149: /page.html: got <nil>, want UNSUPPORTED_MEDIA
+    extractor_test.go:149: /drm.m3u8: got <nil>, want PROTECTED_CONTENT
+    extractor_test.go:149: /live.m3u8: got <nil>, want UNSUPPORTED_LIVE
+    extractor_test.go:149: /localseg.m3u8: got <nil>, want BLOCKED_DESTINATION
+    extractor_test.go:153: 404: <nil>
+    extractor_test.go:156: blob: <nil>
+--- FAIL: TestDASHNestedBaseURLAndDurationTemplate (0.00s)
+panic: runtime error: index out of range [0] with length 0 [recovered, repanicked]
+
+goroutine 20 [running]:
+testing.tRunner.func1.2({0x7ff61b1f8360, 0xc0001a4108})
+	C:/Program Files/Go/src/testing/testing.go:1872 +0x239
+testing.tRunner.func1()
+	C:/Program Files/Go/src/testing/testing.go:1875 +0x35b
+panic({0x7ff61b1f8360?, 0xc0001a4108?})
+	C:/Program Files/Go/src/runtime/panic.go:783 +0x132
+streamcatch/internal/extractor.TestDASHNestedBaseURLAndDurationTemplate(0xc0001b21c0)
+	D:/Code/video-downloader/native/internal/extractor/extractor_test.go:166 +0x433
+testing.tRunner(0xc0001b21c0, 0x7ff61b240960)
+	C:/Program Files/Go/src/testing/testing.go:1934 +0xc3
+created by testing.(*T).Run in goroutine 1
+	C:/Program Files/Go/src/testing/testing.go:1997 +0x44b
+FAIL	streamcatch/internal/extractor	0.024s
+--- FAIL: TestCheckIP (0.00s)
+    guard_test.go:14: 10.0.0.1 must be blocked
+    guard_test.go:14: 172.16.5.4 must be blocked
+    guard_test.go:14: 192.168.1.1 must be blocked
+    guard_test.go:14: 169.254.169.254 must be blocked
+    guard_test.go:14: 100.64.0.1 must be blocked
+    guard_test.go:14: 0.0.0.0 must be blocked
+    guard_test.go:14: 224.0.0.1 must be blocked
+    guard_test.go:14: 255.255.255.255 must be blocked
+    guard_test.go:14: :: must be blocked
+    guard_test.go:14: fe80::1 must be blocked
+    guard_test.go:14: fc00::1 must be blocked
+    guard_test.go:14: ff02::1 must be blocked
+    guard_test.go:14: ::ffff:10.0.0.1 must be blocked
+    guard_test.go:14: 64:ff9b::a00:1 must be blocked
+    guard_test.go:14: 198.18.0.1 must be blocked
+    guard_test.go:14: 192.0.0.8 must be blocked
+    guard_test.go:14: 240.0.0.1 must be blocked
+    guard_test.go:14: 2002:0a00:0001:: must be blocked
+--- FAIL: TestCheckURL (0.00s)
+    guard_test.go:27: file:///c:/x must be rejected
+    guard_test.go:27: blob:https://a/1 must be rejected
+    guard_test.go:27: ftp://a/x must be rejected
+    guard_test.go:27: \\server\share\x must be rejected
+    guard_test.go:27: data:text/plain,x must be rejected
+    guard_test.go:27: https://user:pw@host/x must be rejected
+    guard_test.go:27: http:// must be rejected
+    guard_test.go:27: javascript:1 must be rejected
+FAIL
+FAIL	streamcatch/internal/netguard	0.021s
+--- FAIL: TestFrameRoundTripWithOneByteReads (0.00s)
+    protocol_test.go:22: not implemented
+--- FAIL: TestFrameRejectsInvalidInput (0.00s)
+    protocol_test.go:42: bad utf8: want a framing error, got not implemented
+    protocol_test.go:42: oversized: want a framing error, got not implemented
+    protocol_test.go:42: huge: want a framing error, got not implemented
+    protocol_test.go:42: zero: want a framing error, got not implemented
+    protocol_test.go:47: short body: want ErrUnexpectedEOF, got not implemented
+    protocol_test.go:47: short header: want ErrUnexpectedEOF, got not implemented
+--- FAIL: TestSharedContractExamples (0.00s)
+    protocol_test.go:66: invalid-blob-source.json: error = <nil>
+    protocol_test.go:66: invalid-extra-field.json: error = <nil>
+    protocol_test.go:66: invalid-missing-key.json: error = <nil>
+    protocol_test.go:66: invalid-type.json: error = <nil>
+    protocol_test.go:66: invalid-version.json: error = <nil>
+FAIL
+FAIL	streamcatch/internal/protocol	0.017s
+?   	streamcatch/internal/testmedia	[no test files]
+FAIL
+--- FAIL: TestCheckIP (0.00s)
+    guard_test.go:14: 10.0.0.1 must be blocked
+    guard_test.go:14: 172.16.5.4 must be blocked
+    guard_test.go:14: 192.168.1.1 must be blocked
+    guard_test.go:14: 169.254.169.254 must be blocked
+    guard_test.go:14: 100.64.0.1 must be blocked
+    guard_test.go:14: 0.0.0.0 must be blocked
+    guard_test.go:14: 224.0.0.1 must be blocked
+    guard_test.go:14: 255.255.255.255 must be blocked
+    guard_test.go:14: :: must be blocked
+    guard_test.go:14: fe80::1 must be blocked
+    guard_test.go:14: fc00::1 must be blocked
+    guard_test.go:14: ff02::1 must be blocked
+    guard_test.go:14: ::ffff:10.0.0.1 must be blocked
+    guard_test.go:14: 64:ff9b::a00:1 must be blocked
+    guard_test.go:14: 198.18.0.1 must be blocked
+    guard_test.go:14: 192.0.0.8 must be blocked
+    guard_test.go:14: 240.0.0.1 must be blocked
+    guard_test.go:14: 2002:0a00:0001:: must be blocked
+--- FAIL: TestCheckURL (0.00s)
+    guard_test.go:27: file:///c:/x must be rejected
+    guard_test.go:27: blob:https://a/1 must be rejected
+    guard_test.go:27: ftp://a/x must be rejected
+    guard_test.go:27: \\server\share\x must be rejected
+    guard_test.go:27: data:text/plain,x must be rejected
+    guard_test.go:27: https://user:pw@host/x must be rejected
+    guard_test.go:27: http:// must be rejected
+    guard_test.go:27: javascript:1 must be rejected
+--- FAIL: TestLoopbackFollowsBuildTag (0.00s)
+    guard_test.go:44: loopbackAllowed=false err=<nil> hits=1
+FAIL
+FAIL	streamcatch/internal/netguard	0.018s
+FAIL

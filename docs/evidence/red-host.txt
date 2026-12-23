@@ -1,0 +1,6 @@
+--- FAIL: TestCheckOrigin (0.00s)
+--- FAIL: TestReportsMissingWorkerThenReconnects (0.00s)
+--- FAIL: TestRejectsInvalidRequests (0.00s)
+FAIL
+FAIL	streamcatch/internal/host	0.015s
+FAIL

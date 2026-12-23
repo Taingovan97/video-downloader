@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "streamcatch-protocol-v1",
+  "title": "StreamCatch message envelope, version 1",
+  "type": "object",
+  "required": ["v", "type", "requestId"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "type": { "enum": ["GET_STATUS","CHECK_DEPENDENCIES","EXTRACT_VIDEO","LIST_FORMATS","START_DOWNLOAD","PAUSE_DOWNLOAD","RESUME_DOWNLOAD","CANCEL_DOWNLOAD","RETRY_DOWNLOAD","GET_DOWNLOADS","GET_DOWNLOAD_DETAILS","DOWNLOAD_PROGRESS","DOWNLOAD_STATUS_CHANGED","GET_SETTINGS","UPDATE_SETTINGS","OPEN_FILE","OPEN_FOLDER","WORKER_CONNECTION_CHANGED"] },
+    "requestId": { "type": "string", "maxLength": 128 },
+    "jobId": { "type": "string", "maxLength": 64 },
+    "revision": { "type": "integer", "minimum": 0 },
+    "payload": { "type": "object" },
+    "error": { "type": "object", "required": ["code", "message", "retryable"], "additionalProperties": false,
+      "properties": { "code": { "type": "string" }, "message": { "type": "string" }, "retryable": { "type": "boolean" } } }
+  },
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "START_DOWNLOAD" } }, "not": { "anyOf": [ { "required": ["error"] }, { "required": ["jobId"] } ] } },
+      "then": { "required": ["payload"], "properties": { "payload": { "$ref": "#/definitions/startDownload" } } } }
+  ],
+  "definitions": {
+    "source": { "type": "object", "required": ["url", "kind"], "additionalProperties": false,
+      "properties": { "url": { "type": "string", "pattern": "^https?://", "maxLength": 8192 }, "kind": { "enum": ["unknown", "direct", "hls", "dash", "provider"] }, "pageUrl": { "type": "string" }, "title": { "type": "string", "maxLength": 1000 } } },
+    "startDownload": { "type": "object", "required": ["idempotencyKey", "source", "formatId"], "additionalProperties": false,
+      "properties": { "idempotencyKey": { "type": "string", "minLength": 8, "maxLength": 128 }, "source": { "$ref": "#/definitions/source" }, "formatId": { "type": "string", "minLength": 1 }, "audioFormatId": { "type": "string" }, "container": { "enum": ["", "mp4", "webm", "mkv", "m4a"] } } }
+  }
+}

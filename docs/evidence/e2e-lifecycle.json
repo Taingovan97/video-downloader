@@ -1,0 +1,157 @@
+{
+  "suite": "lifecycle",
+  "started": "2026-12-23T18:45:50.091Z",
+  "finished": "2026-12-23T18:46:31.882Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "Chrome/159.0.8154.113",
+    "ffmpeg": "gyan.dev 9.1 essentials",
+    "treeHash": "7ca3ca646236123e"
+  },
+  "results": [
+    {
+      "id": "LC-01",
+      "title": "Close the popup during transfer",
+      "result": "PASS",
+      "actual": {
+        "at": "2026-12-23T18:45:53.437Z",
+        "workerPid": 3976,
+        "serverBytes": [
+          4390912,
+          5701632,
+          10027008
+        ],
+        "jobBytes": 5439488,
+        "attempts": 1,
+        "popupShowed": {
+          "state": "DOWNLOADING",
+          "bytes": 3901
+        }
+      },
+      "ms": 1581
+    },
+    {
+      "id": "LC-02",
+      "title": "Close the source tab",
+      "result": "PASS",
+      "actual": {
+        "at": "2026-12-23T18:45:55.018Z",
+        "workerPid": 3976,
+        "serverBytes": [
+          10059776,
+          10223616,
+          14548992
+        ],
+        "jobBytes": 9043968,
+        "attempts": 1
+      },
+      "ms": 1284
+    },
+    {
+      "id": "LC-03",
+      "title": "Terminate and wake the service worker",
+      "result": "PASS",
+      "actual": {
+        "at": "2026-12-23T18:45:56.303Z",
+        "workerPid": 3976,
+        "serverBytes": [
+          14647296,
+          17203200,
+          21528576
+        ],
+        "jobBytes": 16252928,
+        "attempts": 1,
+        "restored": {
+          "state": "DOWNLOADING",
+          "bytes": 12648448
+        }
+      },
+      "ms": 1931
+    },
+    {
+      "id": "LC-04",
+      "title": "Terminate the native host, then reconnect",
+      "result": "PASS",
+      "actual": {
+        "at": "2026-12-23T18:45:58.233Z",
+        "workerPid": 3976,
+        "serverBytes": [
+          21561344,
+          31326208,
+          35651584
+        ],
+        "jobBytes": 30670848,
+        "attempts": 1,
+        "killedHosts": [
+          34528
+        ],
+        "newHosts": [
+          49904
+        ],
+        "restored": {
+          "state": "DOWNLOADING",
+          "bytes": 23461888
+        }
+      },
+      "ms": 3955
+    },
+    {
+      "id": "LC-05",
+      "title": "Exit Chrome completely, then reopen it",
+      "result": "PASS",
+      "actual": {
+        "at": "2026-12-23T18:46:03.303Z",
+        "workerPid": 3976,
+        "serverBytes": [
+          39747584,
+          44662784,
+          51871744
+        ],
+        "jobBytes": 46923776,
+        "attempts": 1,
+        "chromeProcessesBefore": 10,
+        "chromeProcessesDuring": 0,
+        "hostProcessesDuring": 0,
+        "shownAfterReopen": {
+          "state": "DOWNLOADING",
+          "bytes": 52297728
+        },
+        "media": {
+          "Width": 1920,
+          "Height": 1080,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102,
+          "VideoDuration": 102,
+          "AudioDuration": 102,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 5243082.031983252,
+          "SyncOffset": 0
+        }
+      },
+      "ms": 28795
+    },
+    {
+      "id": "AC-09",
+      "title": "Stopped worker gives an actionable message",
+      "result": "PASS",
+      "actual": "The download worker is not running. Start it with scripts\\worker.ps1 -Action Start",
+      "ms": 233
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall removes the program and registration and keeps downloads",
+      "result": "PASS",
+      "actual": {
+        "downloadsKept": 1
+      },
+      "ms": 578
+    }
+  ]
+}

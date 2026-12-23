@@ -1,0 +1,21 @@
+# Instructions for agents working on StreamCatch
+
+Before changing anything, read in this order:
+
+1. `StreamCatch_Master_Prompt.md` – the specification. Use the mode the user names.
+2. `CRITICAL_CONSTRAINTS.md` – five mandatory gates. No change may weaken them.
+3. `IMPLEMENTATION_PLAN.md` – current phase, feature status, next executable step.
+4. `VERIFICATION_REPORT.md` and `REQUIREMENTS_TRACEABILITY.md` – what has actually been observed.
+5. `ARCHITECTURE.md` – process ownership and trust boundaries.
+
+Rules:
+
+- Only `VERIFIED` means complete, and it needs evidence from an executed run in `docs/evidence/`. Blocked or unrun is never a pass.
+- Changing code invalidates the evidence that depended on it. Rerun, then update the report.
+- Never delete, skip or loosen a test to hide a defect.
+- The native host never owns jobs, SQLite or media processes. The worker does.
+- Never pass a `blob:` URL to the worker. Never list segments as videos.
+- Loopback access exists only in binaries built with `-tags testfixtures`. Release builds must refuse it.
+- Browser tests use an isolated profile. Never terminate the user's Chrome; stop only PIDs the test started.
+- Never log or report signed URLs, cookies or tokens.
+- No attempts to bypass DRM, paywalls or access controls.

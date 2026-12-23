@@ -1,0 +1,56 @@
+--- FAIL: TestDownloadsProduceExactlyTheSelection (0.00s)
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/uhd (0.04s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/hls360 (0.04s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/hls720vi (0.04s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/audioOnlyVi (0.04s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/hls1080en (0.04s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/dash720en (0.04s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/dash1080vi (0.04s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/720vp9 (0.07s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/silent (0.07s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/progressive (0.08s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/720p60 (0.08s)
+        service_test.go:157: not implemented
+    --- FAIL: TestDownloadsProduceExactlyTheSelection/webm (0.08s)
+        service_test.go:157: not implemented
+--- FAIL: TestFailuresNeverPublish (0.00s)
+    --- FAIL: TestFailuresNeverPublish/disk_full (0.00s)
+        service_test.go:214: not implemented
+    --- FAIL: TestFailuresNeverPublish/no_ffmpeg (0.00s)
+        service_test.go:214: not implemented
+    --- FAIL: TestFailuresNeverPublish/empty_segments (0.00s)
+        service_test.go:214: not implemented
+    --- FAIL: TestFailuresNeverPublish/exhausted_retry (0.00s)
+        service_test.go:214: not implemented
+    --- FAIL: TestFailuresNeverPublish/missing_segment (0.00s)
+        service_test.go:214: not implemented
+    --- FAIL: TestFailuresNeverPublish/expired_for_good (0.00s)
+        service_test.go:214: not implemented
+    --- FAIL: TestFailuresNeverPublish/garbage_segment (0.00s)
+        service_test.go:214: not implemented
+--- FAIL: TestRetryKeepsJobIdentityAndResumes (0.00s)
+    service_test.go:241: not implemented
+--- FAIL: TestIdempotency (0.05s)
+    service_test.go:284: 0 jobs, not implemented
+--- FAIL: TestCancelDuringDownloadAndMerge (0.00s)
+    --- FAIL: TestCancelDuringDownloadAndMerge/download (0.00s)
+        service_test.go:317: not implemented
+    --- FAIL: TestCancelDuringDownloadAndMerge/merge (0.00s)
+        service_test.go:317: not implemented
+--- FAIL: TestExistingFilesAreNeverOverwritten (0.07s)
+    service_test.go:351: not implemented
+--- FAIL: TestSnapshotHasNoEventGapAndHidesURLs (0.08s)
+    service_test.go:371: io: read/write on closed pipe
+FAIL
+FAIL	streamcatch/internal/worker	0.303s
+FAIL

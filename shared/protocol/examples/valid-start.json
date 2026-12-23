@@ -1,0 +1,1 @@
+{"v":1,"type":"START_DOWNLOAD","requestId":"r2","payload":{"idempotencyKey":"0b9d7c1e-key","source":{"url":"https://media.example/master.m3u8","kind":"hls","pageUrl":"https://media.example/watch","title":"Tiêu đề"},"formatId":"hls-v-1920x1080-h264-1","audioFormatId":"hls-a-vi"}}

@@ -1,0 +1,122 @@
+{
+  "suite": "recovery",
+  "started": "2026-12-23T18:45:50.097Z",
+  "finished": "2026-12-23T18:46:18.909Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "not used",
+    "ffmpeg": "gyan.dev 9.1 essentials",
+    "treeHash": "7ca3ca646236123e"
+  },
+  "results": [
+    {
+      "id": "LC-06",
+      "title": "Kill the worker during transfer, restart, resume the verified range",
+      "result": "PASS",
+      "actual": {
+        "workerPids": [
+          17156,
+          49980
+        ],
+        "bytesAtKill": 41582592,
+        "resumedWith": "bytes=37289984-",
+        "totalServed": 130186093,
+        "attempts": 2
+      },
+      "ms": 12181
+    },
+    {
+      "id": "LC-06",
+      "title": "Kill the worker during merging: no orphan writer, then recovery",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "3f18f1537ddbe54425199605",
+          "state": "COMPLETED",
+          "attempts": 2,
+          "formatId": "hls-v-1920x1080-0-h264-9817345",
+          "audioFormatId": "",
+          "file": "Case 2 [1080p en].mp4"
+        },
+        "media": {
+          "Width": 1920,
+          "Height": 1080,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102.037333,
+          "VideoDuration": 102,
+          "AudioDuration": 102.037333,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 116999921.04536007,
+          "SyncOffset": 0.030000000000000027
+        }
+      },
+      "ms": 10852
+    },
+    {
+      "id": "LC-07",
+      "title": "Simultaneous identical requests, lost acknowledgement, conflicting reuse",
+      "result": "PASS",
+      "actual": {
+        "identicalRequests": 13,
+        "jobs": 1,
+        "conflict": "IDEMPOTENCY_CONFLICT"
+      },
+      "ms": 384
+    },
+    {
+      "id": "LC-08",
+      "title": "Crash before publish, then reconcile",
+      "result": "PASS",
+      "actual": {
+        "crashedWithFiles": 0,
+        "attempts": 1,
+        "sameContent": true
+      },
+      "ms": 1223
+    },
+    {
+      "id": "LC-08",
+      "title": "Crash after publish, then reconcile",
+      "result": "PASS",
+      "actual": {
+        "crashedWithFiles": 1,
+        "attempts": 1,
+        "sameContent": true
+      },
+      "ms": 1226
+    },
+    {
+      "id": "SETUP-01",
+      "title": "Startup registration is reversible",
+      "result": "PASS",
+      "actual": {
+        "on": "Worker: running (PID 756); starts at sign-in: True; host registered: True",
+        "off": "Worker: running (PID 756); starts at sign-in: False; host registered: True"
+      },
+      "ms": 1277
+    },
+    {
+      "id": "LC-06",
+      "title": "No staging remains",
+      "result": "PASS",
+      "actual": [],
+      "ms": 0
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall removes the program and registration and keeps downloads",
+      "result": "PASS",
+      "actual": {
+        "downloadsKept": 5
+      },
+      "ms": 577
+    }
+  ]
+}

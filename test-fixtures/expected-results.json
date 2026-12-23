@@ -1,0 +1,12 @@
+{
+  "seed": "lavfi testsrc2 and sine are deterministic; no random seed is used",
+  "tolerances": { "durationSeconds": 0.25, "fps": 0.01, "syncSeconds": 0.1, "toneRatio": 10 },
+  "tones": { "start": 1000, "end": 2000, "en": 440, "vi": 880 },
+  "markers": { "startColor": "red", "endColor": "blue", "seconds": 1 },
+  "adaptive": { "duration": 102, "fps": 30, "videoCodec": "h264", "audioCodec": "aac", "segmentSeconds": 1, "minSegments": 100, "languages": ["en", "vi"],
+    "renditions": [ { "width": 640, "height": 360 }, { "width": 854, "height": 480 }, { "width": 1280, "height": 720 }, { "width": 1920, "height": 1080 } ] },
+  "variants": { "duration": 8, "formats": [ { "height": 720, "fps": 30, "codec": "h264" }, { "height": 720, "fps": 60, "codec": "h264" }, { "height": 720, "fps": 30, "codec": "vp9" } ] },
+  "uhd": { "duration": 8, "width": 3840, "height": 2160 },
+  "progressive": { "duration": 12, "width": 1280, "height": 720, "fps": 30, "language": "en" },
+  "slow": { "duration": 102, "width": 1920, "height": 1080 }
+}

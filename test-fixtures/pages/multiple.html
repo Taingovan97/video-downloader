@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Two players</title><style>body{margin:20px;font-family:sans-serif}video{width:640px;height:360px;background:#000;display:block;margin-bottom:20px}</style>
+<video id="a" muted controls></video><video id="b" muted controls></video><button id="swap">swap</button><script src="/lib/hls.js"></script>
+<script>
+const load = (el, src) => { const h = new Hls({ maxBufferLength: 5 }); h.loadSource(src); h.attachMedia(el); return h }
+let ha = load(a, '/media/hls/master.m3u8'); load(b, '/media/variants/master.m3u8')
+swap.onclick = () => { ha.destroy(); a.src = '/media/progressive.mp4' }
+</script>

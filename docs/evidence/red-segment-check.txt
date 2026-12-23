@@ -1,0 +1,6 @@
+--- FAIL: TestSegmentsMustContainMedia (0.04s)
+    downloader_test.go:281: html: <nil> after 1 tries
+    downloader_test.go:288: content differs: 3304 bytes, want 2256
+FAIL
+FAIL	streamcatch/internal/downloader	0.090s
+FAIL

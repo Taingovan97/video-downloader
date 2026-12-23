@@ -1,0 +1,2 @@
+<!doctype html><meta charset="utf-8"><title>Complete blob</title><style>body{margin:20px;font-family:sans-serif}video{width:640px;height:360px;background:#000;display:block;margin-bottom:20px}</style>
+<video id="v" muted controls></video><script>fetch('/media/progressive.mp4').then(r => r.blob()).then(b => { v.src = URL.createObjectURL(b) })</script>

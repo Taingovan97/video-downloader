@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Unresolved stream</title><style>body{margin:20px;font-family:sans-serif}video{width:640px;height:360px;background:#000;display:block;margin-bottom:20px}</style>
+<video id="v" muted controls></video>
+<script>
+const ms = new MediaSource(); v.src = URL.createObjectURL(ms)
+ms.onsourceopen = async () => {
+  const sb = ms.addSourceBuffer('video/mp4; codecs="avc1.42c01e"'); ms.duration = 102
+  for (const n of ['init_0', 'chunk_0_00001', 'chunk_0_00002', 'chunk_0_00003']) {
+    const b = await (await fetch('/opaque/' + n)).arrayBuffer()
+    await new Promise(r => { sb.onupdateend = r; sb.appendBuffer(b) })
+  }
+}
+</script>

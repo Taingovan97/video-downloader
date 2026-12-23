@@ -1,0 +1,107 @@
+{
+  "suite": "release",
+  "started": "2026-12-23T18:45:50.092Z",
+  "finished": "2026-12-23T18:45:59.345Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "not used",
+    "ffmpeg": "gyan.dev 9.1 essentials",
+    "treeHash": "7ca3ca646236123e"
+  },
+  "results": [
+    {
+      "id": "SEC-01",
+      "title": "Release worker refuses local and private destinations",
+      "result": "PASS",
+      "actual": {
+        "<fixture>/media/progressive.mp4": "BLOCKED_DESTINATION",
+        "http://localhost/x": "BLOCKED_DESTINATION",
+        "http://192.168.0.1/x": "BLOCKED_DESTINATION",
+        "http://169.254.169.254/latest": "BLOCKED_DESTINATION",
+        "http://[::1]/x": "BLOCKED_DESTINATION",
+        "http://2130706433/x": "BLOCKED_DESTINATION"
+      },
+      "ms": 21
+    },
+    {
+      "id": "SEC-02",
+      "title": "Release artifacts contain no fixture privileges",
+      "result": "PASS",
+      "actual": {
+        "permissions": [
+          "nativeMessaging",
+          "scripting",
+          "storage",
+          "webRequest",
+          "activeTab"
+        ],
+        "optional": [
+          "http://*/*",
+          "https://*/*"
+        ]
+      },
+      "ms": 21
+    },
+    {
+      "id": "AC-09",
+      "title": "Dependency diagnostics",
+      "result": "PASS",
+      "actual": [
+        {
+          "name": "ffmpeg",
+          "ok": true,
+          "version": "ffmpeg version 9.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+        },
+        {
+          "name": "ffprobe",
+          "ok": true,
+          "version": "ffprobe version 9.1-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+        },
+        {
+          "name": "yt-dlp",
+          "ok": true,
+          "version": "2026.12.12"
+        },
+        {
+          "name": "node",
+          "ok": true,
+          "version": "v24.6.0"
+        }
+      ],
+      "ms": 1292
+    },
+    {
+      "id": "QD-05 (discovery only)",
+      "title": "Live YouTube formats match an independent yt-dlp listing",
+      "result": "PASS",
+      "actual": {
+        "title": "Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film",
+        "heights": [
+          144,
+          240,
+          360,
+          480,
+          720,
+          1080,
+          1440,
+          2160
+        ],
+        "formats": 54,
+        "languages": [
+          "en"
+        ]
+      },
+      "ms": 5031
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall removes the program and registration and keeps downloads",
+      "result": "PASS",
+      "actual": {
+        "downloadsKept": 0
+      },
+      "ms": 1675
+    }
+  ]
+}

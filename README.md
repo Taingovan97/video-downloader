@@ -1,0 +1,30 @@
+# StreamCatch
+
+A Windows video downloader: a Chrome extension, a small Native Messaging host and an independent download worker. Download only media you are allowed to save.
+
+**Status: feasibility prototype (phases 0 and 1).** Direct MP4/WebM and unencrypted HLS/DASH downloads work against the local test laboratory. YouTube and other providers cannot be
+downloaded yet. See `FEASIBILITY_REPORT.md` and `IMPLEMENTATION_PLAN.md`.
+
+## Build and test
+
+Needs Windows 10/11 x64, Go 1.25+, Node 24 and Chrome.
+
+```powershell
+scripts\setup-tools.ps1                      # pinned ffmpeg, ffprobe, yt-dlp, checked by SHA-256
+npm ci --prefix extension; npm ci --prefix tests
+scripts\build.ps1                            # dist\release and dist\test
+scripts\test.ps1                             # everything, about one minute; needs internet for one YouTube listing
+scripts\test.ps1 -Suite unit                 # without Chrome
+```
+
+Browser suites open a separate Chrome window with a temporary profile and remove their registrations afterwards.
+
+## First download
+
+1. `scripts\install.ps1` copies host and worker to `%LOCALAPPDATA%\StreamCatch\app`, registers the host for your account and starts the worker. Add `-RegisterStartup` to start it at sign-in.
+2. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select `dist\release\extension`. The ID must be the one in `extension\identity.json`; otherwise rerun `install.ps1 -ExtensionId <id>`.
+3. Open a page with a video, click the StreamCatch icon and choose **Find videos on this site**.
+4. Use **Download this video** on the player. Files go to `Downloads\StreamCatch`.
+
+`scripts\worker.ps1 -Action Status` shows worker, startup and registration. The log is `%LOCALAPPDATA%\StreamCatch\data\worker.log`.
+`scripts\uninstall.ps1` reverses the installation and keeps your downloads; `-RemoveHistory` also deletes the history.
