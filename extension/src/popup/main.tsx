@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { formatLabel } from '../detection/logic'
-import type { Asset, Job, PopupRequest, ProtocolError, View } from '../types'
+import type { Job, Metadata, PageItem, PageState, PopupRequest, ProtocolError, View } from '../types'
 import './popup.css'
 
 async function ask<T>(m: PopupRequest): Promise<T> {
@@ -24,49 +24,86 @@ function JobRow({ job, act }: { job: Job; act: (a: 'CANCEL_DOWNLOAD' | 'RETRY_DO
   </li>
 }
 
+const clock = (s: number) => new Date(Math.round(s) * 1000).toISOString().slice(s >= 3600 ? 11 : 14, 19)
+
+function Item({ item, report }: { item: PageItem; report: (e: unknown) => void }) {
+  const [loaded, setLoaded] = useState<Metadata>()
+  const [state, setState] = useState<'' | 'loading' | 'started'>('')
+  const meta = item.meta ?? loaded, { documentId, url } = item
+  const load = () => {
+    setState('loading')
+    ask<Metadata>({ type: 'POPUP_FORMATS', documentId, url }).then(setLoaded).catch(report).finally(() => { setState('') })
+  }
+  const start = (formatId: string) => { ask({ type: 'POPUP_DOWNLOAD', documentId, url, formatId }).then(() => { setState('started') }).catch(report) }
+  return <li data-asset={url} data-kind={item.kind} className="item">
+    {item.poster && <img src={item.poster} alt="" />}
+    <div>
+      <p>{item.title || 'Untitled video'}</p>
+      <p className="muted">{[item.kind === 'direct' ? 'File' : item.kind === 'blob' ? 'In-page file' : item.kind.toUpperCase(), item.duration ? clock(item.duration) : 'Length unknown'].join(' · ')}</p>
+      {item.error && <p className="error">{item.error.message}</p>}
+      {item.kind === 'blob' && <p className="muted">Use the button on the video to save it.</p>}
+      {meta && <select aria-label="Choose a format to download" value="" onChange={e => { start(e.target.value) }}>
+        <option value="" disabled>Download…</option>{meta.formats.map(f => <option key={f.id} value={f.id}>{formatLabel(f)}</option>)}</select>}
+      {!meta && item.kind === 'direct' && <button disabled={state === 'loading'} onClick={load}>{state === 'loading' ? 'Loading…' : 'Show formats'}</button>}
+      {state === 'started' && <p role="status">Download started.</p>}
+    </div>
+  </li>
+}
+
 function App() {
   const [view, setView] = useState<View | null>(null)
-  const [assets, setAssets] = useState<Asset[]>([])
+  const [page, setPage] = useState<PageState>()
   const [tab, setTab] = useState<chrome.tabs.Tab>()
   const [granted, setGranted] = useState(true)
   const [error, setError] = useState('')
   const report = (e: unknown) => { setError(e instanceof Error ? e.message : 'Something went wrong.') }
-  const origin = tab?.url && /^https?:/.test(tab.url) ? `${new URL(tab.url).protocol}//${new URL(tab.url).hostname}/*` : null
+  const web = tab?.url && /^https?:/.test(tab.url) ? new URL(tab.url) : null
+  const load = async (tabId: number, examine?: 'missing' | 'all') => { setPage(await ask<PageState>({ type: 'POPUP_STATE', tabId, ...(examine ? { examine } : {}) })) }
 
   useEffect(() => {
+    let tabId = -1
     const port = chrome.runtime.connect({ name: 'popup' })
-    port.onMessage.addListener((m: { view: View }) => { setView(m.view) })
+    port.onMessage.addListener((m: { type: 'VIEW'; view: View } | { type: 'PAGE'; tabId: number }) => {
+      if (m.type === 'VIEW') setView(m.view)
+      else if (m.tabId === tabId) load(tabId).catch(report)
+    })
     void (async () => {
       const [t] = await chrome.tabs.query({ active: true, currentWindow: true })
       setTab(t)
-      if (t?.url && /^https?:/.test(t.url)) setGranted(await chrome.permissions.contains({ origins: [`${new URL(t.url).origin.replace(/:\d+$/, '')}/*`] }))
-      const s = await ask<{ view: View; assets: Asset[] }>({ type: 'POPUP_STATE', tabId: t?.id ?? -1 })
-      setView(s.view)
-      setAssets(s.assets)
+      if (t?.id === undefined) return
+      tabId = t.id
+      if (t.url && /^https?:/.test(t.url)) { const u = new URL(t.url); setGranted(await chrome.permissions.contains({ origins: [`${u.protocol}//${u.hostname}/*`] })) }
+      await load(tabId, 'missing')
     })().catch(report)
     return () => { port.disconnect() }
   }, [])
 
-  const enable = async () => {
-    if (origin && await chrome.permissions.request({ origins: [origin] })) {
-      await ask({ type: 'SYNC_PERMISSIONS' })
-      setGranted(true)
-      if (tab?.id !== undefined) await chrome.tabs.reload(tab.id)
-    }
+  // A page that was open before access was granted has no content script yet.
+  const grant = async (origins: string[]) => {
+    if (!await chrome.permissions.request({ origins })) return
+    setGranted(true)
+    if (tab?.id !== undefined) await chrome.tabs.reload(tab.id)
   }
-  const h = view?.health
+  const h = view?.health, id = tab?.id
   return <main>
     <h1>StreamCatch</h1>
     <p data-health={h ? `${h.host}/${h.worker}` : 'unknown'} className={h?.error ? 'error' : 'muted'}>{h?.error?.message ?? (h?.worker ? 'Ready' : 'Connecting…')}</p>
     {error && <p className="error" role="alert">{error}</p>}
-    {origin && !granted && <button onClick={() => void enable().catch(report)}>Find videos on this site</button>}
-    {assets.length > 0 && <><h2>Streams on this page</h2><ul>{assets.map(a => <li key={a.url} data-asset={a.url}>
-      <p>{a.meta ? `${a.kind.toUpperCase()} · ${Math.round(a.meta.duration ?? 0)} s` : a.error?.message}</p>
-      {a.meta && <select aria-label="Choose a format to download" value="" onChange={e => { void ask({ type: 'POPUP_DOWNLOAD', tabId: tab!.id!, url: a.url, formatId: e.target.value }).catch(report) }}>
-        <option value="" disabled>Download…</option>{a.meta.formats.map(f => <option key={f.id} value={f.id}>{formatLabel(f)}</option>)}</select>}
-    </li>)}</ul></>}
+    {web && !granted && <button onClick={() => { grant([`${web.protocol}//${web.hostname}/*`]).catch(report) }}>Find videos on this site</button>}
+    {web && granted && page && id !== undefined && <section data-busy={page.busy}>
+      <h2>Videos on this page</h2>
+      <label><input type="checkbox" data-sc="site" checked={page.enabled} onChange={e => { ask({ type: 'SET_SITE', tabId: id, enabled: e.target.checked }).then(() => load(id)).catch(report) }} /> Find videos on {page.site}</label>
+      {page.enabled && <>
+        <ul>{page.items.map(i => <Item key={i.documentId + i.url} item={i} report={report} />)}</ul>
+        {page.notes.map(n => <p key={n} data-note className="muted">{n}</p>)}
+        {page.blockedFrames.map(o => <p key={o} data-blocked={o}>Embedded content from {o.split('/')[2]} may contain videos. <button onClick={() => { grant([o]).catch(report) }}>Allow access</button></p>)}
+        {page.busy ? <p className="muted" role="status">Looking for videos…</p>
+          : !page.items.length && !page.notes.length && <p className="muted">No videos found. If a video is playing, reload the page.</p>}
+        <button data-sc="refresh" disabled={page.busy} onClick={() => { load(id, 'all').catch(report) }}>Refresh</button>
+      </>}
+    </section>}
     <h2>Downloads</h2>
-    {view?.jobs.length ? <ul>{view.jobs.map(j => <JobRow key={j.id} job={j} act={(a, id) => void ask({ type: 'JOB_ACTION', action: a, jobId: id }).catch(report)} />)}</ul>
+    {view?.jobs.length ? <ul>{view.jobs.map(j => <JobRow key={j.id} job={j} act={(a, jobId) => void ask({ type: 'JOB_ACTION', action: a, jobId }).catch(report)} />)}</ul>
       : <p className="muted">No downloads yet. Use the button on a video to start one.</p>}
   </main>
 }

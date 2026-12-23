@@ -1,0 +1,31 @@
+
+ RUN  v5.1.2 D:/Code/video-downloader/extension
+
+ ❯ tests/page.test.ts (24 tests | 1 failed) 10ms
+   ❯ AC-06 players and manifests of different pages (2)
+     × does not link a surviving player to a stray manifest from before it existed 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/page.test.ts > AC-06 players and manifests of different pages > does not link a surviving player to a stray manifest from before it existed
+AssertionError: expected 'AMBIGUOUS_PLAYER' to be 'https://a/mini.m3u8' // Object.is equality
+
+Expected: "https://a/mini.m3u8"
+Received: "AMBIGUOUS_PLAYER"
+
+ ❯ tests/page.test.ts:210:30
+    208|     see(d, M('mini'), 5110)
+    209|     setPlayers(d, [mini], [])
+    210|     expect(outcome(d, mini)).toBe(M('mini'))
+       |                              ^
+    211|     expect(urls(d)).toEqual([M('mini')])
+    212|     navigate(d, 9000, [mini])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 57 passed (58)
+   Start at  02:20:52
+   Duration  185ms (import 51%, transform 31%, tests 13%, worker 4%)
+

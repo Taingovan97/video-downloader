@@ -1,0 +1,417 @@
+
+ RUN  v5.1.2 D:/Code/video-downloader/extension
+
+ ❯ tests/page.test.ts (22 tests | 21 failed) 14ms
+   ❯ AC-10 one entry per logical asset (7)
+     × merges repeated requests, children and media fragments 5ms
+     × merges the same file across players and frames 1ms
+     × keeps videos apart that differ only in a query parameter 1ms
+     × treats a natively played playlist as the manifest, not as a second file 0ms
+     × lists but does not count what cannot be downloaded 0ms
+     × does not count manifests before they are examined, since they may be children 0ms
+   ❯ AC-06 same-document navigation (8)
+     × removes the old asset and finds the new one 0ms
+     × files a late answer under the page that asked for it 1ms
+     × keeps the asset of a player that survives the navigation, until it is removed 0ms
+     × accepts a manifest fetched just before the address changed 0ms
+     × never falls back to the previous video when durations are equal 0ms
+     × recognizes a manifest that is requested again after returning 0ms
+     × ignores navigation reports that arrive out of order and forgets offered formats 1ms
+     × bounds what it remembers 0ms
+   ❯ discovery is limited to what the user can see (2)
+     × waits for a visible stream 0ms
+     × does not repeat finished work or examine obsolete manifests 0ms
+   ❯ a source replaced without navigation (4)
+     × drops the manifest of the replaced player 0ms
+     × finds it again when the player reattaches without a new request 0ms
+     × prefers a current manifest over a retired one of equal length 0ms
+     × keeps a manifest that another player still uses 0ms
+   ❯ pageKey (1)
+     × ignores anchors but not client-side routes 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 21 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/page.test.ts > AC-10 one entry per logical asset > merges repeated requests, children and media fragments
+AssertionError: expected [] to deeply equal [ 'https://a/m.m3u8' ]
+
+- Expected
++ Received
+
+- [
+-   "https://a/m.m3u8",
+- ]
++ []
+
+ ❯ tests/page.test.ts:25:21
+     23|     observe(d, `${M('m')}#t=5`, 'hls', 6)
+     24|     d.players = [player(), player({ src: 'blob:2' })]
+     25|     expect(urls(d)).toEqual([M('m')])
+       |                     ^
+     26|     expect(badgeCount(pageItems([['d', d]]))).toBe(1)
+     27|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/21]⎯
+
+ FAIL  tests/page.test.ts > AC-10 one entry per logical asset > merges the same file across players and frames
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/page.test.ts:32:45
+     30|     a.players = [direct('https://a/v.mp4'), direct('https://a/v.mp4#t=…
+     31|     b.players = [direct('https://a/v.mp4')]
+     32|     expect(pageItems([['a', a], ['b', b]])).toHaveLength(1)
+       |                                             ^
+     33|   })
+     34|   it('keeps videos apart that differ only in a query parameter', () =>…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/21]⎯
+
+ FAIL  tests/page.test.ts > AC-10 one entry per logical asset > keeps videos apart that differ only in a query parameter
+AssertionError: expected [] to deeply equal [ 'https://a/clip?id=1', …(1) ]
+
+- Expected
++ Received
+
+- [
+-   "https://a/clip?id=1",
+-   "https://a/clip?id=2",
+- ]
++ []
+
+ ❯ tests/page.test.ts:37:21
+     35|     const d = newDoc(1, 0)
+     36|     d.players = [direct('https://a/clip?id=1'), direct('https://a/clip…
+     37|     expect(urls(d)).toEqual(['https://a/clip?id=1', 'https://a/clip?id…
+       |                     ^
+     38|   })
+     39|   it('treats a natively played playlist as the manifest, not as a seco…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/21]⎯
+
+ FAIL  tests/page.test.ts > AC-10 one entry per logical asset > treats a natively played playlist as the manifest, not as a second file
+AssertionError: expected [] to deeply equal [ 'hls' ]
+
+- Expected
++ Received
+
+- [
+-   "hls",
+- ]
++ []
+
+ ❯ tests/page.test.ts:43:52
+     41|     see(d, M('m'), 1)
+     42|     d.players = [direct(M('m'))]
+     43|     expect(pageItems([['d', d]]).map(i => i.kind)).toEqual(['hls'])
+       |                                                    ^
+     44|   })
+     45|   it('lists but does not count what cannot be downloaded', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/21]⎯
+
+ FAIL  tests/page.test.ts > AC-10 one entry per logical asset > lists but does not count what cannot be downloaded
+TypeError: Cannot set properties of undefined (setting 'error')
+ ❯ tests/page.test.ts:48:18
+     46|     const d = newDoc(1, 0)
+     47|     observe(d, M('m'), 'hls', 1)
+     48|     d.assets[0]!.error = { code: 'PROTECTED_CONTENT', message: 'm', re…
+       |                  ^
+     49|     const items = pageItems([['d', d]])
+     50|     expect(items).toHaveLength(1)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/21]⎯
+
+ FAIL  tests/page.test.ts > AC-10 one entry per logical asset > does not count manifests before they are examined, since they may be children
+AssertionError: expected -1 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ -1
+
+ ❯ tests/page.test.ts:57:47
+     55|     see(d, M('m'), 1, null)
+     56|     see(d, M('v1'), 2, null)
+     57|     expect(badgeCount(pageItems([['d', d]]))).toBe(0)
+       |                                               ^
+     58|   })
+     59|   it('ignores inactive documents', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/21]⎯
+
+ FAIL  tests/page.test.ts > AC-06 same-document navigation > removes the old asset and finds the new one
+AssertionError: expected [] to deeply equal [ 'https://a/new.m3u8' ]
+
+- Expected
++ Received
+
+- [
+-   "https://a/new.m3u8",
+- ]
++ []
+
+ ❯ tests/page.test.ts:76:21
+     74|     expect(urls(d)).toEqual([])
+     75|     see(d, M('new'), 1010, 50)
+     76|     expect(urls(d)).toEqual([M('new')])
+       |                     ^
+     77|     expect(outcome(d, d.players[0]!)).toBe(M('new'))
+     78|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/21]⎯
+
+ FAIL  tests/page.test.ts > AC-06 same-document navigation > files a late answer under the page that asked for it
+AssertionError: expected 'blob' to be 'UNRESOLVED_BLOB' // Object.is equality
+
+Expected: "UNRESOLVED_BLOB"
+Received: "blob"
+
+ ❯ tests/page.test.ts:85:39
+     83|     d.players = [player({ startedAt: 5001 })]
+     84|     expect(urls(d)).toEqual([])
+     85|     expect(outcome(d, d.players[0]!)).toBe('UNRESOLVED_BLOB')
+       |                                       ^
+     86|   })
+     87|   it('keeps the asset of a player that survives the navigation, until …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/21]⎯
+
+ FAIL  tests/page.test.ts > AC-06 same-document navigation > keeps the asset of a player that survives the navigation, until it is removed
+AssertionError: expected [] to deeply equal [ 'https://a/mini.m3u8', …(1) ]
+
+- Expected
++ Received
+
+- [
+-   "https://a/mini.m3u8",
+-   "https://a/new.m3u8",
+- ]
++ []
+
+ ❯ tests/page.test.ts:94:28
+     92|     d.players = [mini, player({ src: 'blob:2', startedAt: 1001, durati…
+     93|     see(d, M('new'), 1002, 40)
+     94|     expect(urls(d).sort()).toEqual([M('mini'), M('new')])
+       |                            ^
+     95|     navigate(d, 2000, d.players)
+     96|     navigate(d, 3000, [mini])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/21]⎯
+
+ FAIL  tests/page.test.ts > AC-06 same-document navigation > accepts a manifest fetched just before the address changed
+AssertionError: expected 'blob' to be 'https://a/prefetched.m3u8' // Object.is equality
+
+Expected: "https://a/prefetched.m3u8"
+Received: "blob"
+
+ ❯ tests/page.test.ts:108:39
+    106|     d.players = [player({ src: 'blob:2', startedAt: 5001, duration: 60…
+    107|     see(d, M('prefetched'), 4800, 60)
+    108|     expect(outcome(d, d.players[0]!)).toBe(M('prefetched'))
+       |                                       ^
+    109|     expect(urls(d)).toEqual([M('prefetched')])
+    110|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/21]⎯
+
+ FAIL  tests/page.test.ts > AC-06 same-document navigation > never falls back to the previous video when durations are equal
+AssertionError: expected 'blob' to be 'UNRESOLVED_BLOB' // Object.is equality
+
+Expected: "UNRESOLVED_BLOB"
+Received: "blob"
+
+ ❯ tests/page.test.ts:116:39
+    114|     navigate(d, 5000, [player({ startedAt: 4400 })])
+    115|     d.players = [player({ src: 'blob:2', startedAt: 5001 })]
+    116|     expect(outcome(d, d.players[0]!)).toBe('UNRESOLVED_BLOB')
+       |                                       ^
+    117|   })
+    118|   it('recognizes a manifest that is requested again after returning', …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/21]⎯
+
+ FAIL  tests/page.test.ts > AC-06 same-document navigation > recognizes a manifest that is requested again after returning
+AssertionError: expected [] to deeply equal [ 'https://a/a.m3u8' ]
+
+- Expected
++ Received
+
+- [
+-   "https://a/a.m3u8",
+- ]
++ []
+
+ ❯ tests/page.test.ts:124:21
+    122|     navigate(d, 2000, [])
+    123|     see(d, M('a'), 2010)
+    124|     expect(urls(d)).toEqual([M('a')])
+       |                     ^
+    125|   })
+    126|   it('ignores navigation reports that arrive out of order and forgets …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/21]⎯
+
+ FAIL  tests/page.test.ts > AC-06 same-document navigation > ignores navigation reports that arrive out of order and forgets offered formats
+AssertionError: expected { x: [ 'f' ] } to deeply equal {}
+
+- Expected
++ Received
+
+- {}
++ {
++   "x": [
++     "f",
++   ],
++ }
+
+ ❯ tests/page.test.ts:130:23
+    128|     d.offered = { x: ['f'] }
+    129|     navigate(d, 2000, [])
+    130|     expect(d.offered).toEqual({})
+       |                       ^
+    131|     navigate(d, 1000, [])
+    132|     expect(d.since).toBe(2000)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/21]⎯
+
+ FAIL  tests/page.test.ts > AC-06 same-document navigation > bounds what it remembers
+TypeError: Cannot read properties of undefined (reading 'url')
+ ❯ tests/page.test.ts:138:27
+    136|     for (let i = 0; i < 300; i++) observe(d, M(String(i)), 'hls', i)
+    137|     expect(d.assets.length).toBeLessThanOrEqual(60)
+    138|     expect(d.assets.at(-1)!.url).toBe(M('299'))
+       |                           ^
+    139|   })
+    140| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/21]⎯
+
+ FAIL  tests/page.test.ts > discovery is limited to what the user can see > waits for a visible stream
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ tests/page.test.ts:145:61
+    143|   const doc = (p: Player) => { const d = newDoc(1, 0); observe(d, M('m…
+    144|   it('waits for a visible stream', () => {
+    145|     expect(wantsDiscovery(doc(player({ visible: false })))).toBe(false)
+       |                                                             ^
+    146|     expect(wantsDiscovery(doc(player()))).toBe(true)
+    147|     expect(wantsDiscovery(doc(direct('https://a/v.mp4')))).toBe(false)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/21]⎯
+
+ FAIL  tests/page.test.ts > discovery is limited to what the user can see > does not repeat finished work or examine obsolete manifests
+TypeError: Cannot set properties of undefined (setting 'error')
+ ❯ tests/page.test.ts:151:18
+    149|   it('does not repeat finished work or examine obsolete manifests', ()…
+    150|     const d = doc(player())
+    151|     d.assets[0]!.error = { code: 'X', message: '', retryable: true }
+       |                  ^
+    152|     expect(wantsDiscovery(d)).toBe(false)
+    153|     const e = doc(player({ startedAt: 9001 }))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/21]⎯
+
+ FAIL  tests/page.test.ts > a source replaced without navigation > drops the manifest of the replaced player
+AssertionError: expected [] to deeply equal [ 'https://a/v.mp4' ]
+
+- Expected
++ Received
+
+- [
+-   "https://a/v.mp4",
+- ]
++ []
+
+ ❯ tests/page.test.ts:170:29
+    168|   }
+    169|   it('drops the manifest of the replaced player', () => {
+    170|     expect(urls(swapped())).toEqual(['https://a/v.mp4'])
+       |                             ^
+    171|   })
+    172|   it('finds it again when the player reattaches without a new request'…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/21]⎯
+
+ FAIL  tests/page.test.ts > a source replaced without navigation > finds it again when the player reattaches without a new request
+AssertionError: expected 'blob' to be 'https://a/old.m3u8' // Object.is equality
+
+Expected: "https://a/old.m3u8"
+Received: "blob"
+
+ ❯ tests/page.test.ts:175:31
+    173|     const d = swapped(), again = player({ src: 'blob:9', startedAt: 90…
+    174|     setPlayers(d, [again], [])
+    175|     expect(outcome(d, again)).toBe(M('old'))
+       |                               ^
+    176|     expect(urls(d)).toEqual([M('old')])
+    177|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/21]⎯
+
+ FAIL  tests/page.test.ts > a source replaced without navigation > prefers a current manifest over a retired one of equal length
+AssertionError: expected 'blob' to be 'https://a/new.m3u8' // Object.is equality
+
+Expected: "https://a/new.m3u8"
+Received: "blob"
+
+ ❯ tests/page.test.ts:182:30
+    180|     see(d, M('new'), 890)
+    181|     setPlayers(d, [next], [])
+    182|     expect(outcome(d, next)).toBe(M('new'))
+       |                              ^
+    183|   })
+    184|   it('keeps a manifest that another player still uses', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/21]⎯
+
+ FAIL  tests/page.test.ts > a source replaced without navigation > keeps a manifest that another player still uses
+AssertionError: expected [] to deeply equal [ 'https://a/m.m3u8' ]
+
+- Expected
++ Received
+
+- [
+-   "https://a/m.m3u8",
+- ]
++ []
+
+ ❯ tests/page.test.ts:189:21
+    187|     setPlayers(d, [player(), player({ src: 'blob:2' })], [])
+    188|     setPlayers(d, [player()], [])
+    189|     expect(urls(d)).toEqual([M('m')])
+       |                     ^
+    190|   })
+    191| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/21]⎯
+
+ FAIL  tests/page.test.ts > pageKey > ignores anchors but not client-side routes
+AssertionError: expected '' not to be '' // Object.is equality
+ ❯ tests/page.test.ts:196:45
+    194|   it('ignores anchors but not client-side routes', () => {
+    195|     expect(pageKey('https://a/v?id=1#comments')).toBe(pageKey('https:/…
+    196|     expect(pageKey('https://a/v?id=1')).not.toBe(pageKey('https://a/v?…
+       |                                             ^
+    197|     expect(pageKey('https://a/#/v/1')).not.toBe(pageKey('https://a/#/v…
+    198|     expect(pageKey('https://a/#!/v/1')).not.toBe(pageKey('https://a/#!…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/21]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  21 failed | 35 passed (56)
+   Start at  02:17:04
+   Duration  177ms (transform 41%, import 40%, tests 15%, worker 4%)
+

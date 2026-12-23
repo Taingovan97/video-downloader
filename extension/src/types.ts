@@ -15,19 +15,40 @@ export interface Job {
 }
 
 /** What a content script can say about one player. `mse` means a MediaSource object URL, `blob` a complete readable Blob. */
-export interface Player { id: string; kind: 'http' | 'blob' | 'mse' | 'none'; src: string; duration: number | null; encrypted: boolean; blobSize?: number }
-/** A manifest seen in a document. `meta` or `error` is filled once the worker has examined it. */
-export interface Asset { url: string; kind: SourceKind; meta?: Metadata; error?: ProtocolError }
+export interface Player {
+  kind: 'http' | 'blob' | 'mse' | 'none'; src: string; duration: number | null; encrypted: boolean; blobSize?: number
+  /** Wall-clock time at which this source was set. Compared with navigations and manifest requests. */
+  startedAt: number
+  visible: boolean; poster: string; label: string
+}
+/** A manifest requested by a document. `meta` or `error` is filled once the worker has examined it. */
+export interface Asset { url: string; kind: SourceKind; seenAt: number; /** Its player is gone. Listed again only if a player matches it. */ retired?: boolean; meta?: Metadata; error?: ProtocolError }
+/** Everything known about one document. `since` is the time of its latest same-document navigation, or 0.
+ *  `navigations` keeps recent ones with the lengths and manifests of the videos shown before them, since players can outlive a page. */
+export interface Doc {
+  tabId: number; frameId: number; origin?: string; url: string; title: string; since: number; active: boolean; hiddenAt?: number
+  assets: Asset[]; players: Player[]; blockedFrames: string[]; navigations: { at: number; durations: number[]; used: string[] }[]; offered: Record<string, string[]>
+}
+/** One logical video on a page. */
+export interface PageItem { documentId: string; url: string; kind: 'direct' | 'hls' | 'dash' | 'blob'; title: string; duration: number | null; poster: string; meta?: Metadata; error?: ProtocolError }
 export type Resolution = { type: 'asset'; url: string; meta: Metadata } | { type: 'blob'; size: number | null } | { type: 'error'; error: ProtocolError }
 
 export type ContentRequest =
   | { type: 'DOCUMENT_READY' }
+  | { type: 'DOCUMENT_HIDDEN'; persisted: boolean }
+  | { type: 'NAVIGATED'; at: number; players: Player[] }
+  | { type: 'PLAYERS'; players: Player[]; frames: string[] }
   | { type: 'RESOLVE_PLAYER'; player: Player; refresh?: boolean }
   | { type: 'DOWNLOAD'; url: string; formatId: string; audioFormatId?: string }
+  | { type: 'DISABLE_SITE' }
+/** Sent to content scripts. */
+export interface SiteState { type: 'SITE_STATE'; enabled: boolean }
 export type PopupRequest =
-  | { type: 'POPUP_STATE'; tabId: number }
-  | { type: 'POPUP_DOWNLOAD'; tabId: number; url: string; formatId: string; audioFormatId?: string }
+  | { type: 'POPUP_STATE'; tabId: number; /** Without it the known state is returned and nothing is examined. */ examine?: 'missing' | 'all' }
+  | { type: 'POPUP_FORMATS'; documentId: string; url: string }
+  | { type: 'POPUP_DOWNLOAD'; documentId: string; url: string; formatId: string; audioFormatId?: string }
+  | { type: 'SET_SITE'; tabId: number; enabled: boolean }
   | { type: 'JOB_ACTION'; action: 'CANCEL_DOWNLOAD' | 'RETRY_DOWNLOAD'; jobId: string }
-  | { type: 'SYNC_PERMISSIONS' }
+export interface PageState { enabled: boolean; site: string; busy: boolean; items: PageItem[]; notes: string[]; blockedFrames: string[] }
 export interface Health { host: boolean; worker: boolean; error?: ProtocolError }
 export interface View { health: Health; jobs: Job[]; total: number }

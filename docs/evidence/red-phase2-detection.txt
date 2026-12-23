@@ -1,0 +1,110 @@
+FAIL [detection] AC-01 Players are found without any click and carry a button at their top right corner (10715 ms)
+Error: timed out waiting for badge "1": badge is ""
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:23:7
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:19:3
+FAIL [detection] AC-01 Players inserted later and inside open or closed shadow roots (6148 ms)
+Error: timed out waiting for 2 download buttons: 0 buttons
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:41:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:39:3
+FAIL [detection] AC-01 An off-screen stream is examined only when it comes into view (9777 ms)
+Error: timed out waiting for badge "1": badge is ""
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:56:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:50:3
+FAIL [detection] AC-10 Repeated manifests, variant playlists, segments and shared files are listed once (8343 ms)
+Error: timed out waiting for badge "2": badge is ""
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:65:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:63:3
+FAIL [detection] AC-05 Players in frames have their own menus and downloads (6176 ms)
+Error: timed out waiting for 2 download buttons: 1 buttons
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:74:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:72:3
+FAIL [detection] AC-05 A frame without permission is reported, not ignored (6181 ms)
+Error: timed out waiting for 2 download buttons: 1 buttons
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:95:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:93:3
+FAIL [detection] AC-06 Navigation without reload replaces the entry, the menu and the badge (9030 ms)
+Error: timed out waiting for popup entries /media/variants/master.m3u8: popup lists ["/media/hls/master.m3u8","/media/variants/master.m3u8"]
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async Lab.listed (file:///D:/Code/video-downloader/tests/lib.mjs:130:14)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:112:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:104:3
+FAIL [detection] AC-06 Consecutive videos of equal length are told apart; address changed after rendering (8364 ms)
+Error: timed out waiting for popup entries /media/variants/master.m3u8: popup lists ["/media/hls/master.m3u8","/media/variants/master.m3u8"]
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async Lab.listed (file:///D:/Code/video-downloader/tests/lib.mjs:130:14)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:127:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:125:3
+FAIL [detection] AC-06 Back and forward (8333 ms)
+Error: timed out waiting for popup entries /media/variants/master.m3u8: popup lists ["/media/hls/master.m3u8","/media/variants/master.m3u8"]
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async Lab.listed (file:///D:/Code/video-downloader/tests/lib.mjs:130:14)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:137:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:134:3
+FAIL [detection] AC-06 A response that arrives after navigation does not appear on the new page (10651 ms)
+Error: timed out waiting for popup entries /media/variants/master.m3u8: popup lists ["/delay/1500/hls/master.m3u8","/media/hls/master.m3u8","/media/variants/master.m3u8"]
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async Lab.listed (file:///D:/Code/video-downloader/tests/lib.mjs:130:14)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:147:20
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:142:3
+FAIL [detection] AC-06 A player that stays open keeps its entry across navigation (8332 ms)
+Error: timed out waiting for popup entries /media/hls/master.m3u8,/media/variants/master.m3u8: popup lists ["/delay/1500/hls/master.m3u8","/media/hls/master.m3u8","/media/variants/master.m3u8"]
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async Lab.listed (file:///D:/Code/video-downloader/tests/lib.mjs:130:14)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:153:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:151:3
+FAIL [detection] AC-06 Detection continues after the service worker was terminated (10022 ms)
+TimeoutError: Waiting failed: 10000ms exceeded
+    at new WaitTask (file:///D:/Code/video-downloader/tests/node_modules/puppeteer-core/lib/puppeteer/common/WaitTask.js:50:34)
+    at IsolatedWorld.waitForFunction (file:///D:/Code/video-downloader/tests/node_modules/puppeteer-core/lib/puppeteer/api/Realm.js:49:26)
+    at CdpFrame.waitForFunction (file:///D:/Code/video-downloader/tests/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:585:43)
+    at CdpFrame.<anonymous> (file:///D:/Code/video-downloader/tests/node_modules/puppeteer-core/lib/puppeteer/util/decorators.js:101:27)
+    at CdpPage.waitForFunction (file:///D:/Code/video-downloader/tests/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:1522:33)
+    at plays (file:///D:/Code/video-downloader/tests/detection.mjs:14:32)
+    at file:///D:/Code/video-downloader/tests/detection.mjs:162:29
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processImmediate (node:internal/timers:473:9)
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+FAIL [detection] AC-06 Leaving and returning through the back/forward cache (8146 ms)
+Error: timed out waiting for badge "1": badge is ""
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:170:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:168:3
+FAIL [detection] AC-06 A replaced source on an unchanged address removes the old entry (8932 ms)
+Error: timed out waiting for popup entries /media/progressive.mp4,/media/variants/master.m3u8: popup lists ["/media/hls/master.m3u8","/media/variants/master.m3u8"]
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async Lab.listed (file:///D:/Code/video-downloader/tests/lib.mjs:130:14)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:184:20
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:179:3
+FAIL [detection] SITE-01 Detection can be switched off and on for a site (8257 ms)
+Error: timed out waiting for badge "1": badge is ""
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:191:24
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:189:3
+FAIL [detection] SITE-02 Revoking site access stops detection at once (6351 ms)
+Error: timed out waiting for 0 download buttons: 1 buttons
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:214:5
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:140:52)
+    at async file:///D:/Code/video-downloader/tests/detection.mjs:206:3
+PASS [detection] SETUP-02 Uninstall removes the program and registration and keeps downloads (710 ms)
+[detection] 1 passed, 16 failed

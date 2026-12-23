@@ -1,2 +1,4 @@
 :root{color-scheme:light dark;font:14px/1.45 system-ui,sans-serif}body{margin:0;width:360px}main{padding:12px}h1{font-size:16px;margin:0 0 8px}h2{font-size:13px;margin:14px 0 6px}
 ul{list-style:none;margin:0;padding:0}li{padding:8px 0;border-top:1px solid #8884}p{margin:4px 0}button,select{font:inherit}.error{color:light-dark(#b42318,#ff8a80)}progress{width:100%}.muted{opacity:.75}
+
+.item{display:flex;gap:8px}.item img{width:96px;height:54px;object-fit:cover;border-radius:4px;flex:none}.item select{max-width:100%}

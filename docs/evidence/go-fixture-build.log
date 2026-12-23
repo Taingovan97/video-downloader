@@ -1,16 +1,16 @@
 ?   	streamcatch/cmd/host	[no test files]
 ?   	streamcatch/cmd/worker	[no test files]
-ok  	streamcatch/internal/domain	0.034s
-ok  	streamcatch/internal/downloader	1.840s
-ok  	streamcatch/internal/extractor	0.653s
+ok  	streamcatch/internal/domain	0.079s
+ok  	streamcatch/internal/downloader	1.768s
+ok  	streamcatch/internal/extractor	0.896s
 ?   	streamcatch/internal/faults	[no test files]
-ok  	streamcatch/internal/host	0.297s
-ok  	streamcatch/internal/ipc	0.288s
-ok  	streamcatch/internal/media	3.512s
-ok  	streamcatch/internal/netguard	0.047s
+ok  	streamcatch/internal/host	0.327s
+ok  	streamcatch/internal/ipc	0.257s
+ok  	streamcatch/internal/media	3.801s
+ok  	streamcatch/internal/netguard	0.062s
 ?   	streamcatch/internal/platform	[no test files]
-ok  	streamcatch/internal/protocol	0.040s
+ok  	streamcatch/internal/protocol	0.046s
 ?   	streamcatch/internal/repository	[no test files]
 ?   	streamcatch/internal/testmedia	[no test files]
-ok  	streamcatch/internal/worker	14.146s
+ok  	streamcatch/internal/worker	14.449s
 ?   	streamcatch/tests/mediacheck	[no test files]

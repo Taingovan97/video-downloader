@@ -5,9 +5,9 @@ import { applyEvent, formatLabel, manifestKind, matchPlayer, withoutChildren } f
 import type { Asset, Job, Metadata, Player, VideoFormat } from '../src/types'
 
 const meta = (duration: number, relatedUrls: string[] = []): Metadata => ({ sourceId: 's', kind: 'hls', title: '', duration, formats: [], relatedUrls })
-const asset = (url: string, duration: number, related?: string[]): Asset => ({ url, kind: 'hls', meta: meta(duration, related) })
-const mse = (duration: number | null, encrypted = false): Player => ({ id: 'p', kind: 'mse', src: 'blob:x', duration, encrypted })
-const failed = (code: string): Asset => ({ url: 'https://a/x.m3u8', kind: 'hls', error: { code, message: 'm', retryable: false } })
+const asset = (url: string, duration: number, related?: string[]): Asset => ({ url, kind: 'hls', seenAt: 0, meta: meta(duration, related) })
+const mse = (duration: number | null, encrypted = false): Player => ({ kind: 'mse', src: 'blob:x', duration, encrypted, startedAt: 0, visible: true, poster: '', label: '' })
+const failed = (code: string): Asset => ({ url: 'https://a/x.m3u8', kind: 'hls', seenAt: 0, error: { code, message: 'm', retryable: false } })
 const codeOf = (r: ReturnType<typeof matchPlayer>) => r.type === 'error' ? r.error.code : r.type
 
 describe('manifest classification', () => {
@@ -20,11 +20,11 @@ describe('manifest classification', () => {
 
 describe('player association (BL-02, BL-03, BL-04)', () => {
   it('drops child playlists and repeated manifests', () => {
-    const a = [asset('https://a/m', 9, ['https://a/v1', 'https://a/v2']), { url: 'https://a/v1', kind: 'hls' as const }, asset('https://a/m', 9)]
+    const a = [asset('https://a/m', 9, ['https://a/v1', 'https://a/v2']), { url: 'https://a/v1', kind: 'hls' as const, seenAt: 0 }, asset('https://a/m', 9)]
     expect(withoutChildren(a).map(x => x.url)).toEqual(['https://a/m'])
   })
   it('recognizes child playlists whose signed query differs per request', () => {
-    const a = [asset('https://a/m.m3u8', 9, ['https://a/v1.m3u8?token=1', 'https://a/v2.m3u8?token=1']), { url: 'https://a/v2.m3u8?token=7', kind: 'hls' as const }]
+    const a = [asset('https://a/m.m3u8', 9, ['https://a/v1.m3u8?token=1', 'https://a/v2.m3u8?token=1']), { url: 'https://a/v2.m3u8?token=7', kind: 'hls' as const, seenAt: 0 }]
     expect(withoutChildren(a)).toHaveLength(1)
   })
   it('keeps distinct videos that differ only in their query', () => {

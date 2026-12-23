@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Duplicate requests</title><style>body{margin:20px}video{width:480px;height:270px;background:#000;display:block;margin-bottom:10px}</style>
+<video id="a" muted controls></video><video id="b" muted controls></video><video id="c" muted controls src="/media/progressive.mp4"></video><video id="d" muted controls src="/media/progressive.mp4#t=3"></video>
+<script src="/lib/hls.js"></script>
+<script>
+const M = '/media/hls/master.m3u8'
+for (const v of [a, b]) { const h = new Hls({ maxBufferLength: 5 }); h.loadSource(M); h.attachMedia(v) }
+Promise.all([M, M, '/media/hls/v720/index.m3u8', '/media/hls/v360/index.m3u8'].map(u => fetch(u, { cache: 'no-store' }))).then(() => { window.repeated = true })
+</script>

@@ -57,6 +57,22 @@ without overwrite; mark `COMPLETED`. After a crash, a matching file at the inten
 | Cancelled | Removed |
 | Failed | Kept so retry can resume; removed when the job is cancelled |
 
+## Detection
+
+The content script reports players, the service worker observes manifest requests, and `src/detection/page.ts` combines them. That file has no browser dependencies and holds every rule below.
+
+- **Registry.** One record per `documentId` in session storage: players, manifests, navigations, offered formats. A restarted service worker continues from it. Records of cached pages (back/forward cache) are kept inactive, at most 10 per tab.
+- **Page eras.** A same-document navigation (Navigation API; a plain anchor does not count) starts a new page. A manifest belongs to the page during which it was *requested*, not answered, so late responses do not reach the next page.
+- **Prefetch.** Sites may request the next manifest up to 2 s before changing the address. Such a manifest is used only if a player of the new page has its length, and no video of the previous page used it or had the same length. Within 50 ms of the navigation the length rule is dropped, because Chrome was measured to stamp both events within 0.4 ms in either order.
+- **Surviving players** keep the manifests of the page on which they got their source.
+- **Replaced sources.** A manifest whose only player is gone is retired: no longer listed, but found again if a player reattaches without a new request.
+- **One entry per asset.** Variant playlists collapse into their master, and equal addresses merge across players and frames. Addresses that differ in a query parameter stay separate, because the parameter may identify the video. A site that reissues a signed *master* address can therefore show two entries.
+- **Work ahead.** Manifests are examined without a click only when an unprotected player is in view, at most three at a time across all tabs. Failures are retried only when the user opens a menu or the popup.
+- **Shadow roots** are read with `chrome.dom.openOrClosedShadowRoot`. Custom elements that receive a root later are checked again after 0.5, 2 and 7 s.
+- **Site access.** Detection needs host permission for the frame and no exclusion for the site in the address bar (`disabledSites`, local storage). Both changes reach open pages at once.
+
+The badge counts entries that can be downloaded.
+
 ## Trust boundaries
 
 1. **Page -> content script.** Page data is untrusted. Overlay lives in a closed shadow root and ignores events with `isTrusted === false`.

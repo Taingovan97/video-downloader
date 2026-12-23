@@ -1,6 +1,6 @@
-PASS [release] SEC-01 Release worker refuses local and private destinations (21 ms)
-PASS [release] SEC-02 Release artifacts contain no fixture privileges (21 ms)
-PASS [release] AC-09 Dependency diagnostics (1292 ms)
-PASS [release] QD-05 (discovery only) Live YouTube formats match an independent yt-dlp listing (5031 ms)
-PASS [release] SETUP-02 Uninstall removes the program and registration and keeps downloads (1675 ms)
+PASS [release] SEC-01 Release worker refuses local and private destinations (27 ms)
+PASS [release] SEC-02 Release artifacts contain no fixture privileges (18 ms)
+PASS [release] AC-09 Dependency diagnostics (1587 ms)
+PASS [release] QD-05 (discovery only) Live YouTube formats match an independent yt-dlp listing (6177 ms)
+PASS [release] SETUP-02 Uninstall removes the program and registration and keeps downloads (2880 ms)
 [release] 5 passed, 0 failed

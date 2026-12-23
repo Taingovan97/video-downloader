@@ -1,14 +1,15 @@
 import { formatLabel } from '../detection/logic'
-import type { ContentRequest, Player, ProtocolError, Resolution, VideoFormat } from '../types'
+import { pageKey } from '../detection/page'
+import type { ContentRequest, Player, ProtocolError, Resolution, SiteState, VideoFormat } from '../types'
 
 const MAX_BLOB = 512 * 1_048_576
 const CSS = `
 :host{all:initial}
 .box{position:absolute;top:0;right:0;font:13px/1.4 system-ui,sans-serif;color:#1c2024;pointer-events:auto;text-align:right}
-button{font:inherit;cursor:pointer;border:1px solid #0003;border-radius:6px;background:#fff;color:inherit;padding:5px 10px}
+button{font:inherit;white-space:nowrap;cursor:pointer;border:1px solid #0003;border-radius:6px;background:#fff;color:inherit;padding:5px 10px}
 button:hover{background:#eef4ff}button:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
 .menu{margin-top:4px;background:#fff;border:1px solid #0003;border-radius:8px;box-shadow:0 6px 20px #0004;padding:6px;text-align:left;width:300px;max-height:280px;overflow:auto;box-sizing:border-box}
-.menu button{display:block;width:100%;text-align:left;border:0}.menu p{margin:6px 8px}select{font:inherit;margin:4px 8px;max-width:270px}
+.menu button{white-space:normal;display:block;width:100%;text-align:left;border:0}.menu p{margin:6px 8px}.foot{border-top:1px solid #8884;margin-top:4px;padding-top:4px;font-size:12px}select{font:inherit;margin:4px 8px;max-width:270px}
 @media(prefers-color-scheme:dark){.box{color:#e8eaed}button,.menu{background:#202327;border-color:#fff3}button:hover{background:#2d3748}select{background:#202327;color:inherit}}`
 
 async function send<T>(m: ContentRequest): Promise<T> {
@@ -20,21 +21,37 @@ async function send<T>(m: ContentRequest): Promise<T> {
 }
 
 const encrypted = new WeakSet<HTMLVideoElement>()
+const inView = new WeakSet<HTMLVideoElement>()
 
-async function describe(v: HTMLVideoElement, id: string): Promise<Player> {
-  const src = v.currentSrc || v.src
-  const p: Player = { id, kind: 'none', src, duration: Number.isFinite(v.duration) ? v.duration : null, encrypted: encrypted.has(v) || v.mediaKeys !== null }
-  if (/^https?:/.test(src)) p.kind = 'http'
-  else if (src.startsWith('blob:')) {
-    // A complete Blob can be fetched; a MediaSource URL cannot. Only the headers are read here.
-    try {
-      const r = await fetch(src)
-      p.kind = 'blob'
-      p.blobSize = Number(r.headers.get('content-length')) || undefined
-      await r.body?.cancel()
-    } catch { p.kind = 'mse' }
-  } else if (v.srcObject) p.kind = 'mse'
-  return p
+/** An emptied element keeps its last address, so its network state decides. */
+const sourceOf = (v: HTMLVideoElement) => v.networkState === HTMLMediaElement.NETWORK_EMPTY ? '' : v.currentSrc || v.src
+const sources = new WeakMap<HTMLVideoElement, { src: string; startedAt: number; kind?: Promise<Pick<Player, 'kind' | 'blobSize'>> }>()
+/** Remembers when the present source of a player was set. */
+function source(v: HTMLVideoElement) {
+  let s = sources.get(v)
+  if (!s || s.src !== sourceOf(v)) sources.set(v, s = { src: sourceOf(v), startedAt: Date.now() })
+  return s
+}
+
+async function classify(v: HTMLVideoElement, src: string): Promise<Pick<Player, 'kind' | 'blobSize'>> {
+  if (/^https?:/.test(src)) return { kind: 'http' }
+  if (!src.startsWith('blob:')) return { kind: v.srcObject ? 'mse' : 'none' }
+  // A complete Blob can be fetched; a MediaSource URL cannot. Only the headers are read here.
+  try {
+    const r = await fetch(src)
+    await r.body?.cancel()
+    return { kind: 'blob', blobSize: Number(r.headers.get('content-length')) || undefined }
+  } catch { return { kind: 'mse' } }
+}
+
+/** Everything except the kind is read before the first await, so the result describes the moment of the call. */
+async function describe(v: HTMLVideoElement): Promise<Player> {
+  const s = source(v)
+  const label = v.title || v.closest('figure')?.querySelector('figcaption')?.textContent || ''
+  const p: Player = { kind: 'none', src: s.src, duration: Number.isFinite(v.duration) ? v.duration : null, encrypted: encrypted.has(v) || v.mediaKeys !== null,
+    startedAt: s.startedAt, visible: inView.has(v), poster: /^https?:/.test(v.poster) ? v.poster : '', label: label.trim().slice(0, 200) }
+  s.kind ??= classify(v, s.src)
+  return Object.assign(p, await s.kind)
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', attrs: Record<string, string> = {}) => {
@@ -49,8 +66,10 @@ class Overlay {
   private readonly box = el('div', '', { class: 'box' })
   private menu: HTMLElement | null = null
   private generation = 0
+  /** Hidden by the user until the page changes. */
+  hidden = false
 
-  constructor(private readonly video: HTMLVideoElement, private readonly id: string) {
+  constructor(private readonly video: HTMLVideoElement) {
     this.host.style.cssText = 'position:absolute;width:0;height:0;z-index:2147483646;pointer-events:none'
     const root = this.host.attachShadow({ mode: 'closed' })
     const open = el('button', '⬇ Download this video', { 'data-sc': 'open', 'aria-haspopup': 'true' })
@@ -67,17 +86,30 @@ class Overlay {
 
   place() {
     const r = this.video.getBoundingClientRect()
-    const usable = this.video.isConnected && r.width >= 200 && r.height >= 100
-    if (!usable) { this.host.remove(); this.close(); return }
+    const usable = enabled && !this.hidden && this.video.isConnected && r.width >= 200 && r.height >= 100
+    if (!usable) { this.remove(); return }
     const parent = document.fullscreenElement?.contains(this.video) && document.fullscreenElement !== this.video ? document.fullscreenElement : document.documentElement
     if (this.host.parentNode !== parent) parent.append(this.host)
     this.host.style.left = `${r.right + scrollX - 8}px`
     this.host.style.top = `${r.top + scrollY + 8}px`
   }
 
+  remove() { this.host.remove(); this.close() }
+
   close() { this.generation++; this.menu?.remove(); this.menu = null }
 
-  private text(message: string, state: string) { this.menu?.replaceChildren(el('p', message, { 'data-sc-state': state, role: 'status' })) }
+  private fill(...content: HTMLElement[]) {
+    const foot = el('div', '', { class: 'foot' })
+    const hide = el('button', 'Hide this button', { 'data-sc': 'hide' }), off = el('button', `Turn off on ${location.hostname || 'this site'}`, { 'data-sc': 'off' })
+    this.trusted(hide, () => { this.hidden = true; this.remove() })
+    this.trusted(off, () => { send({ type: 'DISABLE_SITE' }).catch((e: unknown) => { this.fail(e) }) })
+    foot.append(hide, off)
+    this.menu?.replaceChildren(...content, foot)
+  }
+
+  private text(message: string, state: string) { this.fill(el('p', message, { 'data-sc-state': state, role: 'status' })) }
+
+  private fail(e: unknown) { this.text((e as ProtocolError).message, (e as ProtocolError).code) }
 
   private async show(refresh = false) {
     this.close()
@@ -86,14 +118,15 @@ class Overlay {
     this.box.append(this.menu)
     this.text('Looking for available formats…', 'loading')
     try {
-      const player = await describe(this.video, this.id)
+      await reported() // the service worker must know about earlier navigations first
+      const player = await describe(this.video)
       const r = await send<Resolution>({ type: 'RESOLVE_PLAYER', player, refresh })
       if (mine !== this.generation) return // the player changed or the menu was closed meanwhile
       if (r.type === 'error') this.text(r.error.message, r.error.code)
       else if (r.type === 'blob') this.blob(player)
       else this.formats(r)
     } catch (e) {
-      if (mine === this.generation) this.text((e as ProtocolError).message, (e as ProtocolError).code)
+      if (mine === this.generation) this.fail(e)
     }
   }
 
@@ -108,7 +141,7 @@ class Overlay {
     }
     const again = el('button', '↻ Refresh', { 'data-sc': 'refresh' })
     this.trusted(again, () => void this.show(true))
-    this.menu?.replaceChildren(...(audio.length > 1 ? [select] : []), ...r.meta.formats.map(button), again)
+    this.fill(...(audio.length > 1 ? [select] : []), ...r.meta.formats.map(button), again)
   }
 
   private async start(url: string, f: VideoFormat, audio: string) {
@@ -117,7 +150,7 @@ class Overlay {
       const { jobId } = await send<{ jobId: string }>({ type: 'DOWNLOAD', url, formatId: f.id, ...(f.requiresMerge && audio ? { audioFormatId: audio } : {}) })
       this.text('Download started. You can close this page.', 'started')
       this.menu?.setAttribute('data-sc-job', jobId)
-    } catch (e) { this.text((e as ProtocolError).message, (e as ProtocolError).code) }
+    } catch (e) { this.fail(e) }
   }
 
   /** The browser saves the Blob itself. The page must stay open, and no worker job is involved. */
@@ -129,34 +162,142 @@ class Overlay {
       a.click()
       this.text('Saving with the browser. Keep this tab open until it finishes.', 'blob-started')
     })
-    this.menu?.replaceChildren(el('p', 'This video exists only inside this page. Keep the tab open while the browser saves it; it will not appear in StreamCatch downloads.', { 'data-sc-state': 'blob' }), b)
+    this.fill(el('p', 'This video exists only inside this page. Keep the tab open while the browser saves it; it will not appear in StreamCatch downloads.', { 'data-sc-state': 'blob' }), b)
   }
 }
 
+// --- detection ---
+
+let enabled = false
 const overlays = new Map<HTMLVideoElement, Overlay>()
-let serial = 0
-const track = (v: HTMLVideoElement) => {
-  let o = overlays.get(v)
-  if (!o) { overlays.set(v, o = new Overlay(v, String(++serial))); resize.observe(v) }
-  return o
-}
+
 let frame = 0
 const placeAll = () => { frame ||= requestAnimationFrame(() => {
   frame = 0
-  for (const [v, o] of overlays) { o.place(); if (!v.isConnected) { overlays.delete(v); resize.unobserve(v) } }
+  for (const o of overlays.values()) o.place()
 }) }
+/** Runs at once: a button must not outlive its player while the page draws no frames. */
+function dropRemoved() {
+  for (const [v, o] of overlays) if (!v.isConnected) {
+    o.remove()
+    overlays.delete(v)
+    resize.unobserve(v)
+    view.unobserve(v)
+    report()
+  }
+}
 const resize = new ResizeObserver(placeAll)
-const scan = (n: Node) => {
-  if (n instanceof HTMLVideoElement) track(n)
-  else if (n instanceof Element) n.querySelectorAll('video').forEach(track)
+const view = new IntersectionObserver(entries => {
+  for (const e of entries) if (e.isIntersecting) inView.add(e.target as HTMLVideoElement); else inView.delete(e.target as HTMLVideoElement)
+  report()
+})
+
+function track(v: HTMLVideoElement) {
+  if (overlays.has(v)) return
+  source(v)
+  overlays.set(v, new Overlay(v))
+  resize.observe(v)
+  view.observe(v)
+  report()
 }
 
-scan(document.documentElement)
-new MutationObserver(records => { for (const r of records) r.addedNodes.forEach(scan); if (overlays.size) placeAll() }).observe(document.documentElement, { childList: true, subtree: true })
-// Media events do not bubble but can be captured, which also covers replaced sources.
-document.addEventListener('emptied', e => { if (e.target instanceof HTMLVideoElement) overlays.get(e.target)?.close() }, true)
-document.addEventListener('loadedmetadata', e => { if (e.target instanceof HTMLVideoElement) { track(e.target); placeAll() } }, true)
-document.addEventListener('encrypted', e => { if (e.target instanceof HTMLVideoElement) encrypted.add(e.target) }, true)
-for (const t of ['scroll', 'resize', 'fullscreenchange']) addEventListener(t, placeAll, { capture: true, passive: true })
-void send({ type: 'DOCUMENT_READY' }).catch(() => undefined)
-placeAll()
+const roots = new WeakSet<Node>()
+/** Watches a document or shadow root. Neither mutations nor media events cross a shadow boundary. */
+function watch(root: Document | ShadowRoot) {
+  if (roots.has(root)) return
+  roots.add(root)
+  new MutationObserver(records => {
+    for (const r of records) r.addedNodes.forEach(scan)
+    if (!overlays.size) return
+    dropRemoved()
+    placeAll()
+  }).observe(root, { childList: true, subtree: true })
+  const on = (type: string, f: (v: HTMLVideoElement) => void) => { root.addEventListener(type, e => { if (e.target instanceof HTMLVideoElement) { track(e.target); f(e.target) } }, { capture: true, passive: true }) }
+  // Media events do not bubble but can be captured, which also covers replaced sources.
+  // Late images and styles move players without any event of their own, but they change the height of the page.
+  resize.observe(root instanceof Document ? root.documentElement : root.host)
+  if (root instanceof Document) resize.observe(root.body)
+  on('emptied', v => { source(v); overlays.get(v)?.close(); report() })
+  on('loadstart', v => { source(v); report() })
+  for (const t of ['loadedmetadata', 'durationchange']) on(t, () => { placeAll(); report() })
+  on('encrypted', v => { encrypted.add(v); report() })
+  root.addEventListener('scroll', placeAll, { capture: true, passive: true })
+  // Frames report their size only after they were laid out.
+  root.addEventListener('load', e => { if (e.target instanceof HTMLIFrameElement) report() }, { capture: true, passive: true })
+  root.childNodes.forEach(scan)
+}
+
+function enter(e: Element, retries: number[] = [500, 1500, 5000]) {
+  const root = chrome.dom.openOrClosedShadowRoot(e as HTMLElement)
+  if (root) watch(root)
+  // Custom elements may receive their shadow root long after they were inserted, and nothing announces it.
+  else if (e.localName.includes('-') && retries.length) setTimeout(() => { if (e.isConnected) enter(e, retries.slice(1)) }, retries[0])
+}
+function scan(n: Node) {
+  if (!(n instanceof Element)) return
+  for (const e of [n, ...n.querySelectorAll('*')]) {
+    if (e instanceof HTMLVideoElement) track(e)
+    else if (e instanceof HTMLIFrameElement) report()
+    else if (e instanceof HTMLElement) enter(e)
+  }
+}
+
+// --- reports to the service worker ---
+
+let chain: Promise<unknown> = Promise.resolve()
+/** Messages are delivered one after another, so a navigation is always known before what follows it. */
+const ordered = (f: () => Promise<unknown>) => { chain = chain.then(f).catch(() => undefined); return chain }
+
+/** Visible frames of other sites. They may be out of reach. */
+const foreignFrames = () => [...document.querySelectorAll('iframe')].flatMap(f => {
+  const r = f.getBoundingClientRect()
+  try { const u = new URL(f.src); return r.width >= 200 && r.height >= 100 && /^https?:$/.test(u.protocol) && u.origin !== location.origin ? u.origin : [] } catch { return [] }
+})
+
+let last = '', timer = 0
+async function flush() {
+  if (!enabled) return
+  const players = await Promise.all([...overlays.keys()].filter(v => v.isConnected).map(describe))
+  const message: ContentRequest = { type: 'PLAYERS', players: players.filter(p => p.kind !== 'none'), frames: [...new Set(foreignFrames())] }
+  const text = JSON.stringify(message)
+  if (text === last) return
+  last = text
+  try { await send(message) } catch { last = '' }
+}
+function report() { if (enabled) timer ||= setTimeout(() => { timer = 0; void ordered(flush) }, 120) as unknown as number }
+/** Sends what is still waiting and resolves once it was received. */
+const reported = () => { clearTimeout(timer); timer = 0; return ordered(flush) }
+
+let page = pageKey(location.href)
+navigation.addEventListener('currententrychange', () => {
+  const now = pageKey(location.href), at = Date.now()
+  if (now === page) return
+  page = now
+  const present = Promise.all([...overlays.keys()].map(describe))
+  for (const o of overlays.values()) o.hidden = false
+  if (!enabled) return
+  void ordered(async () => send({ type: 'NAVIGATED', at, players: await present }))
+  placeAll()
+  report()
+})
+
+function apply(on: boolean) {
+  enabled = on
+  last = ''
+  if (!on) { for (const o of overlays.values()) o.remove(); return }
+  placeAll()
+  report()
+}
+const start = () => ordered(async () => { apply(await send<boolean>({ type: 'DOCUMENT_READY' })) })
+
+chrome.runtime.onMessage.addListener((m: SiteState | { type: 'PING' }, _sender, reply) => {
+  if (m.type === 'SITE_STATE' && m.enabled !== enabled) { if (m.enabled) void start(); else apply(false) }
+  reply(true)
+})
+addEventListener('pagehide', e => { void send({ type: 'DOCUMENT_HIDDEN', persisted: e.persisted }).catch(() => undefined) })
+addEventListener('pageshow', e => { if (e.persisted) void start() })
+for (const t of ['resize', 'fullscreenchange']) addEventListener(t, placeAll, { capture: true, passive: true })
+
+const begin = () => { watch(document); void start() }
+if ((document as Document & { prerendering?: boolean }).prerendering) document.addEventListener('prerenderingchange', begin, { once: true })
+else begin()

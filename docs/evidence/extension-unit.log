@@ -2,8 +2,8 @@
  RUN  v5.1.2 D:/Code/video-downloader/extension
 
 
- Test Files  1 passed (1)
-      Tests  34 passed (34)
-   Start at  01:45:34
-   Duration  329ms (import 78%, transform 9%, tests 8%, worker 4%)
+ Test Files  2 passed (2)
+      Tests  60 passed (60)
+   Start at  02:31:36
+   Duration  574ms (import 74%, tests 11%, transform 9%, worker 6%)
 

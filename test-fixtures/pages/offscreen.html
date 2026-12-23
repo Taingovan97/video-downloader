@@ -1,0 +1,3 @@
+<!doctype html><meta charset="utf-8"><title>Off-screen player</title><style>video{width:640px;height:360px;background:#000;display:block}</style>
+<div style="height:6000px">Scroll down</div><video id="v" muted controls></video><script src="/lib/hls.js"></script>
+<script>const h = new Hls({ maxBufferLength: 5 }); h.loadSource('/delay/0/hls/master.m3u8'); h.attachMedia(v)</script>

@@ -1,0 +1,388 @@
+{
+  "suite": "detection",
+  "started": "2026-12-23T19:31:51.300Z",
+  "finished": "2026-12-23T19:32:28.714Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "Chrome/159.0.8154.113",
+    "ffmpeg": "gyan.dev 9.1 essentials",
+    "treeHash": "4e7b40f5b975dbdc"
+  },
+  "results": [
+    {
+      "id": "AC-01",
+      "title": "Players are found without any click and carry a button at their top right corner",
+      "result": "PASS",
+      "actual": {
+        "progressive": {
+          "left": 501.8125,
+          "top": 28,
+          "right": 652,
+          "bottom": 58.1875
+        },
+        "multi-quality": {
+          "left": 501.8125,
+          "top": 28,
+          "right": 652,
+          "bottom": 58.1875
+        }
+      },
+      "ms": 1799
+    },
+    {
+      "id": "AC-01",
+      "title": "Players inserted later and inside open or closed shadow roots",
+      "result": "PASS",
+      "actual": {
+        "buttons": 3,
+        "shadowMenu": [
+          "720p · 30 fps · h264 · no sound · 5.7 MB"
+        ]
+      },
+      "ms": 2902
+    },
+    {
+      "id": "AC-01",
+      "title": "An off-screen stream is examined only when it comes into view",
+      "result": "PASS",
+      "actual": {
+        "before": 0,
+        "after": 1
+      },
+      "ms": 2150
+    },
+    {
+      "id": "AC-10",
+      "title": "Repeated manifests, variant playlists, segments and shared files are listed once",
+      "result": "PASS",
+      "actual": {
+        "listed": [
+          "/media/hls/master.m3u8",
+          "/media/progressive.mp4"
+        ],
+        "players": 4,
+        "badge": 2
+      },
+      "ms": 1212
+    },
+    {
+      "id": "AC-05",
+      "title": "Players in frames have their own menus and downloads",
+      "result": "PASS",
+      "actual": {
+        "frames": [
+          [
+            720
+          ],
+          [
+            720,
+            720,
+            720
+          ]
+        ]
+      },
+      "ms": 3001
+    },
+    {
+      "id": "AC-05",
+      "title": "A frame without permission is reported, not ignored",
+      "result": "PASS",
+      "actual": [
+        "http://localhost/*",
+        "Embedded content from localhost may contain videos. Allow access"
+      ],
+      "ms": 945
+    },
+    {
+      "id": "AC-06",
+      "title": "Navigation without reload replaces the entry, the menu and the badge",
+      "result": "PASS",
+      "actual": {
+        "a": [
+          1080,
+          720,
+          480,
+          360
+        ],
+        "b": [
+          720,
+          720,
+          720
+        ]
+      },
+      "ms": 2888
+    },
+    {
+      "id": "AC-06",
+      "title": "Consecutive videos of equal length are told apart; address changed after rendering",
+      "result": "PASS",
+      "actual": [
+        2160
+      ],
+      "ms": 1322
+    },
+    {
+      "id": "AC-06",
+      "title": "Back and forward",
+      "result": "PASS",
+      "actual": [
+        "/media/uhd/master.m3u8"
+      ],
+      "ms": 1679
+    },
+    {
+      "id": "AC-06",
+      "title": "A response that arrives after navigation does not appear on the new page",
+      "result": "PASS",
+      "actual": [
+        "/media/variants/master.m3u8"
+      ],
+      "ms": 5029
+    },
+    {
+      "id": "AC-06",
+      "title": "A player that stays open keeps its entry across navigation",
+      "result": "PASS",
+      "actual": [
+        "/media/progressive.mp4"
+      ],
+      "ms": 1592
+    },
+    {
+      "id": "AC-06",
+      "title": "Detection continues after the service worker was terminated",
+      "result": "PASS",
+      "actual": [
+        "/media/variants/master.m3u8"
+      ],
+      "ms": 482
+    },
+    {
+      "id": "AC-06",
+      "title": "Leaving and returning through the back/forward cache",
+      "result": "PASS",
+      "actual": {
+        "navigationType": "navigate",
+        "listed": [
+          "/media/hls/master.m3u8"
+        ]
+      },
+      "ms": 1219
+    },
+    {
+      "id": "AC-06",
+      "title": "A replaced source on an unchanged address removes the old entry",
+      "result": "PASS",
+      "actual": [
+        "/media/progressive.mp4",
+        "/media/variants/master.m3u8"
+      ],
+      "ms": 1048
+    },
+    {
+      "id": "AC-05",
+      "title": "The popup downloads the entry that was chosen, for files and streams",
+      "result": "PASS",
+      "actual": "two jobs",
+      "ms": 811
+    },
+    {
+      "id": "PERF-01",
+      "title": "Finding a player in a page of 50,000 elements",
+      "result": "PASS",
+      "actual": {
+        "longestTaskMs": 169
+      },
+      "ms": 1891
+    },
+    {
+      "id": "SITE-01",
+      "title": "Detection can be switched off and on for a site",
+      "result": "PASS",
+      "actual": "off after toggle and reload; on again; hidden once and switched off from the menu",
+      "ms": 3768
+    },
+    {
+      "id": "SITE-02",
+      "title": "Revoking site access stops detection at once",
+      "result": "PASS",
+      "actual": "removed and restored",
+      "ms": 505
+    },
+    {
+      "id": "AC-05",
+      "title": "Verified file: Player in an inline frame",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "529d1dc0e7b5bfc36f9f0768",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-1280x720-60-h264-5625220",
+          "audioFormatId": "",
+          "file": "Frames [720p en].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 60,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 8.021333,
+          "VideoDuration": 8,
+          "AudioDuration": 8.021333,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 116999921.04536007,
+          "SyncOffset": 0.030000000000000027
+        }
+      },
+      "ms": 747
+    },
+    {
+      "id": "AC-05",
+      "title": "Verified file: Chosen in the popup: /media/progressive.mp4",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "43d64963675cb14d30a33a52",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "direct-1280x720-mp4",
+          "audioFormatId": "",
+          "file": "Duplicate requests [720p].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12,
+          "VideoDuration": 12,
+          "AudioDuration": 12,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1608109.2454015648,
+          "SyncOffset": 0
+        }
+      },
+      "ms": 750
+    },
+    {
+      "id": "AC-06",
+      "title": "Verified file: Download after navigation",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "5cd3179810bde7c1871d9ccd",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-1280x720-60-h264-5625220",
+          "audioFormatId": "",
+          "file": "Route b [720p en].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 60,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 8.021333,
+          "VideoDuration": 8,
+          "AudioDuration": 8.021333,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 116999921.04536007,
+          "SyncOffset": 0.030000000000000027
+        }
+      },
+      "ms": 754
+    },
+    {
+      "id": "AC-05",
+      "title": "Verified file: Player in a frame",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "19c03f397e110d1f5fc25838",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "direct-1280x720-mp4",
+          "audioFormatId": "",
+          "file": "Frames [720p].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12,
+          "VideoDuration": 12,
+          "AudioDuration": 12,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1608109.2454015648,
+          "SyncOffset": 0
+        }
+      },
+      "ms": 758
+    },
+    {
+      "id": "AC-05",
+      "title": "Verified file: Chosen in the popup: /media/hls/master.m3u8",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "96381f4f311016bc0471f362",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-640x360-0-h264-1284357",
+          "audioFormatId": "",
+          "file": "Duplicate requests [360p en].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102.037333,
+          "VideoDuration": 102,
+          "AudioDuration": 102.037333,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 116999921.04536007,
+          "SyncOffset": 0.030000000000000027
+        }
+      },
+      "ms": 782
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall removes the program and registration and keeps downloads",
+      "result": "PASS",
+      "actual": {
+        "downloadsKept": 5
+      },
+      "ms": 588
+    }
+  ]
+}

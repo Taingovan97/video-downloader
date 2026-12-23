@@ -76,6 +76,11 @@ func main() {
 		w.Header().Set("ETag", `"fixture-1"`)
 		http.ServeFile(w, r, filepath.Join(media, filepath.FromSlash(r.PathValue("file"))))
 	})
+	mux.HandleFunc("/delay/{ms}/{file...}", func(w http.ResponseWriter, r *http.Request) { // answers late
+		ms, _ := strconv.Atoi(r.PathValue("ms"))
+		time.Sleep(time.Duration(min(ms, 10_000)) * time.Millisecond)
+		http.ServeFile(w, r, filepath.Join(media, filepath.FromSlash(r.PathValue("file"))))
+	})
 	mux.HandleFunc("/watch/{id}", func(w http.ResponseWriter, r *http.Request) { // extensionless
 		w.Header().Set("Content-Type", "video/mp4")
 		http.ServeFile(w, r, filepath.Join(media, "progressive.mp4"))

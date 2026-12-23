@@ -30,7 +30,7 @@ if ($Suite -ne 'e2e') {
     @{ N='extension-lint'; D='extension'; C='npx eslint .' })
 }
 if ($Suite -ne 'unit') {
-  Invoke-Parallel @('gates','lifecycle','recovery','release' | ForEach-Object { @{ N=$_; D='tests'; C="node $_.mjs" } })
+  Invoke-Parallel @('gates','detection','lifecycle','recovery','release' | ForEach-Object { @{ N=$_; D='tests'; C="node $_.mjs" } })
 }
 if ($failed) { Write-Host "FAILED: $($failed -join ', ')"; exit 1 }
 Write-Host 'All suites passed'

@@ -114,6 +114,26 @@ export class Lab {
     if (ready) await p.waitForFunction(`(${ready})()`, { timeout: 15_000 })
     return new PageView(p)
   }
+  background = async f => (await this.serviceWorker().worker()).evaluate(f)
+  /** Badge of the active tab. An empty badge means zero assets. */
+  badge = () => this.background(async () => { const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); return chrome.action.getBadgeText({ tabId: t.id }) })
+  hasBadge = (want, ms = 8000) => until(`badge "${want}"`, async () => { const b = await this.badge(); if (b !== want) throw new Error(`badge is "${b}"`); return true }, ms)
+  /** Opens the real toolbar popup over the active tab. */
+  async popup() {
+    await this.serviceWorker().worker().then(w => w.evaluate(() => chrome.action.openPopup()))
+    return (await this.browser.waitForTarget(t => t.url().endsWith('/popup.html'), { timeout: 5000 })).asPage()
+  }
+  /** Waits until the popup lists exactly these addresses (paths, order ignored), then closes it. */
+  async listed(want, ms = 8000) {
+    const p = await this.popup()
+    try {
+      return await until(`popup entries ${want}`, async () => {
+        const got = (await p.$$eval('[data-asset]', es => es.map(e => new URL(e.dataset.asset).pathname))).sort()
+        if (JSON.stringify(got) !== JSON.stringify([...want].sort()) || await p.$('[data-busy="true"]')) throw new Error(`popup lists ${JSON.stringify(got)}`)
+        return got
+      }, ms)
+    } finally { await p.close() }
+  }
   async test(id, title, f) {
     const t = Date.now()
     let r
@@ -193,6 +213,7 @@ export class PageView {
       if (overlay !== undefined && n.nodeType === 1) out.push({ id: n.backendNodeId, name: n.nodeName, attrs, text: text(n), overlay })
       for (const s of n.shadowRoots ?? []) if (s.shadowRootType === 'closed') walk(s, n.backendNodeId)
       for (const c of n.children ?? []) walk(c, overlay)
+      if (n.contentDocument) walk(n.contentDocument)
     }
     walk(root)
     return out

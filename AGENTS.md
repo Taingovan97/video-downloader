@@ -14,6 +14,7 @@ Rules:
 - Changing code invalidates the evidence that depended on it. Rerun, then update the report.
 - Never delete, skip or loosen a test to hide a defect.
 - The native host never owns jobs, SQLite or media processes. The worker does.
+- Correlation rules live in `extension/src/detection/page.ts`. Change them with a failing unit test first; browser timing alone will not reproduce races reliably.
 - Never pass a `blob:` URL to the worker. Never list segments as videos.
 - Loopback access exists only in binaries built with `-tags testfixtures`. Release builds must refuse it.
 - Browser tests use an isolated profile. Never terminate the user's Chrome; stop only PIDs the test started.

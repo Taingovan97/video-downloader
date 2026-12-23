@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>SPA</title><style>body{margin:20px;font-family:sans-serif}video{width:640px;height:360px;background:#000;display:block;margin-bottom:20px}#mini{width:320px;height:180px}</style>
+<div id="keep"></div><div id="view"></div><script src="/lib/hls.js"></script>
+<script>
+// A small client-side router. Every route replaces the player; nothing reloads the document.
+const SRC = { a: '/media/hls/master.m3u8', b: '/media/variants/master.m3u8', d: '/media/uhd/master.m3u8' }
+let hls = []
+const play = (el, src) => { const h = new Hls({ maxBufferLength: 5 }); h.loadSource(src); h.attachMedia(el); hls.push(h) }
+function render(route) {
+  for (const h of hls) h.destroy()
+  hls = []
+  view.replaceChildren()
+  document.title = 'Route ' + route
+  if (route === 'empty') return
+  const v = document.createElement('video')
+  v.muted = v.controls = true; v.id = 'v'
+  view.append(v)
+  if (route === 'c') v.src = '/media/progressive.mp4'
+  else play(v, SRC[route])
+}
+window.go = (route, before) => { if (before) render(route); history.pushState({ route }, '', '?route=' + route); if (!before) render(route) }
+// A response that arrives after the page has moved on and that the site did not cancel.
+window.straggler = ms => { fetch(`/delay/${ms}/hls/master.m3u8`).then(() => { window.arrived = true }) }
+window.pin = () => { const m = document.createElement('video'); m.muted = m.controls = true; m.id = 'mini'; keep.append(m); const h = new Hls({ maxBufferLength: 5 }); h.loadSource(SRC.a); h.attachMedia(m) }
+addEventListener('popstate', e => render(e.state?.route ?? 'a'))
+render(new URLSearchParams(location.search).get('route') || 'a')
+</script>

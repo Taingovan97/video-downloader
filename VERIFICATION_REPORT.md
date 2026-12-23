@@ -1,9 +1,65 @@
 # Verification report
 
-Run: 2026-12-24 01:45 +07:00 (18:45 UTC on 2026-12-23). Tree hash `7ca3ca646236123e` (computed by `tests/lib.mjs`; the project is not under version control). Environment as in `FEASIBILITY_REPORT.md`.
-Command for every row: `scripts\test.ps1`. "Gates", "lifecycle", "recovery" and "release" refer to `docs/evidence/e2e-<name>.json`; "Go" to `go-fixture-build.log`; "unit" to `extension-unit.log`.
+Run: 2026-12-24 02:31 +07:00 (19:31 UTC on 2026-12-23), after phase 2. Source tree hash `4e7b40f5b975dbdc`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
+Windows 11 Pro 10.0.26100, Chrome 159.0.8154.113, Go 1.25.5, Node 24.6.0, ffmpeg 9.1, yt-dlp 2026.12.12.
+Command for every row: `scripts\test.ps1`. "Gates", "detection", "lifecycle", "recovery" and "release" refer to `docs/evidence/e2e-<name>.json`; "Go" to `go-fixture-build.log`; "unit" to `extension-unit.log`.
 
-**Scope: phase 1 feasibility evidence on local fixtures.** Passing rows do not certify a gate. Editing this file or other documents does not change the tree hash.
+| Part | Result |
+| --- | --- |
+| Go tests (fixture and release builds), `go vet` | PASS |
+| Extension unit tests, type check, lint | PASS, 60 of 60 tests |
+| gates, detection, lifecycle, recovery, release | PASS, 31, 24, 7, 8 and 5 checks |
+
+**Verdict for phase 2: AC-01, AC-05, AC-06 and AC-10 are VERIFIED** on local fixtures with the fixture build in installed Chrome. No critical gate is certified by this phase; those rows are regression results.
+The detection suite also passed four consecutive times on this source before the final run.
+
+## Phase 2: detection
+
+| Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AC-01 | AC-01 | Open file and HLS pages; shift the layout; scroll | Button at the top right corner without a click; badge 1 | Within 20 px throughout | detection | PASS | Fullscreen not automated |
+| AC-01 | AC-01 | Players added late, in open and closed shadow roots | Three buttons, badge 3 | As expected | detection | PASS | A plain element that gets its root long after insertion is missed |
+| AC-01 | AC-01 | HLS player 6000 px below the view | No worker request until visible | 0, then 1 request | detection | PASS | |
+| AC-01 | PERF-01 | Insert 50,000 elements and a player | Longest task under 1 s | 169 ms | detection | PASS | One machine |
+| AC-05 | AC-05 | Same-site frame and inline frame | Own menu and correct file each | As expected; 2 files checked | detection | PASS | |
+| AC-05 | AC-05 | Choose a file and a stream in the popup | Same format ID in the worker, correct file | As expected; 2 files checked | detection | PASS | |
+| AC-05 | AC-05 | Frame from a site without permission | Named in the popup | `localhost` named | detection | PASS | "Allow access" prompt NOT_RUN |
+| AC-06 | AC-06 | Navigate between HLS, file and empty pages without reload | Entry, menu and badge follow at once | As expected; file after navigation correct | detection | PASS | |
+| AC-06 | AC-06 | Two 8 s videos in a row; address changed after rendering | Only the second is listed | As expected | detection, unit | PASS | |
+| AC-06 | AC-06 | Back, forward, and return to a cached page | Entry of the shown page | As expected | detection | PASS | |
+| AC-06 | AC-06 | Old response arrives 1.3 s after navigation | Not listed | As expected | detection, unit | PASS | See "Limits" |
+| AC-06 | AC-06 | Player that stays open; replaced source; service worker killed | Entries follow the players | As expected | detection, unit | PASS | |
+| AC-10 | AC-10 | 4 players, 4 master requests, variant playlists, segments | 2 entries, badge 2 | As expected | detection, unit | PASS | Reissued signed master |
+| Section 5 | SITE-01, SITE-02 | Switch site off and on; revoke and restore permission | Immediate, survives reload | As expected | detection | PASS | |
+
+### Failures found and fixed in this phase
+
+The suite was run against the phase 1 build first: 16 of 16 new browser checks failed (`red-phase2-detection.txt`). Later findings, each covered by a test that was seen to fail without the fix:
+
+| Defect | Evidence |
+| --- | --- |
+| A surviving player could be linked to a stray manifest older than itself | `red-phase2-eras.txt` |
+| A new video as long as the previous one was dropped if Chrome stamped its request up to 0.4 ms before the navigation (intermittent) | `red-phase2-same-instant.txt` |
+| An open menu could outlive its player until the next frame (seen under load); the button ignored layout shifts | `red-phase2-layout.txt` holds the layout failure, recorded by temporarily removing the finished fix. The menu failure was seen in earlier runs whose logs were overwritten |
+| The closed button wrapped onto three lines | `red-phase2-wrap.txt` |
+
+Two tests were corrected, not loosened: the off-screen test now uses an address that the worker cannot have cached, and the late-response test leaves 200 ms between request and navigation. Requests and navigations
+in the same millisecond were measured to be indistinguishable (-0.4 to +0.3 ms).
+
+### Limits
+
+- A manifest requested in the same instant as a navigation is treated as belonging to the new page.
+- A site that reissues a signed master playlist address can show two entries. Merging by similarity was rejected because it could select the wrong video.
+
+### Not run
+
+| Check | Result | Reason |
+| --- | --- | --- |
+| Release extension on a public site, with Chrome's permission prompt | NOT_RUN | A person must answer the prompt; steps in README |
+| Any real provider page | NOT_RUN | Phase 3 |
+| Fullscreen and theater placement, prerendered pages | NOT_RUN | Implemented, not automated |
+
+## Critical gates (regression)
 
 | Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |

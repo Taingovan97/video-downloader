@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Inserted players</title><style>body{margin:20px}video,x-open,x-closed{width:640px;height:360px;background:#000;display:block;margin-bottom:20px}</style>
+<x-open></x-open><x-closed></x-closed><div id="later"></div>
+<script>
+const SRC = ['/media/progressive.mp4', '/media/silent.mp4', '/watch/42']
+const video = src => { const v = document.createElement('video'); v.muted = v.controls = true; v.src = src; v.style.cssText = 'width:640px;height:360px;display:block'; return v }
+// Both elements receive their shadow roots only after the page has loaded.
+setTimeout(() => {
+  for (const [tag, mode, src] of [['x-open', 'open', SRC[0]], ['x-closed', 'closed', SRC[1]]]) customElements.define(tag, class extends HTMLElement {
+    connectedCallback() { this.attachShadow({ mode }).append(video(src)) }
+  })
+}, 700)
+window.insert = () => later.append(video(SRC[2]))
+</script>

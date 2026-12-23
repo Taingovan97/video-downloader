@@ -1,0 +1,31 @@
+
+ RUN  v5.1.2 D:/Code/video-downloader/extension
+
+ ❯ tests/page.test.ts (26 tests | 1 failed) 11ms
+   ❯ AC-06 requests at the very moment of navigation (2)
+     × links the new video even if it is as long as the previous one 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/page.test.ts > AC-06 requests at the very moment of navigation > links the new video even if it is as long as the previous one
+AssertionError: expected 'UNRESOLVED_BLOB' to be 'https://a/new.m3u8' // Object.is equality
+
+Expected: "https://a/new.m3u8"
+Received: "UNRESOLVED_BLOB"
+
+ ❯ tests/page.test.ts:239:27
+    237|     const d = next(), p = player({ src: 'blob:2', startedAt: 5000 })
+    238|     setPlayers(d, [p], [])
+    239|     expect(outcome(d, p)).toBe(M('new'))
+       |                           ^
+    240|     expect(urls(d)).toEqual([M('new')])
+    241|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 59 passed (60)
+   Start at  02:28:31
+   Duration  185ms (import 51%, transform 32%, tests 12%, worker 4%)
+
