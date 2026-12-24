@@ -1,0 +1,30 @@
+@import "tailwindcss" source(".");
+
+/* Every colour has a light and a dark value; the colour scheme of the page decides. See `scheme` in preferences.ts. */
+@theme {
+  --color-surface: light-dark(#ffffff, #16181d);
+  --color-raised: light-dark(#f4f6f8, #21242b);
+  --color-ink: light-dark(#1c2024, #e8eaed);
+  --color-soft: light-dark(#56606b, #a9b1bd);
+  --color-line: light-dark(#d5dae0, #3a3f49);
+  --color-accent: light-dark(#1d4ed8, #93c5fd);
+  --color-on-accent: light-dark(#ffffff, #0b1220);
+  --color-danger: light-dark(#b42318, #ff9d94);
+  --color-good: light-dark(#166534, #86efac);
+  --font-sans: system-ui, sans-serif;
+}
+@layer base {
+  :root { color-scheme: light dark; }
+  body { @apply m-0 w-[380px] bg-surface font-sans text-sm text-ink; }
+  body.wide { @apply w-auto; }
+  h1 { @apply text-base font-semibold; }
+  h2 { @apply mt-4 mb-1.5 text-sm font-semibold; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-accent; }
+  input:not([type=checkbox]), select { @apply max-w-full rounded-md border border-soft bg-surface px-2 py-1; }
+  input[type=checkbox] { @apply size-4 align-[-3px]; accent-color: var(--color-accent); }
+  progress { @apply my-1 block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-line; }
+  progress::-webkit-progress-bar { @apply bg-line; }
+  progress::-webkit-progress-value { @apply bg-accent; }
+  progress:indeterminate { @apply animate-pulse bg-accent; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

@@ -1,8 +1,9 @@
-import { incomplete, manifestKind, matchPlayer } from '../detection/logic'
+import { incomplete, joinSources, manifestKind, matchPlayer } from '../detection/logic'
 import { badgeCount, navigate, newDoc, observe, pageItems, relevant, resolve, setPlayers, wantsDiscovery, withoutAnchor } from '../detection/page'
 import { NativeClient, RequestError } from '../messaging/native'
+import { inTurn, loadPreferences, onPreferences } from '../preferences'
 import { providerVideo } from '../providers/youtube'
-import type { Asset, ContentRequest, Doc, Metadata, PageState, PopupRequest, ProtocolError, Resolution, SiteState } from '../types'
+import type { Asset, ContentRequest, Dependency, Diagnosis, Doc, Metadata, PageState, PopupRequest, ProtocolError, Resolution, SiteState } from '../types'
 
 const popups = new Set<chrome.runtime.Port>()
 let showing: ReturnType<typeof setTimeout> | undefined
@@ -120,6 +121,19 @@ function extract(documentId: string, url: string, kind: string, refresh = false)
   return work
 }
 
+const MAX_SOURCES = 8
+/** Examines a video together with the other files that the page states for its player. */
+async function extractAll(documentId: string, url: string, kind: string, sources: string[] = [], refresh = false): Promise<Metadata> {
+  const urls = [...new Set([url, ...sources.map(withoutAnchor)])].slice(0, MAX_SOURCES)
+  if (urls.length === 1) return extract(documentId, url, kind, refresh)
+  const results = await Promise.allSettled(urls.map(u => extract(documentId, u, 'unknown', refresh)))
+  const found = results.flatMap((r, i) => r.status === 'fulfilled' ? [{ url: urls[i]!, meta: r.value }] : [])
+  if (!found.length) throw (results[0] as PromiseRejectedResult).reason
+  const { meta, origins } = joinSources(url, found)
+  await change(documentId, d => { d.offered[url] = meta.formats.map(f => f.id); d.origins = { ...d.origins, [url]: origins } })
+  return meta
+}
+
 type Mode = 'visible' | 'missing' | 'all'
 const busy = new Map<string, Promise<void>>()
 /** Examines manifests of the current page in the order they were requested. A master is examined before its children,
@@ -146,7 +160,8 @@ async function discover(documentId: string): Promise<void> {
   if (d && wantsDiscovery(d) && !busy.has(documentId)) await examine(documentId, 'visible')
 }
 
-async function download(documentId: string, address: string, formatId: string, audioFormatId?: string, intent: string = crypto.randomUUID()) {
+async function download(documentId: string, address: string, choice: { formatId: string; audioFormatId?: string; container?: string }, intent: string = crypto.randomUUID()) {
+  const { formatId, audioFormatId, container } = choice
   const url = withoutAnchor(address), doc = await read(documentId)
   if (!doc?.offered[url]?.includes(formatId) || audioFormatId && !doc.offered[url].includes(audioFormatId)) {
     throw new RequestError({ code: 'RESELECT_REQUIRED', message: 'Open the menu again and choose a format.', retryable: false })
@@ -155,7 +170,10 @@ async function download(documentId: string, address: string, formatId: string, a
   const title = (item?.title || doc.title).slice(0, 500), picture = item?.poster || item?.meta?.thumbnail || ''
   const pageUrl = doc.url.length > 2000 ? doc.url.split(/[?#]/)[0]!.slice(0, 2000) : doc.url
   const thumbnail = /^https?:/.test(picture) && picture.length <= 2048 ? { thumbnail: picture } : {}
-  const e = await client.start({ idempotencyKey: intent, source: { url, kind: providerVideo(url) ? 'provider' : doc.assets.find(a => a.url === url)?.kind ?? 'unknown', pageUrl, title, ...thumbnail }, formatId, ...(audioFormatId ? { audioFormatId } : {}) })
+  const file = doc.origins?.[url]?.[formatId], sound = audioFormatId && (doc.origins?.[url]?.[audioFormatId]?.formatId ?? audioFormatId)
+  const type = container && ['mp4', 'webm', 'mkv', 'm4a', 'mp3'].includes(container) ? { container } : {}
+  const e = await client.start({ idempotencyKey: intent, source: { url: file?.url ?? url, kind: file ? 'unknown' : providerVideo(url) ? 'provider' : doc.assets.find(a => a.url === url)?.kind ?? 'unknown', pageUrl, title, ...thumbnail },
+    formatId: file?.formatId ?? formatId, ...(sound ? { audioFormatId: sound } : {}), ...type })
   return { jobId: e.jobId }
 }
 
@@ -163,7 +181,7 @@ async function resolvePlayer(documentId: string, m: Extract<ContentRequest, { ty
   const p = m.player
   if ((p.kind === 'http' || p.kind === 'provider') && !p.encrypted) {
     const url = withoutAnchor(p.src)
-    return { type: 'asset', url, meta: await extract(documentId, url, p.kind === 'provider' ? 'provider' : 'unknown', m.refresh) }
+    return { type: 'asset', url, meta: await extractAll(documentId, url, p.kind === 'provider' ? 'provider' : 'unknown', p.sources, m.refresh) }
   }
   if (p.kind !== 'mse' || p.encrypted) return matchPlayer(p, [])
   await examine(documentId, m.refresh ? 'all' : 'missing')
@@ -179,8 +197,8 @@ const hostOf = (url: string) => { try { return new URL(url).hostname } catch { r
 const patternOf = (origin: string) => { try { const u = new URL(origin); return `${u.protocol}//${u.hostname}/*` } catch { return '' } }
 const mayAccess = async (origin: string) => { const p = patternOf(origin); return /^https?:/.test(p) && chrome.permissions.contains({ origins: [p] }) }
 const disabledSites = async () => ((await chrome.storage.local.get('disabledSites')).disabledSites ?? []) as string[]
-/** Detection needs access to the frame, and the site shown in the address bar must not be excluded. */
-const allowed = async (origin: string, pageUrl: string) => await mayAccess(origin) && !(await disabledSites()).includes(hostOf(pageUrl))
+/** Detection must be on, needs access to the frame, and the site shown in the address bar must not be excluded. */
+const allowed = async (origin: string, pageUrl: string) => (await loadPreferences()).detect && await mayAccess(origin) && !(await disabledSites()).includes(hostOf(pageUrl))
 
 /** Tells open pages about a changed permission or exclusion. */
 async function applyAccess(): Promise<void> {
@@ -191,10 +209,13 @@ async function applyAccess(): Promise<void> {
     chrome.tabs.sendMessage(d.tabId, { type: 'SITE_STATE', enabled } satisfies SiteState, { documentId: id }).catch(() => undefined)
   }
 }
+onPreferences(() => { void applyAccess() })
 async function setSite(host: string, enabled: boolean): Promise<void> {
   if (!host) return
-  const others = (await disabledSites()).filter(h => h !== host)
-  await chrome.storage.local.set({ disabledSites: enabled ? others : [...others, host] })
+  await inTurn(async () => {
+    const others = (await disabledSites()).filter(h => h !== host)
+    await chrome.storage.local.set({ disabledSites: enabled ? others : [...others, host] })
+  })
   await applyAccess()
 }
 
@@ -217,7 +238,7 @@ async function pageState(m: Extract<PopupRequest, { type: 'POPUP_STATE' }>): Pro
   const hidden = resolved.filter(({ d, r }) => r.type === 'error' ? ['UNRESOLVED_BLOB', 'AMBIGUOUS_PLAYER'].includes(r.error.code) : r.type === 'asset' && incomplete(r.url, r.meta, d.mediaHosts ?? []))
   const listed = new Set(['AMBIGUOUS_PLAYER', 'NOT_READY'])
   const items = pageItems(active.map(([id, d]) => [id, { ...d, title: tab?.title || d.title }]))
-  return { enabled: !(await disabledSites()).includes(site), site, busy: working, items,
+  return { enabled: !(await disabledSites()).includes(site), detect: (await loadPreferences()).detect, site, busy: working, items,
     notes: [...new Set(problems.flatMap(r => r.type === 'error' && !listed.has(r.error.code) && !items.some(i => i.error) ? r.error.message : []))],
     blockedFrames: [...new Set(active.flatMap(([, d]) => d.blockedFrames))],
     mediaHosts: [...new Set(hidden.flatMap(({ d }) => d.mediaHosts ?? []))] }
@@ -280,10 +301,19 @@ async function fromContent(m: ContentRequest, s: PageSender): Promise<unknown> {
       return resolvePlayer(id, m)
     case 'DOWNLOAD':
       await change(id, describe)
-      return download(id, m.url, m.formatId, m.audioFormatId, m.intent)
+      return download(id, m.url, m, m.intent)
     case 'DISABLE_SITE':
       return setSite(hostOf(s.tab.url ?? ''), false)
   }
+}
+
+/** States what works and what is missing, each part on its own. */
+async function diagnose(): Promise<Diagnosis> {
+  await client.sync()
+  const { health } = client
+  if (!health.worker) return { health, dependencies: [] }
+  const [status, tools] = await Promise.all([client.request('GET_STATUS'), client.request('CHECK_DEPENDENCIES')])
+  return { health, version: (status.payload?.worker as { version?: string } | undefined)?.version ?? '', dependencies: (tools.payload?.dependencies ?? []) as Dependency[] }
 }
 
 async function fromPopup(m: PopupRequest): Promise<unknown> {
@@ -291,9 +321,13 @@ async function fromPopup(m: PopupRequest): Promise<unknown> {
     case 'POPUP_STATE':
       return pageState(m)
     case 'POPUP_FORMATS':
-      return extract(m.documentId, m.url, 'unknown')
+      return extractAll(m.documentId, m.url, 'unknown', (await read(m.documentId))?.players.find(p => withoutAnchor(p.src) === m.url)?.sources)
     case 'POPUP_DOWNLOAD':
-      return download(m.documentId, m.url, m.formatId, m.audioFormatId)
+      return download(m.documentId, m.url, m)
+    case 'EXCLUDE':
+      return setSite(m.host, !m.excluded)
+    case 'DIAGNOSE':
+      return diagnose()
     case 'SET_SITE':
       return setSite(hostOf((await chrome.tabs.get(m.tabId)).url ?? ''), m.enabled)
     case 'JOB_ACTION':

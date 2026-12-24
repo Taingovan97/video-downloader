@@ -28,6 +28,7 @@
 - Framing on both hops: 32-bit little-endian length + UTF-8 JSON. Limit 1 MiB per message in each direction (Chrome's own limit from the host is 1 MB).
 - Envelope: `{v, type, requestId, jobId?, revision?, payload?, error?}`. Definitions and examples: `shared/protocol/`.
 - `error` is `{code, message, retryable}`.
+- While the worker is away, the host tries to connect again after pauses of up to 5 s. A request ends the pause, so it works as soon as the worker runs.
 - The host answers `GET_STATUS` itself when the worker is unreachable, so "host missing", "worker missing" and "healthy" are distinct.
 - Every job change increments `revision`. A subscriber is registered *before* the snapshot is read, and drops events at or below the snapshot revision. A changed `workerEpoch` forces a new snapshot.
 
@@ -44,7 +45,8 @@ The key is made at the click, in the page's content script. The service worker n
 - **Pause** stops the transfer and keeps the data. It is possible while waiting, preparing and downloading. A job whose server cannot continue a file (no ranges or no validator) is marked `pauseBlocked`, and the worker refuses with `PAUSE_UNSUPPORTED`. Paused jobs stay paused after a restart.
 - **Settings** (folder, downloads at once, retries, speed limit) belong to the worker and are stored in SQLite. `worker-config.json` gives the first values. Speed limit and number apply at once; a lower number does not interrupt anything. The folder must be on a local drive. Each job stores its folder, so staging and result stay on one volume.
 - **Limits.** Retries count from zero after 1 MiB of new data, link renewals after any new data. Data fetched twice is not new.
-- **History.** Removing entries never touches finished files. The key of a removed job is kept for 30 days, so a late repetition gets `DOWNLOAD_REMOVED` and starts nothing.
+- **Refusals.** If a server refuses repeatedly (429, 5xx), each pause is about twice as long, up to 30 s, and never shorter than its `Retry-After`.
+- **History.** Entries of finished, failed and cancelled downloads can be removed after a number of days (`historyDays`, 0 = never). Removing entries never touches finished files. The key of a removed job is kept for 30 days, so a late repetition gets `DOWNLOAD_REMOVED` and starts nothing.
 - **Lists.** `GET_DOWNLOADS` returns running, then waiting, then finished jobs. A page ends before the message limit; clients continue at the number of jobs received. If the order changes between two pages, the client starts again.
 - **Open.** `OPEN_FILE` and `OPEN_FOLDER` take a job ID only. Fixture builds record the call instead of starting a program.
 
@@ -53,7 +55,20 @@ The key is made at the click, in the page's content script. The service worker n
 Format IDs derive from manifest attributes (kind, size, fps, codec, bitrate, language), not from URLs. The chosen ID is stored on the job. The worker re-resolves
 the source when it starts and again on 401/403/410. If the same ID is missing the job fails with `RESELECT_REQUIRED`; no substitute is chosen.
 
-The menu has one row per resolution. The first variant of a row is the most widely playable one (SDR, highest frame rate, H.264 first); the others are behind "more". The best row up to 1080p is marked as recommended.
+Formats or sounds whose labels are identical get a version number.
+
+The menu has one row per resolution. The first variant of a row is the most widely playable one (SDR, highest frame rate, H.264 first); the others are behind "more". The best row up to the preferred height (1080p at first) is marked as recommended.
+
+**Preferences** (quality, codec, file type, language, confirmation, button, colours, detection) belong to the extension and are kept in its local storage; `src/preferences.ts` checks every value when it is read. Changes of stored settings wait for each other (`inTurn`), so none is lost. Preferences change order and recommendation and never hide a format or replace a chosen one.
+
+**File types.** For every format the worker names the types that fit without a conversion with every possible sound (`containers`). The menu shows the type that will be written, and the extension always sends it. MP3 is the only conversion and is labelled as one.
+
+**Several files of one player.** `<source>` elements are alternatives of the same video, so their formats form one list. A file of another length is left out, and only the first playlist counts. The service worker keeps which file each format came from.
+
+## Interface
+
+React, Tailwind and Lucide icons for popup and manager; the menu on pages is plain DOM in a closed shadow root. Colours are `light-dark()` values, so `color-scheme` alone switches them. shadcn/ui is not used: the interface needs few controls, and native ones are accessible without help.
+There are no Windows notifications. They would need another permission, and the badge, popup and manager show the state.
 
 ## Providers
 
@@ -76,6 +91,7 @@ A stream is divided into sections where its timeline or decoder settings change:
 - **Placement** (`internal/media/timeline.go`). After the transfer the worker reads the timestamps of all packets and places every section of picture and sound on one timeline. DASH states where a period starts. In HLS, picture and sound of a discontinuity share a clock, so their distance is kept. The overflow of the MPEG-TS clock is handled.
 - **Joining.** ffmpeg reads the sections through a generated list with the calculated positions. Only the container types that were checked before may be opened, and only files in the staging folder. Nothing is converted.
 - **Completeness.** Each section must have the length the manifest states (±0.5 s, plus rounding for playlists in whole seconds) and no hole above 0.25 s. Pictures at uneven intervals, such as slides, may pause for up to one segment longer.
+- **Uneven ends.** Picture and sound may end up to 2 s apart, but only if the playlist of each track states exactly that length.
 - **Refused:** `UNSUPPORTED_DISCONTINUITY` if size, codec or sound format change or if picture and sound are divided differently; `UNSUPPORTED_TIMELINE` if their clocks are unrelated.
 - **DASH periods.** A quality is offered only if every period has a representation of the same size, frame rate, codec, language and role. The same ID is preferred, then the nearest bitrate; without a clear match the quality is left out.
 
@@ -108,8 +124,11 @@ The content script reports players, the service worker observes manifest request
 - **One entry per asset.** Variant playlists collapse into their master, and equal addresses merge across players and frames. Addresses that differ in a query parameter stay separate, because the parameter may identify the video. The exception are known signature parameters: such links merge if exact duration, all formats and the paths of the child playlists agree as well, and the latest link is used.
 - **Media hosts.** Chrome shows requests only for hosts that the extension may access. For other hosts the content script reads playlist addresses from the page's resource timing, which needs no further permission. A playlist without a telling address stays hidden there. The popup then names the host and offers access, and a lone quality is marked as possibly incomplete. Host names are kept in session storage only, and only while a page has a MediaSource player.
 - **Work ahead.** Manifests are examined without a click only when an unprotected player is in view, at most three at a time across all tabs. Failures are retried only when the user opens a menu or the popup.
+- **Changing pages.** New elements are examined together every 60 ms, and only those that are still there. A button is moved once per frame at most.
+- **Covered players.** A player that lies behind another one gets no button.
+- **Fullscreen.** The button moves into the innermost fullscreen element, also through shadow roots.
 - **Shadow roots** are read with `chrome.dom.openOrClosedShadowRoot`. Custom elements that receive a root later are checked again after 0.5, 2 and 7 s.
-- **Site access.** Detection needs host permission for the frame and no exclusion for the site in the address bar (`disabledSites`, local storage). Both changes reach open pages at once.
+- **Site access.** Detection needs host permission for the frame and no exclusion for the site in the address bar (`disabledSites`, local storage), and detection must be on. All changes reach open pages at once.
 
 The badge counts entries that can be downloaded.
 
@@ -123,6 +142,12 @@ The badge counts entries that can be downloaded.
 6. **Worker -> tools.** Absolute paths, argument arrays, no user configuration, one kill-on-close Windows job object per job.
 
 yt-dlp makes its own requests, which boundary 5 cannot police. It therefore only receives video addresses that the worker built itself for a listed provider. The streams it returns are fetched under boundary 5.
+
+## Installation
+
+`install.ps1` puts host, worker, extension, tools and the scripts for later use into one folder and records every file in `install.json`. Updating and uninstalling touch only recorded files. The package keeps the folder layout of the project, so one set of scripts serves both.
+ffmpeg and yt-dlp are not in the package. `setup-tools.ps1` downloads them from their publishers: ffmpeg is under the GPL, which obliges whoever passes it on to offer its source.
+The log keeps only the host of any address (`worker.LogHandler`).
 
 ## Fixture builds
 

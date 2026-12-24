@@ -27,7 +27,7 @@ export const alive = pid => { try { process.kill(pid, 0); return true } catch { 
 export const sha = f => createHash('sha256').update(readFileSync(f)).digest('hex')
 
 // fs.cpSync mangles non-ASCII destinations on Windows in Node 24.6.
-function copyTree(from, to) {
+export function copyTree(from, to) {
   mkdirSync(to, { recursive: true })
   for (const e of readdirSync(from, { withFileTypes: true })) {
     const a = path.join(from, e.name), b = path.join(to, e.name)
@@ -64,11 +64,11 @@ export class Observer {
   job = async id => (await this.request('GET_DOWNLOAD_DETAILS', { jobId: id })).payload.job
   jobs = async () => (await this.request('GET_DOWNLOADS', { payload: { limit: 100 } })).payload.jobs
   status = async () => (await this.request('GET_STATUS')).payload.worker
-  finished = id => until(`job ${id}`, async () => {
+  finished = (id, ms = 90_000) => until(`job ${id}`, async () => {
     const j = await this.job(id)
     if (j.state === 'FAILED' || j.state === 'CANCELLED') return Promise.resolve(j)
     return j.state === 'COMPLETED' && j
-  }, 90_000, 150)
+  }, ms, 150)
 }
 
 export class Lab {
@@ -85,7 +85,7 @@ export class Lab {
     l.pipe = `\\\\.\\pipe\\streamcatch-test-${randomUUID()}`
     l.hostName = `${identity.hostName}.test.${name}`
     l.extension = path.join(l.dir, 'extension')
-    copyTree(path.join(ROOT, `dist/${extension}/extension`), l.extension)
+    copyTree(path.join(process.env.STREAMCATCH_DIST ?? path.join(ROOT, 'dist'), extension, 'extension'), l.extension)
     if (sites.length) {
       const f = path.join(l.extension, 'manifest.json'), m = JSON.parse(readFileSync(f, 'utf8'))
       writeFileSync(f, JSON.stringify({ ...m, host_permissions: [...m.host_permissions ?? [], ...sites] }))
@@ -96,7 +96,7 @@ export class Lab {
     writeFileSync(bg, code.replaceAll(built, l.hostName))
     l.server = spawn(path.join(ROOT, 'dist/test/fixture-server.exe'), ['-root', ROOT])
     l.url = (await new Promise((res, rej) => { l.server.stdout.once('data', d => res(String(d).trim())); l.server.once('exit', c => rej(new Error(`fixture server exited ${c}`))) }))
-    await ps('install.ps1', '-Variant', variant, '-InstallDir', l.install, '-HostName', l.hostName, '-Pipe', l.pipe, '-DataDir', l.data, '-DownloadDir', l.downloads, ...(tools ? ['-ToolsDir', tools] : []))
+    await ps('install.ps1', '-Variant', variant, '-InstallDir', l.install, '-HostName', l.hostName, '-Pipe', l.pipe, '-DataDir', l.data, '-DownloadDir', l.downloads, '-ToolsDir', tools ?? path.join(ROOT, 'tools'))
     l.worker = new Observer(l.pipe)
     await until('worker', () => l.worker.status())
     return l
@@ -110,7 +110,7 @@ export class Lab {
     await until('content script registration', () => w.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).length))
     return this.browser
   }
-  serviceWorker = () => this.browser.targets().find(x => x.type() === 'service_worker' && x.url().includes(identity.id))
+  serviceWorker = () => this.browser.targets().findLast(x => x.type() === 'service_worker' && x.url().includes(identity.id))
   /** Stops the extension's service worker. If it starts again at once, the answer to this command can get lost, so the wait is
    *  limited. `restarted` proves the stop: a value in the memory of the old service worker is gone. */
   async stopServiceWorker() {
@@ -118,7 +118,12 @@ export class Lab {
     await w.evaluate(() => { globalThis.stoppedByTest = true })
     await Promise.race([w.close(), sleep(3000)])
   }
-  restarted = () => until('new service worker', async () => await this.background(() => globalThis.stoppedByTest === undefined))
+  restarted = () => until('new service worker', async () => {
+    // The list can still hold the old one, which never answers again, so every entry is asked.
+    const all = this.browser.targets().filter(x => x.type() === 'service_worker' && x.url().includes(identity.id)), said = []
+    for (const t of all) { try { if (await (await t.worker()).evaluate(() => globalThis.stoppedByTest === undefined)) return true; said.push('old') } catch (e) { said.push(e.message) } }
+    throw new Error(`${all.length} listed: ${said.join('; ')}`)
+  })
   stats = async () => (await fetch(`${this.url}/ctl/stats`)).json()
   sent = async file => (await this.stats())[`worker ${file}`] ?? { requests: 0, bytes: 0, ranges: [] }
   /** Whole-file transfers by the worker. Its format inspection asks for the first 2 MiB only and is not counted. */
@@ -159,12 +164,12 @@ export class Lab {
       }, ms)
     } finally { await p.close() }
   }
-  async test(id, title, f) {
+  async test(id, title, f, most = 120_000) {
     const t = Date.now()
     this.step = '' // set by long tests, so that a missing answer can be located
     let r
     // Without a limit, a browser that stops answering would block the suite and leave its processes running.
-    const limit = sleep(120_000).then(() => { throw new Error(`no result after 120 s${this.step ? `, at step: ${this.step}` : ''}`) })
+    const limit = sleep(most).then(() => { throw new Error(`no result after ${most / 1000} s${this.step ? `, at step: ${this.step}` : ''}`) })
     limit.catch(() => {})
     try { r = { id, title, result: 'PASS', actual: await Promise.race([f(), limit]) } } catch (e) { r = { id, title, result: 'FAIL', actual: e.stack ?? String(e) } }
     r.ms = Date.now() - t
@@ -203,7 +208,7 @@ export class Lab {
 }
 
 /** Identifies the tested sources, because the project may not be under version control. */
-function treeHash() {
+export function treeHash() {
   const h = createHash('sha256')
   const walk = d => { for (const e of readdirSync(path.join(ROOT, d), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
     if (['node_modules', 'media', 'dist'].includes(e.name)) continue
@@ -242,7 +247,7 @@ export class PageView {
       const attrs = Object.fromEntries((n.attributes ?? []).reduce((a, x, i, all) => i % 2 ? a : [...a, [x, all[i + 1]]], []))
       const text = m => m.nodeType === 3 ? m.nodeValue : (m.children ?? []).map(text).join('')
       if (overlay !== undefined && n.nodeType === 1) out.push({ id: n.backendNodeId, name: n.nodeName, attrs, text: text(n), overlay })
-      for (const s of n.shadowRoots ?? []) if (s.shadowRootType === 'closed') walk(s, n.backendNodeId)
+      for (const s of n.shadowRoots ?? []) walk(s, s.shadowRootType === 'closed' ? n.backendNodeId : overlay)
       for (const c of n.children ?? []) walk(c, overlay)
       if (n.contentDocument) walk(n.contentDocument)
     }

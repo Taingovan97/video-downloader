@@ -1,0 +1,10 @@
+--- FAIL: TestTracksMayEndApartIfTheSourceSaysSo (0.00s)
+    timeline_test.go:121: stated by its own playlist: VERIFICATION_FAILED: One stream ends at 887.25 s, the other at 888.01 s
+FAIL
+FAIL	streamcatch/internal/media	0.015s
+FAIL
+--- FAIL: TestTracksMayEndApartIfTheSourceSaysSo (0.00s)
+    timeline_test.go:130: stated by its own playlist, shorter picture: VERIFICATION_FAILED: Duration is 888.01 s, expected 887.25 s
+FAIL
+FAIL	streamcatch/internal/media	0.015s
+FAIL

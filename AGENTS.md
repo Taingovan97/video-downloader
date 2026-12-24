@@ -21,6 +21,9 @@ Rules:
 - Test pages must also cover media on another host than the page (`localhost` instead of `127.0.0.1`).
 - A runner changes its job only through `step`, which refuses once the runner was told to stop. Using `update` there brings back races between pause and resume.
 - Removing history must never delete a finished file.
+- Preferences change order and recommendation. They never hide a format or replace a chosen one.
+- `install.ps1` must record every file it places; update and uninstall touch only recorded files.
+- The `package` suite uses the real installation place. Never weaken its check for an existing installation.
 - Never pass a `blob:` URL to the worker. Never list segments as videos.
 - Loopback access exists only in binaries built with `-tags testfixtures`. Release builds must refuse it.
 - Browser tests use an isolated profile. Never terminate the user's Chrome; stop only PIDs the test started.

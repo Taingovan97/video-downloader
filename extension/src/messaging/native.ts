@@ -6,8 +6,13 @@ declare const __HOST_NAME__: string
 export class RequestError extends Error {
   constructor(readonly detail: ProtocolError) { super(detail.message) }
 }
-const hostMissing = (reason: string): ProtocolError => ({ code: 'HOST_UNAVAILABLE', retryable: true,
-  message: /not found|forbidden/i.test(reason) ? 'The StreamCatch helper is not installed for this extension. Run scripts\\install.ps1.' : 'The connection to the StreamCatch helper ended.' })
+/** Chrome names the cause only in this text. Each cause needs another remedy. */
+export function hostProblem(reason: string, extensionId: string): ProtocolError {
+  if (/not found/i.test(reason)) return { code: 'HOST_NOT_INSTALLED', retryable: false, message: 'The StreamCatch helper is not installed. Run scripts\\install.ps1.' }
+  if (/forbidden/i.test(reason)) return { code: 'HOST_WRONG_EXTENSION', retryable: false, message: `The StreamCatch helper belongs to an extension with another ID. Run scripts\\install.ps1 -ExtensionId ${extensionId}` }
+  if (/failed to start/i.test(reason)) return { code: 'HOST_NOT_STARTED', retryable: false, message: 'Windows could not start the StreamCatch helper. Its program file may be missing. Run scripts\\install.ps1 again.' }
+  return { code: 'HOST_UNAVAILABLE', retryable: true, message: 'The connection to the StreamCatch helper ended.' }
+}
 
 const INTENT = 'intent:', INTENT_LIFE = 5 * 60_000, PAGE = 50
 /** A download the user asked for and the worker has not confirmed yet. */
@@ -36,7 +41,7 @@ export class NativeClient {
     this.health = { host: true, worker: false }
     port.onMessage.addListener((m: Envelope) => this.receive(m))
     port.onDisconnect.addListener(() => {
-      const error = hostMissing(chrome.runtime.lastError?.message ?? '')
+      const error = hostProblem(chrome.runtime.lastError?.message ?? '', chrome.runtime.id)
       this.port = null
       this.health = { host: false, worker: false, error }
       for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new RequestError(error)) }
@@ -137,7 +142,7 @@ export class NativeClient {
     if (m.type === 'WORKER_CONNECTION_CHANGED') {
       if (m.payload?.connected) void this.sync()
       else {
-        this.health = { host: true, worker: false, error: { code: 'WORKER_UNAVAILABLE', message: 'The download worker is not running.', retryable: true } }
+        this.health = { host: true, worker: false, error: { code: 'WORKER_UNAVAILABLE', message: 'The download worker is not running. Start it with scripts\\worker.ps1 -Action Start', retryable: true } }
         this.changed()
       }
     } else if (m.revision !== undefined && m.payload) {

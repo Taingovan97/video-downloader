@@ -1,0 +1,10 @@
+$ npx vitest run tests/preferences.test.ts -t SET-06   (before the fix)
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/preferences.test.ts > SET-06 changes at the same moment > keeps all of them
+AssertionError: expected { detect: true, quality: 720, …(7) } to deeply equal { detect: false, quality: 720, …(7) }
+      Tests  1 failed | 12 skipped (13)
+
+$ node tests/ui.mjs   (before the fix)
+FAIL [ui] SET-06 Settings changed in the same moment are all kept, and each control shows its change at once (7121 ms)
+Error: rounds with a wrong result, the first of them, sites that were lost: got [8,{"want":[false,false],"shown":[true,false],"stored":[true,true],"end":[true,true]},["one.example.org","two.example.org"]], want [0,null,[]]
+[ui] 25 passed, 1 failed

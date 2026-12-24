@@ -1,0 +1,130 @@
+{
+  "suite": "package",
+  "started": "2026-12-24T17:46:59.864Z",
+  "finished": "2026-12-24T17:47:47.116Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "Chrome/159.0.8154.113",
+    "treeHash": "48e6c748c377e57c"
+  },
+  "results": [
+    {
+      "id": "SETUP-03",
+      "title": "The package contains what a user needs, licences, and nothing from development",
+      "result": "PASS",
+      "actual": {
+        "file": "StreamCatch-0.1.0-windows-x64.zip",
+        "size": 11864166,
+        "files": 23
+      },
+      "ms": 696
+    },
+    {
+      "id": "SETUP-04 AC-09",
+      "title": "Installing without the tools, or with a wrong ID, changes nothing and names the remedy",
+      "result": "PASS",
+      "actual": "refused",
+      "ms": 1642
+    },
+    {
+      "id": "SETUP-01",
+      "title": "setup-tools.ps1 downloads the tools from their publishers and checks them",
+      "result": "PASS",
+      "actual": [
+        "yt-dlp.exe: SHA-256 verified",
+        "ffmpeg.zip: SHA-256 verified"
+      ],
+      "ms": 7785
+    },
+    {
+      "id": "SETUP-01",
+      "title": "Clean install to the default place; the extracted package can then be moved away",
+      "result": "PASS",
+      "actual": [
+        "OK       Windows: 10.0.26100.0",
+        "OK       Chrome: 159.0.8154.113",
+        "OK       Node.js: v24.6.0",
+        "OK       Files: %LOCALAPPDATA%\\StreamCatch\\app",
+        "OK       Registration: com.streamcatch.host",
+        "OK       Helper program: %LOCALAPPDATA%\\StreamCatch\\app\\streamcatch-host.exe",
+        "OK       Extension ID: afkknmfopopbandaofdnpnplfemdgbdm",
+        "OK       Worker: running (PID 37412)",
+        "OK       Connection: worker 0.1.0 answers through the helper",
+        "OK       ffmpeg: ffmpeg version 9.1-essentials_build-www.gyan.dev",
+        "OK       ffprobe: ffprobe version 9.1-essentials_build-www.gyan.dev",
+        "OK       yt-dlp: 2026.12.12",
+        "OK       node: v24.6.0",
+        "INFO     Start at sign-in: yes",
+        "Everything is in place."
+      ],
+      "ms": 3573
+    },
+    {
+      "id": "AC-09",
+      "title": "doctor.ps1 finds a wrong ID, a missing program and a stopped worker",
+      "result": "PASS",
+      "actual": "found",
+      "ms": 10258
+    },
+    {
+      "id": "SETUP-02 AC-09",
+      "title": "The installed extension, unchanged, has the expected ID and reaches every part",
+      "result": "PASS",
+      "actual": [
+        "Helper: true",
+        "Worker: true",
+        "ffmpeg: true",
+        "ffprobe: true",
+        "yt-dlp: true",
+        "node: true"
+      ],
+      "ms": 1662
+    },
+    {
+      "id": "BL-02 QD-05",
+      "title": "A video of a real page is downloaded to the chosen folder",
+      "result": "PASS",
+      "actual": {
+        "size": 3938364,
+        "seconds": 44,
+        "width": 480,
+        "height": 854
+      },
+      "ms": 14458
+    },
+    {
+      "id": "SETUP-05",
+      "title": "An update while Chrome is open replaces the programs and keeps history, settings and the sign-in entry",
+      "result": "PASS",
+      "actual": "kept",
+      "ms": 2851
+    },
+    {
+      "id": "SETUP-05",
+      "title": "An installation of an early version, which has no list of files, is updated and renamed",
+      "result": "PASS",
+      "actual": "a file that is not from StreamCatch stays",
+      "ms": 2489
+    },
+    {
+      "id": "LC-09",
+      "title": "The exact command of the sign-in entry starts the worker with its history",
+      "result": "PASS",
+      "actual": {
+        "newProcess": true,
+        "note": "the command was run by this test; Windows itself ran no sign-in"
+      },
+      "ms": 866
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall with the installed script while Chrome is open: nothing remains except the downloads",
+      "result": "PASS",
+      "actual": {
+        "kept": 1
+      },
+      "ms": 707
+    }
+  ]
+}

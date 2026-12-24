@@ -57,6 +57,17 @@ func CheckURL(raw string) error {
 	return nil
 }
 
+// agent names the program honestly and says nothing about the user or the computer.
+const agent = "StreamCatch/0.1 (Windows video downloader)"
+
+type named struct{ http.RoundTripper }
+
+func (n named) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("User-Agent", agent)
+	return n.RoundTripper.RoundTrip(r)
+}
+
 // NewClient checks the resolved address of every connection, so DNS answers and redirects cannot bypass the rules.
 func NewClient() *http.Client {
 	d := &net.Dialer{Timeout: 15 * time.Second, ControlContext: func(_ context.Context, _, addr string, _ syscall.RawConn) error {
@@ -67,8 +78,8 @@ func NewClient() *http.Client {
 		return CheckIP(ap.Addr())
 	}}
 	return &http.Client{
-		Transport: &http.Transport{Proxy: nil, DialContext: d.DialContext, DisableCompression: true, ForceAttemptHTTP2: true,
-			ResponseHeaderTimeout: 30 * time.Second, TLSHandshakeTimeout: 15 * time.Second, IdleConnTimeout: 60 * time.Second, MaxIdleConnsPerHost: 4},
+		Transport: named{&http.Transport{Proxy: nil, DialContext: d.DialContext, DisableCompression: true, ForceAttemptHTTP2: true,
+			ResponseHeaderTimeout: 30 * time.Second, TLSHandshakeTimeout: 15 * time.Second, IdleConnTimeout: 60 * time.Second, MaxIdleConnsPerHost: 4}},
 		CheckRedirect: func(r *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
 				return errors.New("too many redirects")

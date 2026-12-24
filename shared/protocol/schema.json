@@ -23,6 +23,6 @@
     "source": { "type": "object", "required": ["url", "kind"], "additionalProperties": false,
       "properties": { "url": { "type": "string", "pattern": "^https?://", "maxLength": 8192 }, "kind": { "enum": ["unknown", "direct", "hls", "dash", "provider"] }, "pageUrl": { "type": "string", "maxLength": 8192 }, "title": { "type": "string", "maxLength": 1000 }, "thumbnail": { "type": "string", "pattern": "^https?://", "maxLength": 2048 } } },
     "startDownload": { "type": "object", "required": ["idempotencyKey", "source", "formatId"], "additionalProperties": false,
-      "properties": { "idempotencyKey": { "type": "string", "minLength": 8, "maxLength": 128 }, "source": { "$ref": "#/definitions/source" }, "formatId": { "type": "string", "minLength": 1 }, "audioFormatId": { "type": "string" }, "container": { "enum": ["", "mp4", "webm", "mkv", "m4a"] } } }
+      "properties": { "idempotencyKey": { "type": "string", "minLength": 8, "maxLength": 128 }, "source": { "$ref": "#/definitions/source" }, "formatId": { "type": "string", "minLength": 1 }, "audioFormatId": { "type": "string" }, "container": { "enum": ["", "mp4", "webm", "mkv", "m4a", "mp3"] } } }
   }
 }

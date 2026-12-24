@@ -1,4 +1,5 @@
-import type { Asset, Job, Metadata, Player, ProtocolError, Resolution, SourceKind, VideoFormat } from '../types'
+import { DEFAULTS } from '../preferences'
+import type { Asset, Job, Metadata, Origin, Player, Preferences, ProtocolError, Resolution, SourceKind, VideoFormat } from '../types'
 
 const HLS = new Set(['application/vnd.apple.mpegurl', 'application/x-mpegurl', 'audio/mpegurl', 'audio/x-mpegurl'])
 
@@ -89,12 +90,15 @@ function size(f: VideoFormat, sound?: VideoFormat): string {
 const resolution = (f: VideoFormat) => f.height === null ? 'Original quality' : f.width !== null && f.width < f.height ? `${f.width}×${f.height}` : `${f.height}p`
 const rate = (n: number | null) => !n ? null : n >= 1e6 ? `${(n / 1e6).toFixed(1)} Mbps` : `${Math.round(n / 1000)} kbps`
 
-export function formatLabel(f: VideoFormat, sound?: VideoFormat): string {
+/** Type of the finished file: the preferred one if this format allows it, otherwise the usual one. */
+export const fileType = (f: VideoFormat, p: Preferences): string | undefined => f.hasVideo && f.containers?.includes(p.container) ? p.container : f.containers?.[0]
+
+export function formatLabel(f: VideoFormat, sound?: VideoFormat, type?: string): string {
   const fps = f.fps ? `${Math.round(f.fps)} fps` : null
   const hdr = f.dynamicRange && f.dynamicRange !== 'SDR' ? f.dynamicRange : null
   const parts = f.hasVideo
-    ? [resolution(f), fps, hdr, f.videoCodec, f.hasAudio || f.requiresMerge ? 'with sound' : 'no sound', rate(f.videoBitrate), size(f, sound)]
-    : ['Audio only', f.audioLanguage, f.audioCodec, rate(f.audioBitrate), size(f)]
+    ? [resolution(f), fps, hdr, f.videoCodec, type?.toUpperCase(), f.hasAudio || f.requiresMerge ? 'with sound' : 'no sound', rate(f.videoBitrate), size(f, sound), f.requiresMerge ? 'joined' : null]
+    : ['Audio only', f.audioLanguage, f.audioCodec, type?.toUpperCase(), rate(f.audioBitrate), size(f)]
   return parts.filter(Boolean).join(' · ')
 }
 
@@ -103,9 +107,10 @@ const codecRank = (f: VideoFormat) => { const i = CODECS.indexOf(f.videoCodec ??
 const isHdr = (f: VideoFormat) => f.dynamicRange !== null && f.dynamicRange !== 'SDR'
 
 export interface FormatGroup { label: string; formats: VideoFormat[]; recommended: boolean }
-/** One group per resolution, highest first, then one per sound language. The first format of a group plays most widely.
- *  The best group up to 1080p is recommended. */
-export function groupFormats(formats: VideoFormat[]): FormatGroup[] {
+/** One group per resolution, highest first, then one per sound language. The first format of a group
+ *  matches the preferences and then plays most widely. Preferences never hide a format; they decide what is recommended:
+ *  the best group up to the preferred number of lines, or else the lowest one. */
+export function groupFormats(formats: VideoFormat[], p: Preferences = DEFAULTS): FormatGroup[] {
   const groups = new Map<string, VideoFormat[]>()
   const video = formats.filter(f => f.hasVideo)
   for (const f of [...video, ...formats.filter(f => !f.hasVideo)]) {
@@ -113,10 +118,12 @@ export function groupFormats(formats: VideoFormat[]): FormatGroup[] {
     groups.set(label, [...groups.get(label) ?? [], f])
   }
   const lines = (f: VideoFormat) => Math.min(f.width ?? Infinity, f.height ?? Infinity)
-  const best = Math.max(...video.map(lines).filter(n => n <= 1080))
+  const sizes = video.map(lines).filter(Number.isFinite), low = sizes.filter(n => !p.quality || n <= p.quality)
+  const best = low.length ? Math.max(...low) : Math.min(...sizes)
+  const suits = (f: VideoFormat) => 2 * Number(p.codec !== '' && f.videoCodec === p.codec) + Number(p.container !== '' && !!f.containers?.includes(p.container))
   return [...groups].map(([label, all]) => ({
     label,
-    formats: all[0]!.hasVideo ? all.sort((a, b) => Number(isHdr(a)) - Number(isHdr(b)) || (b.fps ?? 0) - (a.fps ?? 0) || codecRank(a) - codecRank(b)) : all,
+    formats: all[0]!.hasVideo ? all.sort((a, b) => Number(isHdr(a)) - Number(isHdr(b)) || suits(b) - suits(a) || (b.fps ?? 0) - (a.fps ?? 0) || codecRank(a) - codecRank(b)) : all,
     recommended: all[0]!.hasVideo && (Number.isFinite(best) ? lines(all[0]!) === best : all.includes(video[0]!)),
   }))
 }
@@ -125,22 +132,49 @@ const language = (code: string | null) => {
   if (!code) return 'unknown language'
   try { return `${new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code} (${code})` } catch { return code }
 }
-/** Sound tracks to choose from, default first. A provider offers each language in several encodings, which count as one
+/** Sound tracks to choose from: the preferred language first, then the default. A provider offers each language in several encodings, which count as one
  *  track. In a manifest, tracks of one language may be different recordings, so all are kept. */
-export function soundtracks(m: Metadata): { id: string; label: string }[] {
-  const audio = m.formats.filter(f => !f.hasVideo)
-  return audio.filter((f, i) => m.kind !== 'provider' || audio.findIndex(x => x.audioLanguage === f.audioLanguage) === i).map(f => ({ id: f.id, label: language(f.audioLanguage) }))
+export function soundtracks(m: Metadata, preferred = ''): { id: string; label: string }[] {
+  const near = (f: VideoFormat) => !preferred || !f.audioLanguage ? 0 : f.audioLanguage === preferred ? 2 : Number(f.audioLanguage.split('-')[0] === preferred.split('-')[0])
+  const audio = m.formats.filter(f => !f.hasVideo).sort((a, b) => near(b) - near(a))
+  const tracks = audio.filter((f, i) => m.kind !== 'provider' || audio.findIndex(x => x.audioLanguage === f.audioLanguage) === i), labels = numbered(tracks.map(f => language(f.audioLanguage)))
+  return tracks.map((f, i) => ({ id: f.id, label: labels[i]! }))
 }
 /** The audio format to combine with `f` when the user chose `track`. */
 export function soundFor(m: Metadata, f: VideoFormat, track: string): string | undefined {
   if (!f.requiresMerge || !track) return undefined
-  if (m.kind !== 'provider') return track
+  if (m.kind !== 'provider') return !f.audioFormatIds || f.audioFormatIds.includes(track) ? track : undefined
   const of = (id: string) => m.formats.find(x => x.id === id)?.audioLanguage
   return f.audioFormatIds?.find(id => of(id) === of(track)) ?? track
 }
 
 /** The label in a menu, where the default sound is known. */
-export const labelIn = (m: Metadata, f: VideoFormat): string => formatLabel(f, m.formats.find(x => x.id === f.audioFormatIds?.[0]))
+export function labelIn(m: Metadata, f: VideoFormat, p: Preferences = DEFAULTS): string {
+  const label = (x: VideoFormat) => formatLabel(x, m.formats.find(a => a.id === x.audioFormatIds?.[0]), fileType(x, p))
+  return numbered(m.formats.map(label))[m.formats.indexOf(f)] ?? label(f)
+}
+/** Some streams have formats that differ only in ways they do not state. A number tells them apart. */
+const numbered = (labels: string[]) => labels.map((l, i) => labels.indexOf(l) === labels.lastIndexOf(l) ? l : `${l} · version ${labels.slice(0, i + 1).filter(x => x === l).length}`)
+
+/** One list for the files that a page states for one player. By the HTML standard they are alternatives of one video; a file
+ *  of another length is left out all the same. Of several playlists, which repeat each other, only the first counts.
+ *  `origins` names the file of every format that does not belong to `url`, the address the video is listed under. */
+export function joinSources(url: string, found: { url: string; meta: Metadata }[]): { meta: Metadata; origins: Record<string, Origin> } {
+  const main = found[0]!.meta, origins: Record<string, Origin> = {}, formats: VideoFormat[] = []
+  let playlist: Metadata | undefined
+  found.forEach(({ url: from, meta }, i) => {
+    if (main.duration !== null && meta.duration !== null && Math.abs(main.duration - meta.duration) > 1) return
+    if (meta.kind !== 'direct') { if (playlist) return; playlist = meta }
+    const name = (id: string) => i ? `${id}@${i}` : id
+    for (const f of meta.formats) {
+      formats.push({ ...f, id: name(f.id), ...(f.audioFormatIds ? { audioFormatIds: f.audioFormatIds.map(name) } : {}) })
+      if (from !== url) origins[name(f.id)] = { url: from, formatId: f.id }
+    }
+  })
+  const n = (x: number | null) => x ?? 0
+  formats.sort((a, b) => Number(b.hasVideo) - Number(a.hasVideo) || (a.hasVideo ? n(b.height) - n(a.height) || n(b.fps) - n(a.fps) : 0))
+  return { meta: { ...main, kind: playlist?.kind ?? main.kind, formats }, origins }
+}
 
 export interface JobList { revision: number; jobs: Job[]; total?: number }
 /** Revisions are contiguous, so a jump means that an event was missed and a new snapshot is needed. The same holds for

@@ -78,7 +78,7 @@ describe('format groups', () => {
     expect(formatLabel({ ...v, requiresMerge: false }, a)).toContain('· 1.0 MB')
   })
   it('shows bitrates when they are known', () => {
-    expect(formatLabel(f('x', { videoBitrate: 3_557_822, fileSize: 10_485_760 }))).toBe('1080p · 30 fps · h264 · with sound · 3.6 Mbps · 10 MB')
+    expect(formatLabel(f('x', { videoBitrate: 3_557_822, fileSize: 10_485_760 }))).toBe('1080p · 30 fps · h264 · with sound · 3.6 Mbps · 10 MB · joined')
     expect(formatLabel({ ...audio('x', 'en', 'aac'), audioBitrate: 129_481 })).toBe('Audio only · en · aac · 129 kbps · size unknown')
   })
 })

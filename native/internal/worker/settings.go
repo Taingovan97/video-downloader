@@ -3,6 +3,7 @@ package worker
 import (
 	"encoding/json"
 	"log/slog"
+	"time"
 
 	"streamcatch/internal/domain"
 	"streamcatch/internal/platform"
@@ -14,7 +15,8 @@ type settings struct {
 	DownloadDir   string `json:"downloadDir"`
 	MaxConcurrent int    `json:"maxConcurrent"`
 	MaxRetries    int    `json:"maxRetries"`
-	SpeedLimit    int64  `json:"speedLimit"` // bytes per second for all downloads together, 0 = unlimited
+	SpeedLimit    int64  `json:"speedLimit"`  // bytes per second for all downloads together, 0 = unlimited
+	HistoryDays   int    `json:"historyDays"` // finished entries older than this leave the list, 0 = never
 }
 
 const (
@@ -23,7 +25,8 @@ const (
 )
 
 func (x settings) valid() bool {
-	return x.MaxConcurrent >= 1 && x.MaxConcurrent <= 8 && x.MaxRetries >= 0 && x.MaxRetries <= 10 && (x.SpeedLimit == 0 || x.SpeedLimit >= minSpeedLimit)
+	return x.MaxConcurrent >= 1 && x.MaxConcurrent <= 8 && x.MaxRetries >= 0 && x.MaxRetries <= 10 && (x.SpeedLimit == 0 || x.SpeedLimit >= minSpeedLimit) &&
+		x.HistoryDays >= 0 && x.HistoryDays <= 3650
 }
 
 func (s *Service) loadSettings() {
@@ -48,6 +51,7 @@ func (s *Service) ChangeSettings(patch json.RawMessage) (settings, error) {
 		MaxConcurrent *int    `json:"maxConcurrent"`
 		MaxRetries    *int    `json:"maxRetries"`
 		SpeedLimit    *int64  `json:"speedLimit"`
+		HistoryDays   *int    `json:"historyDays"`
 	}
 	if len(patch) == 0 || protocol.Strict(patch, &p) != nil {
 		return settings{}, domain.Err("INVALID_MESSAGE", "Invalid UPDATE_SETTINGS payload")
@@ -73,9 +77,12 @@ func (s *Service) ChangeSettings(patch json.RawMessage) (settings, error) {
 	if p.SpeedLimit != nil {
 		n.SpeedLimit = *p.SpeedLimit
 	}
+	if p.HistoryDays != nil {
+		n.HistoryDays = *p.HistoryDays
+	}
 	if !n.valid() {
 		s.mu.Unlock()
-		return settings{}, domain.Err("INVALID_SETTING", "Allowed are 1 to 8 downloads at once, 0 to 10 retries, and a speed limit of at least 32 KB/s or none")
+		return settings{}, domain.Err("INVALID_SETTING", "Allowed are 1 to 8 downloads at once, 0 to 10 retries, a speed limit of at least 32 KB/s or none, and up to 3650 days of history")
 	}
 	b, _ := json.Marshal(n)
 	if err := s.repo.SetMeta(settingsKey, string(b)); err != nil {
@@ -85,6 +92,9 @@ func (s *Service) ChangeSettings(patch json.RawMessage) (settings, error) {
 	s.set = n
 	s.limit.Set(n.SpeedLimit)
 	s.mu.Unlock()
+	if p.HistoryDays != nil {
+		s.prune(time.Now())
+	}
 	s.schedule()
 	return n, nil
 }

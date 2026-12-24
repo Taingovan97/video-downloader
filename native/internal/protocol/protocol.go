@@ -137,7 +137,7 @@ func ParseStart(p json.RawMessage) (*StartDownload, *Error) {
 		return nil, bad("Invalid page address, title or thumbnail")
 	}
 	if !slices.Contains([]string{"unknown", "direct", "hls", "dash", "provider"}, s.Source.Kind) || s.FormatID == "" ||
-		!slices.Contains([]string{"", "mp4", "webm", "mkv", "m4a"}, s.Container) {
+		!slices.Contains([]string{"", "mp4", "webm", "mkv", "m4a", "mp3"}, s.Container) {
 		return nil, bad("Invalid source kind, format or container")
 	}
 	return &s, nil

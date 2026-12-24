@@ -1,0 +1,18 @@
+--- FAIL: TestLogHidesAddresses (0.00s)
+    log_test.go:20: "secret" in {"time":"2026-12-24T22:35:56.4206659+07:00","level":"ERROR","msg":"unexpected error","error":"Get \"https://cdn.example/secret/path.mp4?sig=abc\": refused"}
+        {"time":"2026-12-24T22:35:56.4211835+07:00","level":"WARN","msg":"text https://a.example/x?token=def","note":"see HTTP://b.example/y?key=ghi"}
+    log_test.go:20: "sig=" in {"time":"2026-12-24T22:35:56.4206659+07:00","level":"ERROR","msg":"unexpected error","error":"Get \"https://cdn.example/secret/path.mp4?sig=abc\": refused"}
+        {"time":"2026-12-24T22:35:56.4211835+07:00","level":"WARN","msg":"text https://a.example/x?token=def","note":"see HTTP://b.example/y?key=ghi"}
+    log_test.go:20: "abc" in {"time":"2026-12-24T22:35:56.4206659+07:00","level":"ERROR","msg":"unexpected error","error":"Get \"https://cdn.example/secret/path.mp4?sig=abc\": refused"}
+        {"time":"2026-12-24T22:35:56.4211835+07:00","level":"WARN","msg":"text https://a.example/x?token=def","note":"see HTTP://b.example/y?key=ghi"}
+    log_test.go:20: "token" in {"time":"2026-12-24T22:35:56.4206659+07:00","level":"ERROR","msg":"unexpected error","error":"Get \"https://cdn.example/secret/path.mp4?sig=abc\": refused"}
+        {"time":"2026-12-24T22:35:56.4211835+07:00","level":"WARN","msg":"text https://a.example/x?token=def","note":"see HTTP://b.example/y?key=ghi"}
+    log_test.go:20: "def" in {"time":"2026-12-24T22:35:56.4206659+07:00","level":"ERROR","msg":"unexpected error","error":"Get \"https://cdn.example/secret/path.mp4?sig=abc\": refused"}
+        {"time":"2026-12-24T22:35:56.4211835+07:00","level":"WARN","msg":"text https://a.example/x?token=def","note":"see HTTP://b.example/y?key=ghi"}
+    log_test.go:20: "key=" in {"time":"2026-12-24T22:35:56.4206659+07:00","level":"ERROR","msg":"unexpected error","error":"Get \"https://cdn.example/secret/path.mp4?sig=abc\": refused"}
+        {"time":"2026-12-24T22:35:56.4211835+07:00","level":"WARN","msg":"text https://a.example/x?token=def","note":"see HTTP://b.example/y?key=ghi"}
+    log_test.go:20: "ghi" in {"time":"2026-12-24T22:35:56.4206659+07:00","level":"ERROR","msg":"unexpected error","error":"Get \"https://cdn.example/secret/path.mp4?sig=abc\": refused"}
+        {"time":"2026-12-24T22:35:56.4211835+07:00","level":"WARN","msg":"text https://a.example/x?token=def","note":"see HTTP://b.example/y?key=ghi"}
+FAIL
+FAIL	streamcatch/internal/worker	0.018s
+FAIL

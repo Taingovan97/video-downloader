@@ -1,13 +1,13 @@
 {
   "suite": "installed",
-  "started": "2026-12-24T14:51:03.198Z",
-  "finished": "2026-12-24T14:51:57.450Z",
+  "started": "2026-12-24T17:46:59.614Z",
+  "finished": "2026-12-24T17:47:41.759Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "a7991b14542778fb"
+    "treeHash": "48e6c748c377e57c"
   },
   "results": [
     {
@@ -15,95 +15,95 @@
       "title": "Close the popup during transfer",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T14:51:26.195Z",
-        "workerPid": 14480,
+        "at": "2026-12-24T17:47:10.990Z",
+        "workerPid": 32528,
         "bytesOnDisk": [
           1390,
-          1390,
+          14422,
           449461
         ],
         "popupShowed": 1390
       },
-      "ms": 2106
+      "ms": 2074
     },
     {
       "id": "LC-02",
       "title": "Close the source tab",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T14:51:28.302Z",
-        "workerPid": 14480,
+        "at": "2026-12-24T17:47:13.065Z",
+        "workerPid": 32528,
         "bytesOnDisk": [
           449461,
           449461,
-          1032365
+          1058675
         ]
       },
-      "ms": 1831
+      "ms": 1844
     },
     {
       "id": "LC-03",
       "title": "Terminate and wake the service worker",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T14:51:30.133Z",
-        "workerPid": 14480,
+        "at": "2026-12-24T17:47:14.909Z",
+        "workerPid": 32528,
         "bytesOnDisk": [
-          1032365,
           1058675,
-          1067115
+          1058675,
+          1775235
         ],
-        "restored": 1058675
+        "restored": 927805
       },
-      "ms": 2075
+      "ms": 2063
     },
     {
       "id": "LC-04",
       "title": "Terminate the native host; the open manager reconnects by itself",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T14:51:32.208Z",
-        "workerPid": 14480,
+        "at": "2026-12-24T17:47:16.972Z",
+        "workerPid": 32528,
         "bytesOnDisk": [
-          1067115,
-          1268107,
-          2023331
+          1775235,
+          2823811,
+          3264305
         ],
         "killedHosts": [
-          28616
+          5976
         ],
         "newHosts": [
-          40824
+          31764
         ],
-        "restored": 1067115
+        "restored": 2168451
       },
-      "ms": 2538
+      "ms": 5435
     },
     {
       "id": "LC-05",
       "title": "Exit Chrome completely, then reopen it",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T14:51:35.120Z",
-        "workerPid": 14480,
+        "at": "2026-12-24T17:47:22.919Z",
+        "workerPid": 32528,
         "bytesOnDisk": [
-          2023331,
-          2285475,
-          3202979
+          3305553,
+          3670201,
+          4587705
         ],
         "chromeProcessesBefore": 11,
-        "shownAfterReopen": 3276593
+        "shownAfterReopen": 5111993
       },
-      "ms": 5259
+      "ms": 5896
     },
     {
       "id": "PR-01",
       "title": "Pause and resume in the manager",
       "result": "PASS",
       "actual": {
-        "pausedAt": 3302905
+        "pausedAt": 5111993
       },
-      "ms": 6461
+      "ms": 3324
     },
     {
       "id": "LC-06",
@@ -111,15 +111,15 @@
       "result": "PASS",
       "actual": {
         "workerPids": [
-          14480,
-          9908
+          32528,
+          39292
         ],
-        "bytesAtKill": 3313041,
-        "afterRestart": 3320281,
+        "bytesAtKill": 5123577,
+        "afterRestart": 5129369,
         "attempts": 3,
         "size": 15505847
       },
-      "ms": 9185
+      "ms": 8646
     },
     {
       "id": "LC-07",
@@ -129,7 +129,7 @@
         "requests": 11,
         "jobs": 1
       },
-      "ms": 1136
+      "ms": 649
     },
     {
       "id": "SETUP-02",
@@ -138,7 +138,7 @@
       "actual": {
         "downloadsKept": 1
       },
-      "ms": 569
+      "ms": 721
     }
   ]
 }

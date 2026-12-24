@@ -1,38 +1,47 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { groupFormats, labelIn, shortList, soundFor, soundtracks } from '../detection/logic'
-import { ask, clock, JobRow } from '../downloads/JobRow'
-import type { Metadata, PageItem, PageState, View } from '../types'
-import './popup.css'
+import { Download, RefreshCw, Settings } from 'lucide-react'
+import { ask, Button, clock, HealthLine, Muted, Problem, textOf, usePreferences } from '../components/ui'
+import { fileType, groupFormats, labelIn, shortList, soundFor, soundtracks } from '../detection/logic'
+import { JobRow } from '../downloads/JobRow'
+import type { Metadata, PageItem, PageState, Preferences, View } from '../types'
+import '../ui.css'
 
+const KINDS: Record<PageItem['kind'], string> = { direct: 'File', blob: 'In-page file', provider: 'YouTube', hls: 'HLS', dash: 'DASH' }
 
-function Item({ item, report }: { item: PageItem; report: (e: unknown) => void }) {
+function Item({ item, report, preferences }: { item: PageItem; report: (e: unknown) => void; preferences: Preferences }) {
   const [loaded, setLoaded] = useState<Metadata>()
   const [state, setState] = useState<'' | 'loading' | 'started'>('')
-  const [track, setTrack] = useState('')
-  const meta = item.meta ?? loaded, { documentId, url } = item
+  const [track, setTrack] = useState(''), [chosen, setChosen] = useState('')
+  const meta = item.meta ?? loaded, { documentId, url } = item, name = item.title || 'Untitled video'
   const load = () => {
     setState('loading')
     ask<Metadata>({ type: 'POPUP_FORMATS', documentId, url }).then(setLoaded).catch(report).finally(() => { setState('') })
   }
-  const tracks = meta ? soundtracks(meta) : []
-  const start = (formatId: string) => {
-    const f = meta?.formats.find(x => x.id === formatId), audioFormatId = meta && f && soundFor(meta, f, track)
-    ask({ type: 'POPUP_DOWNLOAD', documentId, url, formatId, ...(audioFormatId ? { audioFormatId } : {}) }).then(() => { setState('started') }).catch(report)
+  const tracks = meta ? soundtracks(meta, preferences.language) : [], groups = meta ? groupFormats(meta.formats, preferences) : []
+  const choice = chosen || (groups.find(g => g.recommended) ?? groups[0])?.formats[0]?.id || ''
+  const start = () => {
+    const mp3 = choice.startsWith('mp3:'), formatId = mp3 ? choice.slice(4) : choice, f = meta?.formats.find(x => x.id === formatId)
+    if (!meta || !f) return
+    const audioFormatId = soundFor(meta, f, track || (tracks[0]?.id ?? '')), container = mp3 ? 'mp3' : fileType(f, preferences)
+    ask({ type: 'POPUP_DOWNLOAD', documentId, url, formatId, ...(audioFormatId ? { audioFormatId } : {}), ...(container ? { container } : {}) }).then(() => { setState('started') }).catch(report)
   }
-  return <li data-asset={url} data-kind={item.kind} className="item">
-    {(item.poster || meta?.thumbnail) && <img src={item.poster || meta?.thumbnail} alt="" />}
-    <div>
-      <p>{item.title || 'Untitled video'}</p>
-      <p className="muted">{[item.kind === 'direct' ? 'File' : item.kind === 'blob' ? 'In-page file' : item.kind === 'provider' ? 'YouTube' : item.kind.toUpperCase(), item.duration ? clock(item.duration) : 'Length unknown'].join(' · ')}</p>
-      {item.error && <p className="error">{item.error.message}</p>}
-      {item.kind === 'blob' && <p className="muted">Use the button on the video to save it.</p>}
-      {meta && tracks.length > 1 && meta.formats.some(f => f.requiresMerge) && <select aria-label="Sound track" data-sc="audio" value={track || tracks[0]!.id} onChange={e => { setTrack(e.target.value) }}>
+  return <li data-asset={url} data-kind={item.kind} className="flex gap-2 border-t border-line py-2">
+    {(item.poster || meta?.thumbnail) && <img src={item.poster || meta?.thumbnail} alt="" className="h-[54px] w-24 flex-none rounded object-cover" />}
+    <div className="min-w-0 flex-1">
+      <p className="wrap-anywhere">{name}</p>
+      <Muted>{[KINDS[item.kind], item.duration ? clock(item.duration) : 'Length unknown'].join(' · ')}</Muted>
+      {item.error && <Problem>{item.error.message}</Problem>}
+      {item.kind === 'blob' && <Muted>Use the button on the video to save it.</Muted>}
+      {meta && tracks.length > 1 && meta.formats.some(f => f.requiresMerge) && <select aria-label={`Sound track for ${name}`} data-sc="audio" className="mb-1.5 block" value={track || tracks[0]!.id} onChange={e => { setTrack(e.target.value) }}>
         {tracks.map(t => <option key={t.id} value={t.id}>Sound: {t.label}</option>)}</select>}
-      {meta && <select aria-label="Choose a format to download" value="" onChange={e => { start(e.target.value) }}>
-        <option value="" disabled>Download…</option>{groupFormats(meta.formats).map(g => <optgroup key={g.label} label={g.recommended ? `${g.label} (recommended)` : g.label}>{g.formats.map(f => <option key={f.id} value={f.id}>{labelIn(meta, f)}</option>)}</optgroup>)}</select>}
-      {!meta && (item.kind === 'direct' || item.kind === 'provider') && <button disabled={state === 'loading'} onClick={load}>{state === 'loading' ? 'Loading…' : 'Show formats'}</button>}
-      {state === 'started' && <p role="status">Download started.</p>}
+      {meta && <div className="flex gap-1.5"><select aria-label={`Choose a format of ${name}`} data-sc="format" className="min-w-0 flex-1" value={choice} onChange={e => { setChosen(e.target.value); setState('') }}>
+        {groups.map(g => { const mp3 = g.formats.find(f => !f.hasVideo && f.containers?.includes('mp3') && f.containers[0] !== 'mp3'); return <optgroup key={g.label} label={g.recommended ? `${g.label} (recommended)` : g.label}>
+          {g.formats.map(f => <option key={f.id} value={f.id}>{labelIn(meta, f, preferences)}</option>)}
+          {mp3 && <option value={`mp3:${mp3.id}`}>{g.label} · MP3 (converted)</option>}</optgroup> })}</select>
+        <Button main icon={Download} data-sc="start" aria-label={`Download ${name}`} onClick={start}>Download</Button></div>}
+      {!meta && (item.kind === 'direct' || item.kind === 'provider') && <Button data-sc="formats" disabled={state === 'loading'} onClick={load}>{state === 'loading' ? 'Loading…' : 'Show formats'}</Button>}
+      <p role="status">{state === 'started' ? 'Download started.' : ''}</p>
     </div>
   </li>
 }
@@ -46,12 +55,13 @@ async function openManager() {
 }
 
 function App() {
+  const preferences = usePreferences()
   const [view, setView] = useState<View | null>(null)
   const [page, setPage] = useState<PageState>()
   const [tab, setTab] = useState<chrome.tabs.Tab>()
   const [granted, setGranted] = useState(true)
   const [error, setError] = useState('')
-  const report = (e: unknown) => { setError(e === undefined ? '' : e instanceof Error ? e.message : 'Something went wrong.') }
+  const report = (e: unknown) => { setError(textOf(e)) }
   const web = tab?.url && /^https?:/.test(tab.url) ? new URL(tab.url) : null
   const load = async (tabId: number, examine?: 'missing' | 'all') => { setPage(await ask<PageState>({ type: 'POPUP_STATE', tabId, ...(examine ? { examine } : {}) })) }
 
@@ -80,29 +90,30 @@ function App() {
     if (tab?.id !== undefined) await chrome.tabs.reload(tab.id)
   }
   const h = view?.health, id = tab?.id
-  return <main>
+  return <main className="p-3">
     <h1>StreamCatch</h1>
-    <p data-health={h ? `${h.host}/${h.worker}` : 'unknown'} className={h?.error ? 'error' : 'muted'}>{h?.error?.message ?? (h?.worker ? 'Ready' : 'Connecting…')}</p>
-    {error && <p className="error" role="alert">{error}</p>}
-    {web && !granted && <button onClick={() => { grant([`${web.protocol}//${web.hostname}/*`]).catch(report) }}>Find videos on this site</button>}
+    <HealthLine health={h} fine="Ready" />
+    {error && <Problem>{error}</Problem>}
+    {web && !granted && <Button main data-sc="grant" onClick={() => { grant([`${web.protocol}//${web.hostname}/*`]).catch(report) }}>Find videos on this site</Button>}
     {web && granted && page && id !== undefined && <section data-busy={page.busy}>
       <h2>Videos on this page</h2>
-      <label><input type="checkbox" data-sc="site" checked={page.enabled} onChange={e => { ask({ type: 'SET_SITE', tabId: id, enabled: e.target.checked }).then(() => load(id)).catch(report) }} /> Find videos on {page.site}</label>
-      {page.enabled && <>
-        <ul>{page.items.map(i => <Item key={i.documentId + i.url} item={i} report={report} />)}</ul>
-        {page.notes.map(n => <p key={n} data-note className="muted">{n}</p>)}
-        {page.blockedFrames.map(o => <p key={o} data-blocked={o}>Embedded content from {o.split('/')[2]} may contain videos. <button onClick={() => { grant([o]).catch(report) }}>Allow access</button></p>)}
-        {page.mediaHosts.map(o => <p key={o} data-media-host={o}>This page loads data from {o.split('/')[2]}, which StreamCatch can see only in part. If the video or some of its qualities are missing, choose <button onClick={() => { grant([o]).catch(report) }}>Allow access</button></p>)}
-        {page.busy ? <p className="muted" role="status">Looking for videos…</p>
-          : !page.items.length && !page.notes.length && <p className="muted">No videos found. If a video is playing, reload the page.</p>}
-        <button data-sc="refresh" disabled={page.busy} onClick={() => { load(id, 'all').catch(report) }}>Refresh</button>
+      {!page.detect && <Muted data-sc="detection-off">Finding videos is turned off for all sites. You can turn it on in the settings.</Muted>}
+      {page.detect && <label><input type="checkbox" data-sc="site" checked={page.enabled} onChange={e => { ask({ type: 'SET_SITE', tabId: id, enabled: e.target.checked }).then(() => load(id)).catch(report) }} /> Find videos on {page.site}</label>}
+      {page.detect && page.enabled && <>
+        <ul>{page.items.map(i => <Item key={i.documentId + i.url} item={i} report={report} preferences={preferences} />)}</ul>
+        {page.notes.map(n => <Muted key={n} data-note="">{n}</Muted>)}
+        {page.blockedFrames.map(o => <p key={o} data-blocked={o}>Embedded content from {o.split('/')[2]} may contain videos. <Button onClick={() => { grant([o]).catch(report) }}>Allow access</Button></p>)}
+        {page.mediaHosts.map(o => <p key={o} data-media-host={o}>This page loads data from {o.split('/')[2]}, which StreamCatch can see only in part. If the video or some of its qualities are missing, choose <Button onClick={() => { grant([o]).catch(report) }}>Allow access</Button></p>)}
+        {page.busy ? <p className="my-1 text-soft" role="status">Looking for videos…</p>
+          : !page.items.length && !page.notes.length && <Muted>No videos found. If a video is playing, reload the page.</Muted>}
+        <Button icon={RefreshCw} data-sc="refresh" disabled={page.busy} onClick={() => { load(id, 'all').catch(report) }}>Refresh</Button>
       </>}
     </section>}
     <h2>Downloads</h2>
-    {view?.notice && <p className="error" role="alert">{view.notice}</p>}
+    {view?.notice && <Problem>{view.notice}</Problem>}
     {view?.jobs.length ? <ul>{shortList(view.jobs).map(j => <JobRow key={j.id} job={j} report={report} />)}</ul>
-      : <p className="muted">No downloads yet. Use the button on a video to start one.</p>}
-    <button data-sc="manager" onClick={() => { openManager().catch(report) }}>All downloads and settings</button>
+      : <Muted>No downloads yet. Use the button on a video to start one.</Muted>}
+    <Button icon={Settings} className="mt-2" data-sc="manager" onClick={() => { openManager().catch(report) }}>All downloads and settings</Button>
   </main>
 }
 createRoot(document.getElementById('root')!).render(<App />)

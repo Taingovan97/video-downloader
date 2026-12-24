@@ -48,7 +48,7 @@ const f = (o: Partial<VideoFormat>): VideoFormat => ({ id: 'i', sourceId: 's', w
   audioLanguage: null, dynamicRange: null, hasVideo: true, hasAudio: false, requiresMerge: false, fileSize: null, estimatedFileSize: null, protocol: 'hls', available: true, ...o })
 describe('labels', () => {
   it('never implies sound in silent video', () => expect(formatLabel(f({}))).toBe('720p · 30 fps · h264 · no sound · size unknown'))
-  it('marks estimates and separate sound', () => expect(formatLabel(f({ requiresMerge: true, fps: 60, estimatedFileSize: 52_428_800 }))).toBe('720p · 60 fps · h264 · with sound · about 50 MB'))
+  it('marks estimates and separate sound', () => expect(formatLabel(f({ requiresMerge: true, fps: 60, estimatedFileSize: 52_428_800 }))).toBe('720p · 60 fps · h264 · with sound · about 50 MB · joined'))
   it('states unknown resolution', () => expect(formatLabel(f({ height: null, width: null, fps: null, videoCodec: null, hasAudio: true, fileSize: 1_572_864 }))).toBe('Original quality · with sound · 1.5 MB'))
   it('keeps portrait dimensions accurate', () => expect(formatLabel(f({ width: 1080, height: 1920, hasAudio: true, fileSize: 1_048_576 }))).toBe('1080×1920 · 30 fps · h264 · with sound · 1.0 MB'))
   it('describes audio', () => expect(formatLabel(f({ hasVideo: false, hasAudio: true, audioLanguage: 'vi', audioCodec: 'aac' }))).toBe('Audio only · vi · aac · size unknown'))

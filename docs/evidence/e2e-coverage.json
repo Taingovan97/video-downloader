@@ -1,0 +1,187 @@
+{
+  "suite": "coverage",
+  "started": "2026-12-24T17:46:59.615Z",
+  "finished": "2026-12-24T17:51:50.868Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "Chrome/159.0.8154.113",
+    "ffmpeg": "gyan.dev 9.1 essentials",
+    "treeHash": "48e6c748c377e57c"
+  },
+  "results": [
+    {
+      "id": "BL-02 QD-05",
+      "title": "Wikimedia Commons, several files: found on the real page, all qualities listed",
+      "result": "PASS",
+      "actual": {
+        "licence": "CC BY 3.0",
+        "resolutions": [
+          "1080p",
+          "240p",
+          "480p"
+        ],
+        "sounds": [],
+        "formats": 4
+      },
+      "ms": 2866
+    },
+    {
+      "id": "BL-02 QD-05",
+      "title": "Vimeo, Sintel: found on the real page, all qualities listed",
+      "result": "PASS",
+      "actual": {
+        "licence": "https://creativecommons.org/licenses/by/3.0/",
+        "resolutions": [
+          "272p",
+          "544p"
+        ],
+        "sounds": [
+          "Sound: unknown language · version 1",
+          "Sound: unknown language · version 2"
+        ],
+        "formats": 4
+      },
+      "ms": 5472
+    },
+    {
+      "id": "BL-02 QD-05",
+      "title": "DASH, Big Buck Bunny: found on the real page, all qualities listed",
+      "result": "PASS",
+      "actual": {
+        "licence": "Creative Commons Attribution 3.0",
+        "resolutions": [
+          "1080p",
+          "180p",
+          "2160p",
+          "270p",
+          "360p",
+          "432p",
+          "576p",
+          "720p"
+        ],
+        "sounds": [],
+        "formats": 11
+      },
+      "ms": 2454
+    },
+    {
+      "id": "BL-02 QD-05",
+      "title": "DASH, Tears of Steel, several languages: found on the real page, all qualities listed",
+      "result": "PASS",
+      "actual": {
+        "licence": "Creative Commons Attribution 3.0",
+        "resolutions": [
+          "1080p",
+          "288p",
+          "360p",
+          "480p",
+          "720p"
+        ],
+        "sounds": [
+          "Sound: English (en)",
+          "Sound: Australian English (en-AU)",
+          "Sound: Estonian (Ethiopia) (et-ET)"
+        ],
+        "audio": "dash-a-et-ET-aac-130749-r17",
+        "formats": 13
+      },
+      "ms": 2704
+    },
+    {
+      "id": "BL-02 HD-02 AV-03",
+      "title": "Vimeo, Sintel: the file is complete and unchanged",
+      "result": "PASS",
+      "actual": {
+        "hashes": [
+          "735e1051dde766457fda88903f5735128560d58eb550aab94e78848ddbdf6675",
+          "c3bdb90960870ba56b56f699fa148320b8a51c5a757ee67eb1d3ca615543b53d"
+        ],
+        "compared": "packets equal a separate copy",
+        "file": "Sintel re-rendered Videos & Movies on Vimeo [272p].mp4",
+        "size": 79177761,
+        "duration": "888.010612",
+        "stated": 887.2500000000002,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "language": "und"
+      },
+      "ms": 8590
+    },
+    {
+      "id": "BL-02 HD-02 AV-03",
+      "title": "DASH, Big Buck Bunny: the file is complete and unchanged",
+      "result": "PASS",
+      "actual": {
+        "hashes": [
+          "7eadf7f8be3f174a731e3c2312e37831441da1d875a36361745b63ca8f229d21",
+          "b14a4111646e752ae603297e3ed6fce1f12cb0b3c87e1b97277cf5c66877bca7"
+        ],
+        "compared": "packets equal a separate copy",
+        "file": "DASH-IF Reference Client [180p].mp4",
+        "size": 21210197,
+        "duration": "634.566667",
+        "stated": 634.566,
+        "codecs": [
+          "h264",
+          "aac"
+        ],
+        "language": "und"
+      },
+      "ms": 12725
+    },
+    {
+      "id": "BL-02 HD-02 AV-03",
+      "title": "DASH, Tears of Steel, several languages: the file is complete and unchanged",
+      "result": "PASS",
+      "actual": {
+        "hashes": [
+          "475b81a5240f4ba28fdbb435df0f0d7930f429bcf358f5eb4d730d0583c28dfd",
+          "603ca04f357164a4755c6c6e485ec78de0fa8b14f283a6a904c6493e08b1ac86"
+        ],
+        "compared": "packets equal a separate copy",
+        "file": "DASH-IF Reference Client [288p et-ET].mp4",
+        "size": 41493655,
+        "duration": "734.122667",
+        "stated": 734,
+        "codecs": [
+          "h264",
+          "aac"
+        ]
+      },
+      "ms": 87623
+    },
+    {
+      "id": "BL-02 HD-02 AV-03",
+      "title": "Wikimedia Commons, several files: the file is complete and unchanged",
+      "result": "PASS",
+      "actual": {
+        "hashes": [
+          "aef95e6ddb0b559a19b73c80c1a8a62307b9121ae12b0db7b5d91743e8482ac5",
+          "bb2c9089ffcf9cfa435dd2ddf914aaf9e7de1efd4eceed8d429597cf3a008781"
+        ],
+        "compared": "packets equal a separate copy",
+        "file": "File Caminandes 3 - Llamigos - Blender Animated Short.webm - Wikimedia Commons [240p].webm",
+        "size": 6112605,
+        "duration": "150.131000",
+        "stated": 150.1,
+        "codecs": [
+          "vp9",
+          "opus"
+        ]
+      },
+      "ms": 275263
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall removes the program and registration and keeps downloads",
+      "result": "PASS",
+      "actual": {
+        "downloadsKept": 4
+      },
+      "ms": 646
+    }
+  ]
+}

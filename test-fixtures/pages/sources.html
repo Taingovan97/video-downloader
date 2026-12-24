@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>Declared sources</title><style>body{margin:20px}video{width:640px;height:360px;background:#000;display:block}</style>
+<!-- Like media libraries do: several files for one player, none of them loaded. The last one belongs to another video. -->
+<video id="v" muted controls preload="none">
+  <source src="/media/progressive.webm" type="video/webm"><source src="/media/src/p360.mp4" type="video/mp4"><source src="/media/slow.mp4" type="video/mp4">
+</video>
+<script>if (new URLSearchParams(location.search).has('empty')) { const c = v.cloneNode(false); for (const s of [...v.children]) c.append(s); c.removeAttribute('src'); v.replaceWith(c) }</script>

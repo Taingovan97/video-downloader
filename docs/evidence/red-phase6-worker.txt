@@ -1,0 +1,45 @@
+--- FAIL: TestAudioConvertedToMP3 (0.08s)
+    options_test.go:78: job ended FAILED (INCOMPATIBLE_CONTAINER mp3 cannot hold  aac without conversion), want COMPLETED
+--- FAIL: TestHistoryRetention (5.08s)
+    options_test.go:49: UPDATE_SETTINGS: INVALID_MESSAGE
+FAIL
+FAIL	streamcatch/internal/worker	5.174s
+--- FAIL: TestOfferedContainersAreThoseThatWork (0.13s)
+    containers_test.go:32: /hls/master.m3u8 hls-v-1920x1080-0-h264-9817345: [], want mp4 first
+    containers_test.go:38: /hls/master.m3u8 hls-v-1920x1080-0-h264-9817345 with "" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1920x1080-0-h264-9817345 with "" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1920x1080-0-h264-9817345 with "hls-a-group_aud-en-audio_4" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1920x1080-0-h264-9817345 with "hls-a-group_aud-en-audio_4" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1920x1080-0-h264-9817345 with "hls-a-group_aud-vi-audio_5" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1920x1080-0-h264-9817345 with "hls-a-group_aud-vi-audio_5" as mkv: offered [], plan <nil>
+    containers_test.go:32: /hls/master.m3u8 hls-v-1280x720-0-h264-4801977: [], want mp4 first
+    containers_test.go:38: /hls/master.m3u8 hls-v-1280x720-0-h264-4801977 with "" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1280x720-0-h264-4801977 with "" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1280x720-0-h264-4801977 with "hls-a-group_aud-en-audio_4" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1280x720-0-h264-4801977 with "hls-a-group_aud-en-audio_4" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1280x720-0-h264-4801977 with "hls-a-group_aud-vi-audio_5" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-1280x720-0-h264-4801977 with "hls-a-group_aud-vi-audio_5" as mkv: offered [], plan <nil>
+    containers_test.go:32: /hls/master.m3u8 hls-v-854x480-0-h264-2298392: [], want mp4 first
+    containers_test.go:38: /hls/master.m3u8 hls-v-854x480-0-h264-2298392 with "" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-854x480-0-h264-2298392 with "" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-854x480-0-h264-2298392 with "hls-a-group_aud-en-audio_4" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-854x480-0-h264-2298392 with "hls-a-group_aud-en-audio_4" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-854x480-0-h264-2298392 with "hls-a-group_aud-vi-audio_5" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-854x480-0-h264-2298392 with "hls-a-group_aud-vi-audio_5" as mkv: offered [], plan <nil>
+    containers_test.go:32: /hls/master.m3u8 hls-v-640x360-0-h264-1284357: [], want mp4 first
+    containers_test.go:38: /hls/master.m3u8 hls-v-640x360-0-h264-1284357 with "" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-640x360-0-h264-1284357 with "" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-640x360-0-h264-1284357 with "hls-a-group_aud-en-audio_4" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-640x360-0-h264-1284357 with "hls-a-group_aud-en-audio_4" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-640x360-0-h264-1284357 with "hls-a-group_aud-vi-audio_5" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-v-640x360-0-h264-1284357 with "hls-a-group_aud-vi-audio_5" as mkv: offered [], plan <nil>
+    containers_test.go:32: /hls/master.m3u8 hls-a-group_aud-en-audio_4: [], want m4a first
+    containers_test.go:38: /hls/master.m3u8 hls-a-group_aud-en-audio_4 with "" as mp4: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-a-group_aud-en-audio_4 with "" as mkv: offered [], plan <nil>
+    containers_test.go:38: /hls/master.m3u8 hls-a-group_aud-en-audio_4 with "" as m4a: offered [], plan <nil>
+    containers_test.go:32: /hls/master.m3u8 hls-a-group_aud-vi-audio_5: [], want m4a first
+--- FAIL: TestRequestsNameTheProgram (0.00s)
+    agent_test.go:28: ["Go-http-client/1.1" "Go-http-client/1.1"]
+FAIL
+FAIL	streamcatch/internal/netguard	0.017s
+FAIL

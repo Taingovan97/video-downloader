@@ -156,6 +156,13 @@ func (t *transfer) save() error {
 	return storage(os.Rename(tmp, t.r.Path+".journal"))
 }
 
+// pause is the time before another attempt: longer each time, and never shorter than the server asked for. Servers that limit
+// requests may ask for one second and still refuse the next request.
+func (p Policy) pause(try int, asked time.Duration) time.Duration {
+	wait := min(p.Base<<min(try, 20), p.Max)
+	return max(asked, wait/2+rand.N(wait/2+1))
+}
+
 // part downloads the next part, retrying transient failures with exponential backoff and jitter.
 func (t *transfer) part(ctx context.Context) error {
 	for try, mark := 0, t.high; ; try++ {
@@ -177,14 +184,10 @@ func (t *transfer) part(ctx context.Context) error {
 		if !errors.As(err, &de) || !de.Retryable || try >= t.d.Policy.MaxRetries {
 			return err
 		}
-		if wait == 0 {
-			wait = min(t.d.Policy.Base<<min(try, 20), t.d.Policy.Max)
-			wait = wait/2 + rand.N(wait/2+1)
-		}
 		select {
 		case <-ctx.Done():
 			return context.Cause(ctx)
-		case <-time.After(wait):
+		case <-time.After(t.d.Policy.pause(try, wait)):
 		}
 	}
 }

@@ -143,6 +143,7 @@ func (r *Registry) Extract(ctx context.Context, s domain.VideoSource) (*VideoMet
 			}
 			m.Kind = s.Kind
 			sortFormats(m.Formats)
+			m.listContainers()
 			return m, nil
 		}
 	}
@@ -221,10 +222,28 @@ func (m *VideoMetadata) Plan(formatID, audioID, container string) (*domain.Downl
 		p.DurationSlack = 1
 	}
 	native := val(f.Container)
-	p.KeepOriginal = m.Kind == domain.KindDirect || m.Kind == domain.KindProvider && f.HasVideo && f.HasAudio && !p.RequiresMerge && strings.HasPrefix(f.Protocol, "http") && (container == "" || container == native)
+	p.Convert = container == "mp3" && !f.HasVideo && f.HasAudio && native != "mp3"
+	p.KeepOriginal = m.Kind == domain.KindDirect && !p.Convert || m.Kind == domain.KindProvider && f.HasVideo && f.HasAudio && !p.RequiresMerge && strings.HasPrefix(f.Protocol, "http") && (container == "" || container == native)
 	out, err := chooseContainer(p, native, p.KeepOriginal, container)
-	p.OutputFormat = out
+	if p.OutputFormat = out; p.Convert {
+		p.AudioCodec = "mp3"
+	}
 	return p, err
+}
+
+// listContainers states for each format which file types a plan accepts with every sound it can have.
+func (m *VideoMetadata) listContainers() {
+	for i := range m.Formats {
+		f := &m.Formats[i]
+		if usual, err := m.Plan(f.ID, "", ""); err == nil {
+			for _, c := range []string{usual.OutputFormat, "mp4", "webm", "mkv", "m4a", "mp3"} {
+				fails := func(audio string) bool { _, err := m.Plan(f.ID, audio, c); return err != nil }
+				if !slices.Contains(f.Containers, c) && !fails("") && !slices.ContainsFunc(f.AudioFormatIDs, fails) {
+					f.Containers = append(f.Containers, c)
+				}
+			}
+		}
+	}
 }
 
 var fits = map[string][2][]string{
@@ -234,8 +253,11 @@ var fits = map[string][2][]string{
 }
 
 func compatible(c string, p *domain.DownloadPlan) bool {
-	if c == "mkv" {
+	switch c {
+	case "mkv":
 		return true
+	case "mp3":
+		return p.Convert || !p.ExpectedVideo && p.AudioCodec == "mp3"
 	}
 	return (!p.ExpectedVideo || slices.Contains(fits[c][0], p.VideoCodec)) && (!p.ExpectedAudio || slices.Contains(fits[c][1], p.AudioCodec))
 }
@@ -249,7 +271,7 @@ func chooseContainer(p *domain.DownloadPlan, native string, direct bool, want st
 	}
 	if want != "" {
 		if !compatible(want, p) {
-			return "", domain.Err("INCOMPATIBLE_CONTAINER", fmt.Sprintf("%s cannot hold %s %s without conversion", want, p.VideoCodec, p.AudioCodec))
+			return "", domain.Err("INCOMPATIBLE_CONTAINER", fmt.Sprintf("%s cannot hold %s without conversion", want, strings.TrimSpace(p.VideoCodec+" "+p.AudioCodec)))
 		}
 		return want, nil
 	}

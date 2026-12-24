@@ -21,7 +21,8 @@ type Host struct {
 	out     io.Writer
 	mu      sync.Mutex
 	worker  net.Conn
-	pending map[string]string // request ID -> type, awaiting the worker
+	pending map[string]string  // request ID -> type, awaiting the worker
+	wake    chan chan struct{} // asks maintain to end its pause; the sent channel closes after the attempt
 }
 
 // CheckOrigin validates the caller that Chrome passes as the first argument.
@@ -58,7 +59,7 @@ func (h *Host) unavailable(typ, id string) {
 
 // Run relays until Chrome closes stdin. Ending it only drops this connection to the worker.
 func (h *Host) Run(in io.Reader, out io.Writer) error {
-	h.out, h.pending = out, map[string]string{}
+	h.out, h.pending, h.wake = out, map[string]string{}, make(chan chan struct{})
 	ctx, cancel := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
 	first := make(chan struct{})
@@ -94,6 +95,7 @@ func (h *Host) Run(in io.Reader, out io.Writer) error {
 			h.send(r, nil)
 			continue
 		}
+		h.tryNow()
 		h.mu.Lock()
 		w := h.worker
 		if w != nil {
@@ -115,24 +117,35 @@ func (h *Host) Run(in io.Reader, out io.Writer) error {
 func (h *Host) maintain(ctx context.Context, first chan struct{}) {
 	var once sync.Once
 	delay := 250 * time.Millisecond
+	var asked chan struct{} // closed once the attempt that a request asked for has ended
+	answer := func() {
+		if asked != nil {
+			close(asked)
+			asked = nil
+		}
+	}
+	defer answer()
 	for ctx.Err() == nil {
 		dctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		conn, err := h.Dial(dctx)
 		cancel()
 		if err != nil {
+			answer()
 			once.Do(func() { close(first) })
 			select {
 			case <-ctx.Done():
 				return
+			case asked = <-h.wake:
 			case <-time.After(delay):
+				delay = min(delay*2, 5*time.Second)
 			}
-			delay = min(delay*2, 5*time.Second)
 			continue
 		}
 		delay = 250 * time.Millisecond
 		h.mu.Lock()
 		h.worker = conn
 		h.mu.Unlock()
+		answer()
 		if ctx.Err() != nil {
 			conn.Close()
 			return
@@ -152,6 +165,28 @@ func (h *Host) maintain(ctx context.Context, first chan struct{}) {
 			h.unavailable(typ, id)
 		}
 		h.send(protocol.Envelope{Type: "WORKER_CONNECTION_CHANGED"}, map[string]bool{"connected": false})
+	}
+}
+
+// tryNow connects without waiting for the pause between two attempts, so that a request works as soon as the worker runs.
+func (h *Host) tryNow() {
+	limit := time.After(2 * time.Second)
+	for {
+		h.mu.Lock()
+		connected := h.worker != nil
+		h.mu.Unlock()
+		if connected {
+			return
+		}
+		done := make(chan struct{})
+		select {
+		case h.wake <- done:
+			<-done
+			return
+		case <-time.After(20 * time.Millisecond): // an attempt is under way
+		case <-limit:
+			return
+		}
 	}
 }
 

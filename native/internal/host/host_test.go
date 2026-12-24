@@ -114,12 +114,10 @@ func TestReportsMissingWorkerThenReconnects(t *testing.T) { // AC-09, LC-04
 	mu.Lock()
 	up = true
 	mu.Unlock()
-	c.until(func(e protocol.Envelope) bool {
-		return e.Type == "WORKER_CONNECTION_CHANGED" && string(e.Payload) == `{"connected":true}`
-	})
+	// The host pauses between its attempts. A request must not fail because of that pause once the worker runs.
 	c.send("GET_DOWNLOADS", "3")
 	if e := c.until(id("3")); e.Error != nil {
-		t.Errorf("%+v", e.Error)
+		t.Fatalf("request right after the start of the worker: %+v", e.Error)
 	}
 	mu.Lock()
 	conns[0].Close()

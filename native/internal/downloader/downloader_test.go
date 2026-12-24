@@ -413,3 +413,18 @@ func TestRetryLimitCountsOnlyWithoutProgress(t *testing.T) { // AC-12: a large f
 		}
 	}
 }
+
+func TestRepeatedRefusalsWaitLonger(t *testing.T) { // seen on Wikimedia: "Retry-After: 1", but the next request is refused as well
+	p := Policy{MaxRetries: 4, Base: 500 * time.Millisecond, Max: 30 * time.Second}
+	for range 50 {
+		if w := p.pause(3, time.Second); w < 2*time.Second || w > 5*time.Second {
+			t.Fatalf("fourth pause %v, want 2 to 5 s", w)
+		}
+		if w := p.pause(0, 10*time.Second); w < 10*time.Second || w > 11*time.Second {
+			t.Fatalf("pause %v although the server asked for 10 s", w)
+		}
+		if w := p.pause(0, 0); w < 250*time.Millisecond || w > 500*time.Millisecond {
+			t.Fatalf("first pause %v", w)
+		}
+	}
+}

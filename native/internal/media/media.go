@@ -18,8 +18,8 @@ import (
 
 type Tools struct{ FFmpeg, FFprobe string }
 
-var muxers = map[string]string{"mp4": "mp4", "webm": "webm", "mkv": "matroska", "m4a": "ipod"}
-var demuxers = map[string]string{"mp4": "mov", "m4a": "mov", "webm": "matroska", "mkv": "matroska", "ts": "mpegts", "aac": "aac"}
+var muxers = map[string]string{"mp4": "mp4", "webm": "webm", "mkv": "matroska", "m4a": "ipod", "mp3": "mp3"}
+var demuxers = map[string]string{"mp4": "mov", "m4a": "mov", "webm": "matroska", "mkv": "matroska", "ts": "mpegts", "aac": "aac", "mp3": "mp3"}
 
 // DurationTolerance covers one frame, encoder priming and MPEG-TS start offsets.
 const DurationTolerance = 0.5
@@ -104,6 +104,9 @@ func (t Tools) Mux(ctx context.Context, in *Layout, p *domain.DownloadPlan, out 
 		args = append(args, "-xerror")
 	}
 	args = append(append(args, maps...), "-c", "copy", "-map_metadata", "-1")
+	if p.Convert {
+		args = append(args, "-c:a", "libmp3lame", "-q:a", "2")
+	}
 	if p.AudioLanguage != "" && p.ExpectedAudio {
 		args = append(args, "-metadata:s:a:0", "language="+p.AudioLanguage)
 	}

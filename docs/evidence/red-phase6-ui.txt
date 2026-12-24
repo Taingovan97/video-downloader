@@ -1,0 +1,28 @@
+FAIL [uiold] AC-09 Helper missing, registered for another extension, or without its program: each has its own remedy (15739 ms)
+Error: timed out waiting for message /another ID.*-ExtensionId afkknmfopopbandaofdnpnplfemdgbdm/: false/false The StreamCatch helper is not installed for this extension. Run scripts\install.ps1.
+FAIL [uiold] AC-09 Diagnostics name each missing program with its purpose and remedy; the rest keeps working (50 ms)
+Error: No element found for selector: [data-sc="diagnose"]
+FAIL [uiold] A11Y-02 Keyboard only: open the menu, choose, start, close. The page does not receive these keys (326 ms)
+Error: focus after opening: got {"sc":"open","expanded":null}, want {"sc":"menu","expanded":"true"}
+FAIL [uiold] A11Y-03 The focus stays in place when a button disappears or a row is removed (8068 ms)
+FAIL [uiold] A11Y-01 Popup and manager pass the automatic WCAG 2.2 AA rules in light and dark, and fit a narrow window (10060 ms)
+FAIL [uiold] SET-01 Button hidden, placed left, detection off for all sites; choices survive a restart of the service worker (30192 ms)
+FAIL [uiold] SET-02 SET-03 SET-04 Preferred quality, file type and sound language are preselected; the file follows them (30005 ms)
+FAIL [uiold] SET-05 With confirmation, a choice starts nothing until it is confirmed (30012 ms)
+FAIL [uiold] SITE-03 Sites can be excluded and allowed again in the settings (180 ms)
+Error: No element found for selector: #site
+FAIL [uiold] HI-03 The time to keep entries is a setting; files stay (4 ms)
+Error: No element found for selector: [name="historyDays"]
+FAIL [uiold] QD-01 Files stated by the page are offered together, before playback (454 ms)
+Error: formats; the file of another length is left out: got [], want ["720p 30 fps vp9 WEBM","360p 30 fps h264 MP4"]
+FAIL [uiold] QD-01 Files stated by the page are offered together, before playback (player without a chosen source) (365 ms)
+Error: formats; the file of another length is left out: got [], want ["720p 30 fps vp9 WEBM","360p 30 fps h264 MP4"]
+FAIL [uiold] AV-01 Sound can be converted to MP3, and the menu says so (393 ms)
+Error: value: got [], want ["Audio only · en · MP3 (converted)","Audio only · vi · MP3 (converted)"]
+FAIL [uiold] AC-01 Button in fullscreen inside a shadow root (inner element) (5080 ms)
+Error: timed out waiting for visible button: something else is drawn there
+FAIL [uiold] AC-01 Button in fullscreen inside a shadow root (host element) (5190 ms)
+Error: timed out waiting for visible button: something else is drawn there
+FAIL [uiold] PERF-02 Work on a page that changes all the time, and in the manager with running downloads (33228 ms)
+PASS [uiold] SETUP-02 Uninstall removes the program and registration and keeps downloads (2485 ms)
+[uiold] 1 passed, 16 failed

@@ -1,0 +1,7 @@
+FAIL [ui] AC-05 A player that is covered by another one has no button until it is visible again (6246 ms)
+Error: timed out waiting for one button of the player in front: 2 buttons
+    at until (file:///D:/Code/video-downloader/tests/lib.mjs:22:9)
+    at async file:///D:/Code/video-downloader/tests/ui.mjs:316:21
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:169:52)
+    at async file:///D:/Code/video-downloader/tests/ui.mjs:308:3
+[ui] 24 passed, 1 failed

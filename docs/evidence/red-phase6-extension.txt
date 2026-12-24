@@ -1,0 +1,35 @@
+     × recommends up to the chosen height, and the highest without a limit 5ms
+     × recommends the nearest one above if nothing is low enough, and offers everything in any case 1ms
+     × puts the chosen codec and file type first within one resolution 1ms
+     × uses the chosen type where it works, otherwise the usual one 0ms
+     × is part of the label, as is joining picture and sound 1ms
+     × comes first, also if only the region differs 10ms
+     × fall back to the defaults field by field 1ms
+     × gives one list, highest first, and remembers the file of each format 0ms
+     × keeps equal IDs of different files apart 0ms
+     × leaves out files of another length and a second playlist 0ms
+     × names the file even if the first one could not be read 0ms
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/preferences.test.ts > SET-02 preferred format > recommends up to the chosen height, and the highest without a limit
+AssertionError: expected [ '1080p' ] to deeply equal [ '2160p' ]
+ FAIL  tests/preferences.test.ts > SET-02 preferred format > recommends the nearest one above if nothing is low enough, and offers everything in any case
+AssertionError: expected [ '1080p' ] to deeply equal [ '720p' ]
+ FAIL  tests/preferences.test.ts > SET-02 preferred format > puts the chosen codec and file type first within one resolution
+AssertionError: expected 'h' to be 'v' // Object.is equality
+ FAIL  tests/preferences.test.ts > SET-03 file type > uses the chosen type where it works, otherwise the usual one
+AssertionError: expected 'todo' to be 'mp4' // Object.is equality
+ FAIL  tests/preferences.test.ts > SET-03 file type > is part of the label, as is joining picture and sound
+AssertionError: expected '1080p · 30 fps · h264 · with sound · …' to be '1080p · 30 fps · h264 · MP4 · with so…' // Object.is equality
+ FAIL  tests/preferences.test.ts > SET-04 preferred sound > comes first, also if only the region differs
+AssertionError: expected [ 'en', 'pt-BR', 'vi' ] to deeply equal [ 'vi', 'en', 'pt-BR' ]
+ FAIL  tests/preferences.test.ts > SET-01 stored preferences > fall back to the defaults field by field
+AssertionError: expected { detect: true, quality: 1080, …(7) } to deeply equal { detect: true, quality: 720, …(7) }
+ FAIL  tests/preferences.test.ts > QD-01 several files stated for one player > gives one list, highest first, and remembers the file of each format
+AssertionError: expected [ 480 ] to deeply equal [ 1080, 480 ]
+ FAIL  tests/preferences.test.ts > QD-01 several files stated for one player > keeps equal IDs of different files apart
+AssertionError: expected 1 to be 2 // Object.is equality
+ FAIL  tests/preferences.test.ts > QD-01 several files stated for one player > leaves out files of another length and a second playlist
+AssertionError: expected [ 480 ] to deeply equal [ 720, 480 ]
+ FAIL  tests/preferences.test.ts > QD-01 several files stated for one player > names the file even if the first one could not be read
+AssertionError: expected {} to deeply equal { 'direct-1080': { …(2) } }
+      Tests  11 failed (11)

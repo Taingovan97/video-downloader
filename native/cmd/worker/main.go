@@ -76,7 +76,7 @@ func run() error {
 	}
 	if f, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
 		defer f.Close()
-		slog.SetDefault(slog.New(slog.NewJSONHandler(f, nil)))
+		slog.SetDefault(slog.New(worker.LogHandler(f)))
 	}
 	s, err := worker.New(worker.Config{DataDir: c.DataDir, DownloadDir: c.DownloadDir, MaxConcurrent: c.MaxConcurrent, Node: c.Node,
 		FFmpeg: filepath.Join(c.ToolsDir, "ffmpeg.exe"), FFprobe: filepath.Join(c.ToolsDir, "ffprobe.exe"), YtDlp: filepath.Join(c.ToolsDir, "yt-dlp.exe"),

@@ -1,17 +1,19 @@
-import { groupFormats, labelIn, manifestKind, soundFor, soundtracks } from '../detection/logic'
+import { fileType, groupFormats, labelIn, manifestKind, soundFor, soundtracks } from '../detection/logic'
 import { pageKey } from '../detection/page'
+import { DEFAULTS, loadPreferences, onPreferences, scheme } from '../preferences'
 import { cleanTitle, isProviderPage, providerVideo } from '../providers/youtube'
-import type { ContentRequest, Player, ProtocolError, Resolution, SiteState, VideoFormat, Metadata } from '../types'
+import type { ContentRequest, Player, Preferences, ProtocolError, Resolution, SiteState, VideoFormat, Metadata } from '../types'
 
 const MAX_BLOB = 512 * 1_048_576
 const CSS = `
 :host{all:initial}
-.box{position:absolute;top:0;right:0;font:13px/1.4 system-ui,sans-serif;color:#1c2024;pointer-events:auto;text-align:right}
-button{font:inherit;white-space:nowrap;cursor:pointer;border:1px solid #0003;border-radius:6px;background:#fff;color:inherit;padding:5px 10px}
-button:hover{background:#eef4ff}button:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
-.menu{margin-top:4px;background:#fff;border:1px solid #0003;border-radius:8px;box-shadow:0 6px 20px #0004;padding:6px;text-align:left;width:300px;max-height:280px;overflow:auto;box-sizing:border-box}
-.menu button{white-space:normal;display:block;width:100%;text-align:left;border:0}.menu p{margin:6px 8px}.row{display:flex;align-items:stretch}.row>button:first-child{flex:1}.row .more{width:auto;white-space:nowrap;color:#1d4ed8;font-size:12px}.variants{margin-left:12px;border-left:2px solid #8884}.variants[hidden]{display:none}.best{font-weight:600;font-size:11px;color:#166534}.foot{border-top:1px solid #8884;margin-top:4px;padding-top:4px;font-size:12px}select{font:inherit;margin:4px 8px;max-width:270px}
-@media(prefers-color-scheme:dark){.box{color:#e8eaed}button,.menu{background:#202327;border-color:#fff3}button:hover{background:#2d3748}.row .more{color:#93c5fd}.best{color:#86efac}select{background:#202327;color:inherit}}`
+.box{position:absolute;top:0;right:0;font:13px/1.4 system-ui,sans-serif;color:light-dark(#1c2024,#e8eaed);pointer-events:auto;text-align:right}.box.left{right:auto;left:0;text-align:left}
+button{font:inherit;white-space:nowrap;cursor:pointer;border:1px solid light-dark(#0003,#fff3);border-radius:6px;background:light-dark(#fff,#202327);color:inherit;padding:5px 10px}
+button:hover{background:light-dark(#eef4ff,#2d3748)}:focus-visible{outline:2px solid light-dark(#2563eb,#93c5fd);outline-offset:-2px}
+.menu{margin-top:4px;background:light-dark(#fff,#202327);border:1px solid light-dark(#0003,#fff3);border-radius:8px;box-shadow:0 6px 20px #0004;padding:6px;text-align:left;width:320px;max-width:90vw;max-height:300px;overflow:auto;box-sizing:border-box}
+.menu button{white-space:normal;display:block;width:100%;text-align:left;border:0}.menu p{margin:6px 8px}.row{display:flex;align-items:stretch}.row>button:first-child{flex:1}.row .more{width:auto;white-space:nowrap;color:light-dark(#1d4ed8,#93c5fd);font-size:12px}.variants{margin-left:12px;border-left:2px solid #8884}.variants[hidden]{display:none}.best{font-weight:600;font-size:11px;color:light-dark(#166534,#86efac)}.foot{border-top:1px solid #8884;margin-top:4px;padding-top:4px;font-size:12px}select{font:inherit;margin:4px 8px;max-width:290px;background:light-dark(#fff,#202327);color:inherit}
+.head{display:flex;gap:8px;align-items:center;padding:4px 8px 6px}.head img{width:72px;height:40px;object-fit:cover;border-radius:4px;flex:none}.head b,.head span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.head div{min-width:0}
+.bone{width:70%;height:14px;margin:9px 8px;border-radius:4px;background:#8883;animation:pulse 1.2s infinite alternate}.bone+.bone{width:88%}@keyframes pulse{to{opacity:.4}}@media(prefers-reduced-motion:reduce){.bone{animation:none}}`
 
 async function send<T>(m: ContentRequest): Promise<T> {
   let r: { value?: T; error?: ProtocolError } | undefined
@@ -27,7 +29,9 @@ const encrypted = new WeakSet<HTMLVideoElement>()
 const inView = new WeakSet<HTMLVideoElement>()
 
 /** An emptied element keeps its last address, so its network state decides. */
-const sourceOf = (v: HTMLVideoElement) => v.networkState === HTMLMediaElement.NETWORK_EMPTY ? '' : v.currentSrc || v.src
+const sourceOf = (v: HTMLVideoElement) => v.networkState === HTMLMediaElement.NETWORK_EMPTY ? declared(v)[0] ?? '' : v.currentSrc || v.src || (declared(v)[0] ?? '')
+/** Files that the page states for this player. They are alternatives of one video. Media libraries may load none of them until playback. */
+const declared = (v: HTMLVideoElement) => [...new Set([...v.querySelectorAll<HTMLSourceElement>(':scope > source')].map(s => s.src).filter(s => /^https?:/.test(s)))].slice(0, 8)
 const sources = new WeakMap<HTMLVideoElement, { src: string; startedAt: number; kind?: Promise<Pick<Player, 'kind' | 'blobSize'>> }>()
 /** Remembers when the present source of a player was set. */
 function source(v: HTMLVideoElement) {
@@ -59,10 +63,13 @@ async function describe(v: HTMLVideoElement): Promise<Player> {
   const p: Player = { kind: 'none', src: s.src, duration: Number.isFinite(v.duration) ? v.duration : null, encrypted: encrypted.has(v) || v.mediaKeys !== null,
     startedAt: s.startedAt, visible: inView.has(v), poster: /^https?:/.test(v.poster) ? v.poster : '', label: label.trim().slice(0, 200) }
   if (onProvider) return known(v) ? { ...p, kind: 'provider', src: providerVideo(location.href)!, label: cleanTitle(document.title).slice(0, 200) } : p
+  const sources = declared(v)
   s.kind ??= classify(v, s.src)
-  return Object.assign(p, await s.kind)
+  const full = Object.assign(p, await s.kind)
+  return full.kind === 'http' && sources.length > 1 ? { ...full, sources } : full
 }
 
+const clock = (s: number) => new Date(Math.round(s) * 1000).toISOString().slice(s >= 3600 ? 11 : 14, 19)
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', attrs: Record<string, string> = {}) => {
   const e = document.createElement(tag)
   e.textContent = text
@@ -70,21 +77,40 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', attrs: Rec
   return e
 }
 
+/** The innermost fullscreen element. The document names only the outermost host of a shadow tree. */
+function fullscreen(): Element | null {
+  for (let f = document.fullscreenElement; ;) {
+    const inner = f && shadowOf(f)?.fullscreenElement
+    if (!inner) return f
+    f = inner
+  }
+}
+const shadowOf = (e: Element) => e instanceof HTMLElement ? chrome.dom.openOrClosedShadowRoot(e) as ShadowRoot | null : null
+/** Like `contains`, but also through shadow roots. */
+function within(outer: Node, inner: Node): boolean {
+  for (let n: Node | null = inner; n; n = n.parentNode ?? (n as Partial<ShadowRoot>).host ?? null) if (n === outer) return true
+  return false
+}
+
 class Overlay {
   private readonly host = document.createElement('div')
   private readonly box = el('div', '', { class: 'box' })
   private menu: HTMLElement | null = null
+  private readonly root: ShadowRoot
+  private look: Preferences | null = null
+  private readonly open: HTMLElement
   private generation = 0
   /** Hidden by the user until the page changes. */
   hidden = false
 
   constructor(private readonly video: HTMLVideoElement) {
     this.host.style.cssText = 'position:absolute;width:0;height:0;z-index:2147483646;pointer-events:none'
-    const root = this.host.attachShadow({ mode: 'closed' })
-    const open = el('button', '⬇ Download this video', { 'data-sc': 'open', 'aria-haspopup': 'true' })
+    const root = this.root = this.host.attachShadow({ mode: 'closed' })
+    const open = this.open = el('button', '⬇ Download this video', { 'data-sc': 'open', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' })
     this.trusted(open, () => { if (this.menu) this.close(); else void this.show() })
     this.box.append(open)
-    this.box.addEventListener('keydown', e => { if (e.key === 'Escape') { this.close(); open.focus() } })
+    // Players react to keys such as the space bar, which here belong to the button.
+    for (const t of ['keydown', 'keyup', 'keypress'] as const) this.box.addEventListener(t, e => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape' && this.menu) { this.close(); open.focus() } })
     root.append(el('style', CSS), this.box)
   }
 
@@ -95,17 +121,40 @@ class Overlay {
 
   place() {
     const r = this.video.getBoundingClientRect()
-    const usable = enabled && !this.hidden && known(this.video) && this.video.isConnected && r.width >= 200 && r.height >= 100
+    const usable = enabled && preferences.overlay && !this.hidden && known(this.video) && this.video.isConnected && r.width >= 200 && r.height >= 100 && !this.covered(r)
     if (!usable) { this.remove(); return }
-    const parent = document.fullscreenElement?.contains(this.video) && document.fullscreenElement !== this.video ? document.fullscreenElement : document.documentElement
+    const full = fullscreen(), tree = full && shadowOf(full)
+    // A host with a shadow tree does not draw children that are appended to the host itself.
+    const parent = full && full !== this.video && within(full, this.video) ? tree && within(tree, this.video) ? tree : full : document.documentElement
+    const left = preferences.position === 'left'
+    if (this.look !== preferences) {
+      this.look = preferences
+      this.box.classList.toggle('left', left)
+      this.box.style.colorScheme = scheme(preferences)
+    }
     if (this.host.parentNode !== parent) parent.append(this.host)
-    this.host.style.left = `${r.right + scrollX - 8}px`
-    this.host.style.top = `${r.top + scrollY + 8}px`
+    const x = `${(left ? r.left + 8 : r.right - 8) + scrollX}px`, y = `${r.top + scrollY + 8}px`
+    if (this.host.style.left !== x) this.host.style.left = x // an unnecessary write costs a new layout
+    if (this.host.style.top !== y) this.host.style.top = y
+  }
+
+  /** Another player is drawn over the place of the button, for example in a dialog. */
+  private covered(r: DOMRect): boolean {
+    const x = preferences.position === 'left' ? r.left + 20 : r.right - 20, y = r.top + 20
+    const others = [...overlays.keys()].filter(v => {
+      if (v === this.video || !v.isConnected) return false
+      const o = v.getBoundingClientRect()
+      return o.left <= x && x <= o.right && o.top <= y && y <= o.bottom
+    })
+    if (!others.length) return false
+    const layers = document.elementsFromPoint(x, y), layer = (v: Element) => layers.findIndex(l => l === v || within(l, v) && l.shadowRoot !== null)
+    const mine = layer(this.video)
+    return others.some(v => { const o = layer(v); return o >= 0 && (mine < 0 || o < mine) })
   }
 
   remove() { this.host.remove(); this.close() }
 
-  close() { this.generation++; this.menu?.remove(); this.menu = null }
+  close() { this.generation++; this.menu?.remove(); this.menu = null; this.open.setAttribute('aria-expanded', 'false') }
 
   private fill(...content: HTMLElement[]) {
     const foot = el('div', '', { class: 'foot' })
@@ -113,7 +162,10 @@ class Overlay {
     this.trusted(hide, () => { this.hidden = true; this.remove() })
     this.trusted(off, () => { send({ type: 'DISABLE_SITE' }).catch((e: unknown) => { this.fail(e) }) })
     foot.append(hide, off)
+    // Replacing the focused element would send the focus back to the page.
+    const focused = !!this.menu?.contains(this.root.activeElement)
     this.menu?.replaceChildren(...content, foot)
+    if (focused) this.menu?.focus()
   }
 
   private text(message: string, state: string) { this.fill(el('p', message, { 'data-sc-state': state, role: 'status' })) }
@@ -123,9 +175,11 @@ class Overlay {
   private async show(refresh = false) {
     this.close()
     const mine = this.generation
-    this.menu = el('div', '', { class: 'menu' })
+    this.menu = el('div', '', { class: 'menu', role: 'dialog', 'aria-label': 'Download this video', tabindex: '-1' })
     this.box.append(this.menu)
-    this.text('Looking for available formats…', 'loading')
+    this.open.setAttribute('aria-expanded', 'true')
+    this.fill(el('p', 'Looking for available formats…', { 'data-sc-state': 'loading', role: 'status' }), ...[0, 1, 2].map(() => el('div', '', { class: 'bone', 'aria-hidden': 'true' })))
+    this.menu.focus({ preventScroll: true })
     try {
       await reported() // the service worker must know about earlier navigations first
       const player = await describe(this.video)
@@ -133,44 +187,68 @@ class Overlay {
       if (mine !== this.generation) return // the player changed or the menu was closed meanwhile
       if (r.type === 'error') this.text(r.error.message, r.error.code)
       else if (r.type === 'blob') this.blob(player)
-      else this.formats(r)
+      else this.formats(r, player)
     } catch (e) {
       if (mine === this.generation) this.fail(e)
     }
   }
 
-  private formats(r: Extract<Resolution, { type: 'asset' }>) {
-    const tracks = soundtracks(r.meta)
+  private head(meta: Metadata, p: Player) {
+    const e = el('div', '', { class: 'head' }), text = el('div'), picture = p.poster || meta.thumbnail, length = meta.duration ?? p.duration
+    if (picture && /^https?:/.test(picture)) {
+      const img = el('img', '', { src: picture, alt: '', referrerpolicy: 'no-referrer' })
+      img.addEventListener('error', () => { img.remove() }) // the page may forbid it
+      e.append(img)
+    }
+    text.append(el('b', p.label || meta.title || document.title || 'Untitled video', { 'data-sc': 'title' }), el('span', length ? clock(length) : 'Length unknown', { 'data-sc': 'length' }))
+    e.append(text)
+    return e
+  }
+
+  private formats(r: Extract<Resolution, { type: 'asset' }>, p: Player) {
+    const tracks = soundtracks(r.meta, preferences.language)
     const select = el('select', '', { 'aria-label': 'Sound track', 'data-sc': 'audio' })
     for (const t of tracks) select.append(el('option', `Sound: ${t.label}`, { value: t.id }))
     const button = (f: VideoFormat) => {
-      const b = el('button', labelIn(r.meta, f), { 'data-sc-format': f.id })
-      this.trusted(b, () => void this.start(r.url, r.meta, f, select.value))
+      const b = el('button', labelIn(r.meta, f, preferences), { 'data-sc-format': f.id })
+      this.trusted(b, () => { choose(f, labelIn(r.meta, f, preferences), fileType(f, preferences)) })
       return b
     }
-    const rows = groupFormats(r.meta.formats).flatMap(g => {
+    const choose = (f: VideoFormat, label: string, container?: string) => {
+      const start = () => void this.start(r.url, r.meta, f, select.value, container)
+      if (!preferences.confirm) { start(); return }
+      const yes = el('button', 'Download', { 'data-sc': 'confirm' }), back = el('button', 'Back', { 'data-sc': 'back' })
+      this.trusted(yes, start)
+      this.trusted(back, () => { this.formats(r, p) })
+      const sound = f.requiresMerge && select.selectedOptions[0]?.textContent
+      this.fill(this.head(r.meta, p), el('p', [label, sound].filter(Boolean).join(' · '), { 'data-sc-state': 'confirm', role: 'status' }), yes, back)
+    }
+    const rows = groupFormats(r.meta.formats, preferences).flatMap(g => {
       const [main, ...others] = g.formats.map(button), row = el('div', '', { class: 'row' })
       row.append(main!)
       if (g.recommended) main!.append(' ', el('span', 'Recommended', { class: 'best', 'data-sc': 'recommended' }))
-      if (!others.length) return [row]
+      const convertible = g.formats.find(f => !f.hasVideo && f.containers?.includes('mp3') && f.containers[0] !== 'mp3')
+      const mp3 = convertible ? [el('button', `${g.label} · MP3 (converted)`, { 'data-sc-convert': convertible.id })] : []
+      for (const b of mp3) this.trusted(b, () => { choose(convertible!, b.textContent, 'mp3') })
+      if (!others.length) return [row, ...mp3]
       const list = el('div', '', { class: 'variants' }), more = el('button', `${others.length} more`, { class: 'more', 'data-sc': 'more', 'aria-expanded': 'false', 'aria-label': `${others.length} more formats: ${g.label}` })
       list.hidden = true
       list.append(...others)
       this.trusted(more, () => { list.hidden = !list.hidden; more.setAttribute('aria-expanded', String(!list.hidden)) })
       row.append(more)
-      return [row, list]
+      return [row, list, ...mp3]
     })
     const again = el('button', '↻ Refresh', { 'data-sc': 'refresh' })
     this.trusted(again, () => void this.show(true))
     const note = el('p', 'Other qualities may exist. To see them, open StreamCatch in the toolbar and allow access to the media host.', { 'data-sc': 'incomplete' })
-    this.fill(...(r.incomplete ? [note] : []), ...(tracks.length > 1 && r.meta.formats.some(f => f.requiresMerge) ? [select] : []), ...rows, again)
+    this.fill(this.head(r.meta, p), ...(r.incomplete ? [note] : []), ...(tracks.length > 1 && r.meta.formats.some(f => f.requiresMerge) ? [select] : []), ...rows, again)
   }
 
-  private async start(url: string, meta: Metadata, f: VideoFormat, track: string) {
+  private async start(url: string, meta: Metadata, f: VideoFormat, track: string, container?: string) {
     this.text('Starting…', 'starting')
     const audioFormatId = soundFor(meta, f, track)
     try {
-      const { jobId } = await send<{ jobId: string }>({ type: 'DOWNLOAD', intent: crypto.getRandomValues(new Uint32Array(4)).join('-'), url, formatId: f.id, ...(audioFormatId ? { audioFormatId } : {}) })
+      const { jobId } = await send<{ jobId: string }>({ type: 'DOWNLOAD', intent: crypto.getRandomValues(new Uint32Array(4)).join('-'), url, formatId: f.id, ...(audioFormatId ? { audioFormatId } : {}), ...(container ? { container } : {}) })
       this.text('Download started. You can close this page.', 'started')
       this.menu?.setAttribute('data-sc-job', jobId)
     } catch (e) { this.fail(e) }
@@ -191,7 +269,7 @@ class Overlay {
 
 // --- detection ---
 
-let enabled = false
+let enabled = false, preferences = DEFAULTS
 const overlays = new Map<HTMLVideoElement, Overlay>()
 
 let frame = 0
@@ -225,12 +303,16 @@ function track(v: HTMLVideoElement) {
 }
 
 const roots = new WeakSet<Node>()
+const added = new Set<Element>()
+let examining = 0
 /** Watches a document or shadow root. Neither mutations nor media events cross a shadow boundary. */
 function watch(root: Document | ShadowRoot) {
   if (roots.has(root)) return
   roots.add(root)
   new MutationObserver(records => {
-    for (const r of records) r.addedNodes.forEach(scan)
+    for (const r of records) r.addedNodes.forEach(n => { if (n instanceof Element) added.add(n) })
+    // Busy pages replace elements many times a second. Most are gone again before they are examined.
+    if (added.size) examining ||= setTimeout(() => { examining = 0; const now = [...added]; added.clear(); for (const n of now) if (n.isConnected) scan(n) }, 60) as unknown as number
     if (!overlays.size) return
     if (onProvider && records.some(r => r.target.nodeName === 'TITLE')) report() // the title follows the address
     dropRemoved()
@@ -337,11 +419,15 @@ function apply(on: boolean) {
   placeAll()
   report()
 }
-const start = () => ordered(async () => { apply(await send<boolean>({ type: 'DOCUMENT_READY' })) })
+const start = () => ordered(async () => { preferences = await loadPreferences(); apply(await send<boolean>({ type: 'DOCUMENT_READY' })) })
 
 chrome.runtime.onMessage.addListener((m: SiteState | { type: 'PING' }, _sender, reply) => {
   if (m.type === 'SITE_STATE' && m.enabled !== enabled) { if (m.enabled) void start(); else apply(false) }
   reply(true)
+})
+onPreferences(p => {
+  preferences = p
+  for (const o of overlays.values()) { o.close(); o.place() }
 })
 addEventListener('pagehide', e => { void send({ type: 'DOCUMENT_HIDDEN', persisted: e.persisted }).catch(() => undefined) })
 addEventListener('pageshow', e => { if (e.persisted) void start() })

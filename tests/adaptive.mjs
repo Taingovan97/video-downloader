@@ -129,6 +129,7 @@ try {
     const select = await entry.waitForSelector('select[aria-label^="Choose"]', { timeout: 5000 })
     const id = await select.evaluate(s => [...s.options].find(o => /60 fps/.test(o.textContent))?.value)
     await select.select(id)
+    await (await entry.$('[data-sc="start"]')).click()
     const j = await until('job from popup', async () => (await lab.worker.jobs()).find(x => !known.has(x.id)))
     equal(j.formatId, id)
     later('BL-03 AC-05', 'Unassigned entry, 720p at 60 fps', { jobId: j.id }, W(1280, 720, 440, 8, 60))

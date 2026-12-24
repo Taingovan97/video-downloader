@@ -1,13 +1,13 @@
 {
   "suite": "detection",
-  "started": "2026-12-24T14:50:08.634Z",
-  "finished": "2026-12-24T14:50:48.918Z",
+  "started": "2026-12-24T17:45:04.329Z",
+  "finished": "2026-12-24T17:45:44.724Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "a7991b14542778fb"
+    "treeHash": "48e6c748c377e57c"
   },
   "results": [
     {
@@ -28,7 +28,7 @@
           "bottom": 58.1875
         }
       },
-      "ms": 1989
+      "ms": 2084
     },
     {
       "id": "AC-01",
@@ -37,10 +37,10 @@
       "actual": {
         "buttons": 3,
         "shadowMenu": [
-          "720p · 30 fps · h264 · no sound · 5.7 MBRecommended"
+          "720p · 30 fps · h264 · MP4 · no sound · 5.7 MBRecommended"
         ]
       },
-      "ms": 2549
+      "ms": 2598
     },
     {
       "id": "AC-01",
@@ -50,7 +50,7 @@
         "before": 0,
         "after": 1
       },
-      "ms": 1998
+      "ms": 2014
     },
     {
       "id": "AC-10",
@@ -64,7 +64,7 @@
         "players": 4,
         "badge": 2
       },
-      "ms": 1130
+      "ms": 1305
     },
     {
       "id": "AC-05",
@@ -82,7 +82,7 @@
           ]
         ]
       },
-      "ms": 3621
+      "ms": 3602
     },
     {
       "id": "AC-05",
@@ -92,7 +92,7 @@
         "http://localhost/*",
         "Embedded content from localhost may contain videos. Allow access"
       ],
-      "ms": 1063
+      "ms": 1078
     },
     {
       "id": "AC-06",
@@ -111,7 +111,7 @@
           720
         ]
       },
-      "ms": 3298
+      "ms": 3445
     },
     {
       "id": "AC-06",
@@ -120,7 +120,7 @@
       "actual": [
         2160
       ],
-      "ms": 1498
+      "ms": 1347
     },
     {
       "id": "AC-06",
@@ -129,7 +129,7 @@
       "actual": [
         "/media/uhd/master.m3u8"
       ],
-      "ms": 952
+      "ms": 926
     },
     {
       "id": "AC-06",
@@ -138,7 +138,7 @@
       "actual": [
         "/media/variants/master.m3u8"
       ],
-      "ms": 5112
+      "ms": 5324
     },
     {
       "id": "AC-06",
@@ -147,7 +147,7 @@
       "actual": [
         "/media/progressive.mp4"
       ],
-      "ms": 2162
+      "ms": 1819
     },
     {
       "id": "AC-06",
@@ -156,7 +156,7 @@
       "actual": [
         "/media/variants/master.m3u8"
       ],
-      "ms": 771
+      "ms": 992
     },
     {
       "id": "AC-06",
@@ -168,7 +168,7 @@
           "/media/hls/master.m3u8"
         ]
       },
-      "ms": 1819
+      "ms": 1733
     },
     {
       "id": "AC-06",
@@ -178,71 +178,37 @@
         "/media/progressive.mp4",
         "/media/variants/master.m3u8"
       ],
-      "ms": 1505
+      "ms": 1279
     },
     {
       "id": "AC-05",
       "title": "The popup downloads the entry that was chosen, for files and streams",
       "result": "PASS",
       "actual": "two jobs",
-      "ms": 813
+      "ms": 900
     },
     {
       "id": "PERF-01",
       "title": "Finding a player in a page of 50,000 elements",
       "result": "PASS",
       "actual": {
-        "longestTaskMs": 169
+        "longestTaskMs": 86
       },
-      "ms": 2028
+      "ms": 1920
     },
     {
       "id": "SITE-01",
       "title": "Detection can be switched off and on for a site",
       "result": "PASS",
       "actual": "off after toggle and reload; on again; hidden once and switched off from the menu",
-      "ms": 3861
+      "ms": 3928
     },
     {
       "id": "SITE-02",
       "title": "Revoking site access stops detection at once",
       "result": "PASS",
       "actual": "removed and restored",
-      "ms": 387
-    },
-    {
-      "id": "AC-05",
-      "title": "Verified file: Player in a frame",
-      "result": "PASS",
-      "actual": {
-        "job": {
-          "id": "ebfffb36394a280718ede808",
-          "state": "COMPLETED",
-          "attempts": 1,
-          "formatId": "direct-1280x720-mp4",
-          "audioFormatId": "",
-          "file": "Frames [720p].mp4"
-        },
-        "media": {
-          "Width": 1280,
-          "Height": 720,
-          "FPS": 30,
-          "VideoCodec": "h264",
-          "AudioCodec": "aac",
-          "Duration": 12,
-          "VideoDuration": 12,
-          "AudioDuration": 12,
-          "StartColor": "red",
-          "EndColor": "blue",
-          "StartTone": 1000,
-          "MidTone": 440,
-          "EndTone": 2000,
-          "ToneRatio": 1608109.2454015648,
-          "SyncOffset": 0,
-          "EndSyncOffset": 0.010000000000000009
-        }
-      },
-      "ms": 956
+      "ms": 481
     },
     {
       "id": "AC-06",
@@ -250,7 +216,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "3c3da5054cd245627cde8608",
+          "id": "7e5a49b96031d5ed1137fffe",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "hls-v-1280x720-60-h264-5625220",
@@ -276,41 +242,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 962
-    },
-    {
-      "id": "AC-05",
-      "title": "Verified file: Chosen in the popup: /media/progressive.mp4",
-      "result": "PASS",
-      "actual": {
-        "job": {
-          "id": "f7053d661cf1fe974994e973",
-          "state": "COMPLETED",
-          "attempts": 1,
-          "formatId": "direct-1280x720-mp4",
-          "audioFormatId": "",
-          "file": "Duplicate requests [720p].mp4"
-        },
-        "media": {
-          "Width": 1280,
-          "Height": 720,
-          "FPS": 30,
-          "VideoCodec": "h264",
-          "AudioCodec": "aac",
-          "Duration": 12,
-          "VideoDuration": 12,
-          "AudioDuration": 12,
-          "StartColor": "red",
-          "EndColor": "blue",
-          "StartTone": 1000,
-          "MidTone": 440,
-          "EndTone": 2000,
-          "ToneRatio": 1608109.2454015648,
-          "SyncOffset": 0,
-          "EndSyncOffset": 0.010000000000000009
-        }
-      },
-      "ms": 968
+      "ms": 921
     },
     {
       "id": "AC-05",
@@ -318,7 +250,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "3ff0fbcb0094414831f82c39",
+          "id": "c123aa85be54c824b8551663",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "hls-v-1280x720-60-h264-5625220",
@@ -344,7 +276,75 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 972
+      "ms": 926
+    },
+    {
+      "id": "AC-05",
+      "title": "Verified file: Player in a frame",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "12e095faa2375c3d0116f74c",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "direct-1280x720-mp4",
+          "audioFormatId": "",
+          "file": "Frames [720p].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12,
+          "VideoDuration": 12,
+          "AudioDuration": 12,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1608109.2454015648,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 932
+    },
+    {
+      "id": "AC-05",
+      "title": "Verified file: Chosen in the popup: /media/progressive.mp4",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "182d95fd5112aaf9189a6b56",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "direct-1280x720-mp4",
+          "audioFormatId": "",
+          "file": "Duplicate requests [720p].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12,
+          "VideoDuration": 12,
+          "AudioDuration": 12,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1608109.2454015648,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 935
     },
     {
       "id": "AC-05",
@@ -352,11 +352,11 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "5eb09d22eb626151442b8652",
+          "id": "8be2688420fe08a694702cfc",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "hls-v-640x360-0-h264-1284357",
-          "audioFormatId": "",
+          "audioFormatId": "hls-a-group_aud-en-audio_4",
           "file": "Duplicate requests [360p en].mp4"
         },
         "media": {
@@ -378,7 +378,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 979
+      "ms": 941
     },
     {
       "id": "SETUP-02",
@@ -387,7 +387,7 @@
       "actual": {
         "downloadsKept": 5
       },
-      "ms": 840
+      "ms": 735
     }
   ]
 }

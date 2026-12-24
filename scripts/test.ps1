@@ -2,6 +2,7 @@
      test.ps1                everything
      test.ps1 -Suite unit    Go, extension, type and lint checks
      test.ps1 -Suite e2e     installed Chrome, host and worker (includes the Windows lifecycle suite)
+   The 'package' suite installs StreamCatch to its real place and removes it again. It refuses to run if it is installed already.
    Browser suites use temporary profiles and stop only processes they started. #>
 [CmdletBinding()] param([ValidateSet('all','unit','e2e')][string]$Suite = 'all', [switch]$SkipBuild)
 . "$PSScriptRoot\common.ps1"
@@ -30,8 +31,9 @@ if ($Suite -ne 'e2e') {
     @{ N='extension-lint'; D='extension'; C='npx eslint .' })
 }
 if ($Suite -ne 'unit') {
-  # Two groups, so that nine browsers do not compete and disturb time-critical checks. 'live' and 'installed' need the internet.
-  foreach ($group in @('gates','detection','recovery','provider','manager'), @('adaptive','lifecycle','release','live','installed')) {
+  & "$PSScriptRoot\package.ps1" -SkipBuild
+  # Three groups, so that thirteen suites do not compete and disturb time-critical checks. The last group needs the internet.
+  foreach ($group in @('gates','detection','recovery','provider','manager'), @('adaptive','lifecycle','release','ui'), @('live','installed','coverage','package')) {
     Invoke-Parallel @($group | ForEach-Object { @{ N=$_; D='tests'; C="node $_.mjs" } })
   }
 }

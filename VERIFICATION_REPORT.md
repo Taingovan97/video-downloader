@@ -1,28 +1,99 @@
 # Verification report
 
-Run: 2026-12-24 21:50 +07:00 (14:50 UTC), after phase 5. Source tree hash `a7991b14542778fb`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
+Run: 2026-12-25 00:51 +07:00, after phase 7. Source tree hash `48e6c748c377e57c`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
 Windows 11 Pro 10.0.26100, Chrome 159.0.8154.113, Go 1.25.5, Node 24.6.0, ffmpeg 9.1, yt-dlp 2026.12.12.
 Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e2e-<name>.json`; "Go" to `go-fixture-build.log`; "unit" to `extension-unit.log`.
 
 | Part | Result |
 | --- | --- |
 | Go tests (fixture and release builds), `go vet` | PASS |
-| Extension unit tests, type check, lint | PASS, 114 of 114 tests |
-| gates, detection, provider, adaptive, manager, lifecycle, recovery, release | PASS, 31, 24, 17, 33, 12, 7, 8 and 4 checks |
-| live (real YouTube and PeerTube, release build) | PASS, 10 checks |
-| installed (CRITICAL-05 with the release build on real PeerTube) | PASS, 9 checks |
+| Extension unit tests, type check, lint | PASS, 127 of 127 tests |
+| Fixtures in real Chrome | gates 31 of 31, detection 24 of 24, provider 17 of 17, adaptive 33 of 33, manager 12 of 12, lifecycle 7 of 7, recovery 8 of 8, release 4 of 4, ui 26 of 26 |
+| Real sites, release build; need the internet | live 10 of 10, installed 9 of 9, coverage 9 of 9, package 11 of 11 |
 
 | Gate | State |
 | --- | --- |
-| CRITICAL-01 quality discovery | **VERIFIED**: fixtures, one real video and one real Short |
-| CRITICAL-02 picture and sound | **VERIFIED** on fixtures; merging also with both real videos |
-| CRITICAL-03 Blob and MediaSource | **VERIFIED** on fixtures with five player libraries; also one real HLS site |
-| CRITICAL-04 HLS and DASH | **VERIFIED** on fixtures; HLS also on one real site. No real DASH site was tested |
-| CRITICAL-05 worker lifecycle | **VERIFIED**: LC-01 to LC-08 with the installed fixture build, LC-01 to LC-07 also with the installed release build. A fresh sign-in was not tested |
+| CRITICAL-01 quality discovery | **VERIFIED**: fixtures, one real YouTube video and one Short, five other real streams |
+| CRITICAL-02 picture and sound | **VERIFIED**: fixtures; real merges from YouTube and from streams, one with three languages |
+| CRITICAL-03 Blob and MediaSource | **VERIFIED**: fixtures with five player libraries; PeerTube, Vimeo, Wikimedia Commons, DASH-IF player |
+| CRITICAL-04 HLS and DASH | **VERIFIED**: fixtures; HLS on two and DASH on three real streams |
+| CRITICAL-05 worker lifecycle | **VERIFIED**: LC-01 to LC-08 with the installed fixture build, LC-01 to LC-07 with the installed release build, LC-09 with the package. A fresh sign-in was not tested |
 
-AC-07 and AC-12 are VERIFIED with this phase.
+AC-01 to AC-12 are VERIFIED; the suites that show it are in `REQUIREMENTS_TRACEABILITY.md`.
 
-## Phase 5: durable manager
+## Phase 7: release
+
+| Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Section 16 | SETUP-03 | Extract the zip | Checksum, licences; no development files, no paths of the build computer | As expected | package | PASS | Licence texts collected by script, not reviewed by a lawyer |
+| Section 16, AC-09 | SETUP-04 | Install without tools; with a wrong ID | Refused with the remedy, nothing changed | As expected | package | PASS | |
+| Section 16 | SETUP-01 | Download tools; install to the default place from a path with spaces and Vietnamese letters; move the extracted folder away | Everything works without it | As expected | package | PASS | This computer already had Chrome and Node.js |
+| CRITICAL-05 | SETUP-02 | Load the installed extension unchanged | Expected ID; helper, worker and four tools answer; access to no site | As expected | package | PASS | |
+| Section 16 | BL-02 | Download from a real page | Decodable file in the chosen folder | As expected | package | PASS | |
+| Section 16 | SETUP-05 | Update with Chrome open; update an installation from phases 1 to 5 | History, settings and sign-in entry stay; outdated files go; foreign files stay | As expected | package | PASS | |
+| CRITICAL-05 | LC-09 | Run the exact command of the sign-in entry from `System32` | Worker starts with its history | As expected | package | PASS | Windows itself ran no sign-in |
+| Section 16 | SETUP-02 | Uninstall with Chrome open | Only the downloads remain | As expected | package | PASS | The extension is removed by hand in Chrome |
+
+| Defect found and fixed | Evidence |
+| --- | --- |
+| Tools could not be downloaded into a folder with letters outside the system's code page | `red-phase7-package.txt` |
+| Installations of phases 1 to 5 could not be updated; another host name left the old registration behind | `red-phase7-update.txt` |
+| An unexpected error could write a complete media address to the log | `red-phase7-log.txt` |
+| In a console that uses UTF-8, `doctor.ps1` reported a healthy installation as broken | `red-phase7-utf8-console.txt` |
+
+## Phase 6: interface and coverage
+
+| Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| AC-09 | AC-09 | Helper missing, for another ID, without program; worker stopped; each tool missing | Own message and remedy for each; the rest works | As expected | ui, package | PASS | |
+| Section 6 | SET-01 to SET-05 | Change every preference while pages are open | Applied at once and in the file; survives a restart of the service worker | As expected | ui, unit | PASS | |
+| Section 6 | SET-06 | Change two settings, or exclude three sites, in the same moment on a slowed page | All kept; each control shows its change at once | As expected | ui, unit | PASS | |
+| Section 6 | SITE-03, HI-03 | Exclude sites; limit the age of entries | As chosen; files stay | As expected | ui, Go | PASS | |
+| Section 6 | A11Y-01 | axe on popup and manager, light and dark; 360 px | No violation | None. Contrast of a few elements in the manager could not be decided automatically | ui | PASS | No screen reader was used; the menu on pages was not checked with axe |
+| Section 6 | A11Y-02, A11Y-03 | Keyboard only; buttons and rows that disappear | Focus stays in a sensible place; page gets no key | As expected | ui | PASS | |
+| Section 5 | PERF-02 | 50 elements replaced per frame; 8 downloads | Below 5 % and 10 % of a core | 0.3 % (noise 0.4 %) and 0.5 % | ui | PASS | One machine |
+| CRITICAL-01 | QD-01 to QD-03 | Several files stated for one player | One list before playback; the chosen file is fetched | As expected | ui, unit | PASS | |
+| CRITICAL-02 | AV-01 | MP3 with Vietnamese sound | 880 Hz, labelled as converted | As expected | ui, Go | PASS | |
+| AC-01, AC-05 | AC-01, AC-05 | Fullscreen inside a shadow root; a player in front of another | Button visible; only the front player has one | As expected | ui | PASS | |
+| CRITICAL-03, CRITICAL-04 | BL-02, HD-02 | Vimeo, Commons, two DASH streams | Resolutions as in the playlist; packets equal a separate copy | Equal for all four | coverage | PASS | Smallest or small qualities only. The Commons copy was made once and is compared by hash |
+| CRITICAL-02 | AV-03 | Third of three languages on a real page | Packets of that track | Equal | coverage | PASS | |
+
+| Defect found and fixed | Evidence |
+| --- | --- |
+| A real Vimeo video was refused because its sound lasts 0.76 s longer than its picture, as its playlists state | `red-phase6-vimeo.txt` |
+| A server that limits requests was asked again too soon, so the download failed | `red-phase6-refusals.txt` |
+| Of two settings changed in the same moment one could be lost, also for excluded sites; a checkbox showed the old value until it was stored | `red-phase6-settings.txt` |
+| Go's default name in requests was refused by Wikimedia | `red-phase6-worker.txt` |
+| After the worker was started, requests could fail for up to 5 s | `red-phase6-host.txt` |
+| The button of a covered player lay over the player in front | `red-phase6-covered.txt` |
+| Sounds that state no difference looked the same in the menu | `red-phase6-same-label.txt` |
+| In the popup, moving through the formats with the arrow keys started downloads. There is a Download button now | `red-phase6-ui.txt` |
+
+`red-phase6-ui.txt` holds the run of the new suite against the phase 5 extension: 16 of its 16 checks failed. The interface was written before that suite, but after the unit tests in `red-phase6-extension.txt`.
+
+### Changes to existing tests
+
+- Popup tests in `detection`, `provider` and `adaptive` press the new Download button. Two exact labels gained "joined", which the specification asks for.
+- PERF-02 first included the start of the page's own player. It now alternates, uses medians of seven rounds with the player paused, fails if the noise is too high to judge, and its limit went from 10 % to 5 %. Before that, one run had passed with a cost below zero, which said nothing.
+- The `coverage` suite first compared only a header line of ffmpeg's output, so its packet comparison could not fail. It now compares real SHA-256 values. For Big Buck Bunny this showed a wrong reference: the suite had copied another track of the same height, through ffmpeg's playlist reader, which changes the packets. The reference now consists of the original segments of the chosen track. The download itself was right.
+- The Commons check was for a time a comparison with another encoding, with limits that proved unsuitable. It now requires equality of all packets.
+- LT-02 in `manager` failed once in this phase: the click had created its one job, but the suite did not find the new service worker. 87 forced restarts did not show it again, so the cause is not proven. The suite now asks every listed service worker instead of the first; the condition is the same.
+- The host test asks at once after the worker is back, without waiting for the notice.
+
+### Not run, in all phases
+
+| Check | Result | Reason |
+| --- | --- | --- |
+| Start of the worker at a fresh sign-in | NOT_RUN | Would end the user's session. Run `install.ps1 -RegisterStartup`, sign out and in, then `doctor.ps1` |
+| Chrome's permission prompt | NOT_RUN | A person must answer it. Suites on real sites grant access in a copy of the manifest |
+| Really full disk, power loss | NOT_RUN | Needs a disposable disk or machine; a full disk is injected |
+| Computer without Chrome or Node.js; Windows 10 | NOT_RUN | Only one computer |
+| `go test -race` | BLOCKED | No C compiler |
+| Screen reader | NOT_RUN | Needs a person |
+| LC-08 with the release build | NOT_RUN | Release builds contain no crash points; done with the fixture build |
+| Facebook, Instagram, TikTok, X, Reddit, Dailymotion, JW Player | NOT_RUN | See `COMPATIBILITY.md` |
+
+## Phase 5: durable manager (repeated in this run)
 
 | Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -66,7 +137,7 @@ AC-07 and AC-12 are VERIFIED with this phase.
 
 | Check | Result | Reason |
 | --- | --- | --- |
-| Start of the worker at a fresh sign-in | NOT_RUN | Would end the user's session. Run `install.ps1 -RegisterStartup`, sign out and in, then `worker.ps1 -Action Status` |
+| Start of the worker at a fresh sign-in | NOT_RUN | See the list above |
 | Really full disk, power loss | NOT_RUN | Needs a disposable disk or machine; a full disk is injected |
 
 ## Phase 4: adaptive media (repeated in this run)
@@ -75,7 +146,7 @@ AC-07 and AC-12 are VERIFIED with this phase.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CRITICAL-04 | HL-01, DS-01 | Page requests 102 segments of one quality; open menu and popup | One asset, four qualities, no segment entries | As expected | adaptive | PASS | |
 | CRITICAL-04 | HL-01, HD-02 | HLS with two discontinuities; every section has its own clock and encoder settings; MPEG-TS and fMP4 | 360p and 720p complete, chosen language, 12 s | 12.03 s; sound within 0.03 s of the picture at start and end | adaptive, Go | PASS | |
-| CRITICAL-04 | DS-01, HD-02 | DASH with three periods | The same | The same | adaptive, Go | PASS | No real DASH site |
+| CRITICAL-04 | DS-01, HD-02 | DASH with three periods | The same | The same | adaptive, Go | PASS | Real DASH streams in phase 6 have one period |
 | CRITICAL-04 | HD-02 | Play the joined files in Chrome over both joints | No error, frames keep coming | 5 files | adaptive | PASS | Other players not tested |
 | CRITICAL-04 | HL-01 | One file per quality with byte ranges; durations in whole seconds | Complete file | As expected | Go, live | PASS | |
 | CRITICAL-04 | DS-01 | Periods with different qualities; SegmentList; inherited addresses | Only qualities that last to the end are offered | As expected | Go | PASS | Lists checked by address, not downloaded |
@@ -109,7 +180,7 @@ A repeated or halved segment used to end in `MERGE_FAILED` and is now `VERIFICAT
 
 | Check | Result | Reason |
 | --- | --- | --- |
-| Real DASH site; real stream with inserted advertisements | NOT_RUN | No suitable source with a checkable licence has been looked for yet |
+| Real stream with inserted advertisements | NOT_RUN | No source with a checkable licence was found. Real DASH streams: see phase 6 |
 | HEVC, VP9 or AV1 across discontinuities | NOT_RUN | Only H.264 with AAC fixtures |
 | AES-128, live, DASH with xlink, sections of different size | Not supported | Refused with a message |
 
@@ -125,7 +196,7 @@ A repeated or halved segment used to end in `MERGE_FAILED` and is now `VERIFICAT
 | CRITICAL-01 | QD-04 | 720p in three variants; links that stop after 6 ranges | Exact variant; same format continues, no range twice | As expected | provider, Go | PASS | Expiry not observed on the real site |
 | CRITICAL-01 | QD-03, AC-11 | Ask for a format that the video does not have | `RESELECT_REQUIRED`, no file | As expected | Go | PASS | |
 | CRITICAL-02 | AV-01 | Complete provider file; sound only | File byte-identical; chosen language | As expected | Go | PASS | |
-| CRITICAL-02 | AV-03 | Vietnamese (880 Hz) or original (440 Hz) sound, in button and popup | Expected tone | As expected | provider, Go | PASS | No real video with several languages |
+| CRITICAL-02 | AV-03 | Vietnamese (880 Hz) or original (440 Hz) sound, in button and popup | Expected tone | As expected | provider, Go | PASS | Not on the real YouTube; a real DASH stream in phase 6 |
 | CRITICAL-02 | AV-03 | Track numbers change language between requests | Never the wrong language | As expected | Go | PASS | |
 | AC-06 | QD-05 | Move to a Short without reload | Menu closes and entry changes before the player does | As expected | provider | PASS | |
 | AC-05 | QD-05 | Hover preview; start page; embedded player | No button; no entry; own menu | As expected | provider | PASS | Not checked on the real site |
@@ -153,13 +224,12 @@ The live test asks for a second independent listing when an ID is unknown: the p
 | Release extension with Chrome's permission prompt | NOT_RUN | A person must answer it. The live suite grants access in a copy of the manifest |
 | Real videos with several languages, HDR, 1440p or higher; real embedded players, previews and advertisements | NOT_RUN | Rules tested with fixtures or units only |
 | Link expiry on the real site | NOT_RUN | Takes hours |
-| MP3 conversion | Not implemented | Sound is saved in its original format |
 
 ## Phase 2: detection (repeated in this run)
 
 | Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| AC-01 | AC-01 | Open file and HLS pages; shift the layout; scroll | Button at the top right corner without a click; badge 1 | Within 20 px throughout | detection | PASS | Fullscreen not automated |
+| AC-01 | AC-01 | Open file and HLS pages; shift the layout; scroll | Button at the top right corner without a click; badge 1 | Within 20 px throughout | detection | PASS | Fullscreen: see phase 6 |
 | AC-01 | AC-01 | Players added late, in open and closed shadow roots | Three buttons, badge 3 | As expected | detection | PASS | A plain element that gets its root long after insertion is missed |
 | AC-01 | AC-01 | HLS player 6000 px below the view | No worker request until visible | 0, then 1 request | detection | PASS | |
 | AC-01 | PERF-01 | Insert 50,000 elements and a player | Longest task under 1 s | 169 ms | detection | PASS | One machine |
@@ -197,7 +267,7 @@ in the same millisecond were measured to be indistinguishable (-0.4 to +0.3 ms).
 | Check | Result | Reason |
 | --- | --- | --- |
 | Release extension on a public site, with Chrome's permission prompt | NOT_RUN | A person must answer the prompt; steps in README |
-| Fullscreen and theater placement, prerendered pages | NOT_RUN | Implemented, not automated |
+| Theater placement, prerendered pages | NOT_RUN | Implemented, not automated. Fullscreen: see phase 6 |
 
 ## Critical gates on fixtures (repeated in this run)
 

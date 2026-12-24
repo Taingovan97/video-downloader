@@ -1,0 +1,5 @@
+--- FAIL: TestRepeatedRefusalsWaitLonger (0.00s)
+    downloader_test.go:421: fourth pause 1s, want 2 to 5 s
+FAIL
+FAIL	streamcatch/internal/downloader	0.051s
+FAIL

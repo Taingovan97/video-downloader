@@ -1,0 +1,16 @@
+Installed to <temp>\app1
+Could not remove <temp>\app1\. Close Chrome and try again. 
+Windows PowerShell is in NonInteractive mode. Read and Prompt functionality is not available.
+At D:\Code\video-downloader\scripts\common.ps1:17 char:32
++ ... y -ge 25) { throw "Could not remove $Path. Close Chrome and try again ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Could not remov... not available.:String) [], RuntimeException
+    + FullyQualifiedErrorId : Could not remove <temp>\app1 
+   \. Close Chrome and try again. Windows PowerShell is in NonInteractive mode. Read and Prompt functionality is not   
+  available.
+ 
+update exit 1; keys: 
+renamed exit 0; keys: com.streamcatch.host.up2
+The worker will no longer start at sign-in
+Uninstalled. Downloaded files were not touched.
+uninstall exit 0; keys: ; folder left: False

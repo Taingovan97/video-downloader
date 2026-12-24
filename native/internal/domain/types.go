@@ -44,6 +44,8 @@ type VideoFormat struct {
 	Available         bool     `json:"available"`
 	// AudioFormatIDs lists audio formats this video can be merged with, default first.
 	AudioFormatIDs []string `json:"audioFormatIds,omitempty"`
+	// Containers lists the file types that work with every one of these sounds, the usual one first. "mp3" means a conversion.
+	Containers []string `json:"containers,omitempty"`
 }
 
 type DownloadPlan struct {
@@ -65,6 +67,7 @@ type DownloadPlan struct {
 	VideoDuration float64 `json:"videoDuration,omitempty"`
 	AudioDuration float64 `json:"audioDuration,omitempty"`
 	DurationSlack float64 `json:"durationSlack,omitempty"` // added to the tolerance when only a rounded length is known
+	Convert       bool    `json:"convert,omitempty"`       // the sound is encoded again, as the user asked
 	KeepOriginal  bool    `json:"keepOriginal,omitempty"`  // one complete file, saved without repackaging
 	// Measured after the transfer: where each stream starts in the output. Not stored.
 	Arranged               bool    `json:"-"`

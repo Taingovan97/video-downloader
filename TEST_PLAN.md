@@ -30,6 +30,9 @@ language tone: `en` 440 Hz, `vi` 880 Hz. A missing beginning, end, track or lang
 | Provider in real Chrome | QD-05 rules without the provider: a page like YouTube's served under youtube.com addresses, a stand-in for yt-dlp, fixture media |
 | Adaptive in real Chrome | HL, DS, HD, BL with sectioned media, Video.js, Plyr, Shaka, frames, other media hosts, refusals |
 | Manager in real Chrome | PR, QU, HI, LT, OP, PG and AC-12 through the manager page |
+| UI in real Chrome | AC-09, settings (SET), accessibility (A11Y), several files per player, MP3, fullscreen, cost on a changing page (PERF-02) |
+| Coverage | BL-02, QD-05, HD-02, AV-03 on real pages without special rules; needs the internet |
+| Package | Clean install, update, sign-in entry and uninstall of the release package at the real place; needs the internet |
 | Installed | LC-01 to LC-07 and PR-01 with the installed release build on a real PeerTube video; needs the internet |
 | Live | QD-05 against YouTube and BL-02, HD-02 against PeerTube with the release build; needs the internet and is recorded separately from local results |
 
@@ -84,6 +87,33 @@ The live suite checks the licence first and stops if it is no longer Creative Co
 | PG-01 | 3 MB/s | Stage, size, speed, time left |
 | LC-01 to LC-07 (installed) | PeerTube video `f8bb2a22`, CC BY, limited to 300 KB/s | Partial file on disk grows through each disruption |
 
+## Phase 6 tests
+
+| ID | Fixture | Pass condition |
+| --- | --- | --- |
+| AC-09 | registration removed, foreign ID, program missing; worker stopped; tools missing | Each case has its own message with the command that helps; the rest keeps working |
+| A11Y-01 | popup and manager, light and dark | No violation of the automatic axe rules for WCAG 2.2 A and AA and best practice; no sideways scrolling at 360 px |
+| A11Y-02 | `progressive` | Menu, choice and Escape with the keyboard only; focus stays in the menu; the page receives no key |
+| A11Y-03 | two slow files | Focus stays in the row, or moves to the next one after removal; pause is announced |
+| SET-01 to SET-05 | `progressive`, `multi-quality` | Every preference takes effect on open pages and in the file, and survives a restart of the service worker |
+| SET-06 | manager page, slowed down six times | Settings and sites changed in the same moment are all kept; a control shows its change in the next frame |
+| SITE-03, HI-03 | | Sites excluded and allowed again in the settings; entries removed after the chosen days, files kept |
+| QD-01 to QD-03 | `sources` | Files stated for one player form one list before playback; a file of another length is left out; the chosen file is fetched |
+| AV-01 | `multi-quality` | MP3 has the chosen language and is labelled as converted |
+| AC-05 | a player in front of another | Only the front player has a button; the other gets it back afterwards |
+| AC-01 | `fullscreen` | Chrome finds the button at its place in fullscreen inside a shadow root |
+| PERF-02 | 50 elements replaced per frame; 8 downloads | Detection adds less than 5 % of a core, manager uses less than 10 % |
+| Coverage | Wikimedia Commons, Vimeo, two DASH streams in the DASH-IF player | Licence CC BY stated by the publisher; resolutions as in the source; packets equal a separate copy |
+
+## Phase 7 tests
+
+| ID | Pass condition |
+| --- | --- |
+| SETUP-01 to SETUP-03 | The package holds licences and no development files; it installs at the default place, works after the extracted folder is gone, and leaves nothing but downloads |
+| SETUP-04 | Without tools or with a wrong ID nothing is changed |
+| SETUP-05 | Update with Chrome open keeps history, settings and sign-in entry; files that are no longer needed go |
+| LC-09 | The registered sign-in command starts the worker from Windows' own folder |
+
 ## Prerequisites
 
 Windows 10/11 x64, Go 1.25+, Node 24, Chrome, and `scripts/setup-tools.ps1` for pinned ffmpeg, ffprobe and yt-dlp.
@@ -95,7 +125,7 @@ Windows 10/11 x64, Go 1.25+, Node 24, Chrome, and `scripts/setup-tools.ps1` for 
 | Everything, in parallel | `scripts\test.ps1` |
 | Go, types, lint, extension units | `scripts\test.ps1 -Suite unit` |
 | Real Windows and Chrome suites | `scripts\test.ps1 -Suite e2e` |
-| One suite | `node tests\gates.mjs`, `detection.mjs`, `provider.mjs`, `adaptive.mjs`, `manager.mjs`, `installed.mjs`, `live.mjs`, `lifecycle.mjs`, `recovery.mjs` or `release.mjs` after `scripts\build.ps1` |
+| One suite | `node tests\gates.mjs`, `detection.mjs`, `provider.mjs`, `adaptive.mjs`, `manager.mjs`, `installed.mjs`, `live.mjs`, `lifecycle.mjs`, `recovery.mjs`, `release.mjs`, `ui.mjs`, `coverage.mjs` or `package.mjs` (after `scripts\package.ps1`) after `scripts\build.ps1` |
 | Regenerate media | `test-fixtures\generator\generate.ps1 -Force` |
 
 Each browser suite uses its own folder (with spaces and non-ASCII letters), pipe, host name and Chrome profile, so suites can run together.

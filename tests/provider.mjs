@@ -94,6 +94,7 @@ try {
     await (await popup.waitForSelector('[data-sc="audio"]')).select('ytdlp-140-vi')
     const groups = await popup.$$eval('optgroup', es => es.map(e => e.label))
     await (await popup.$('select[aria-label^="Choose"]')).select('ytdlp-134')
+    await popup.click('[data-sc="start"]')
     const j = await until('job', async () => (await lab.worker.jobs()).find(x => !before.has(x.id)))
     equal([j.formatId, j.audioFormatId], ['ytdlp-134', 'ytdlp-140-vi'], 'IDs in worker')
     await popup.close(); await q.page.close()

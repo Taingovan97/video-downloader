@@ -206,6 +206,7 @@ try {
       const options = await w.$$eval(`${item} select[aria-label^="Choose"] option`, os => os.map(o => [o.value, o.textContent]))
       const [id] = options.find(o => match.test(o[1]))
       await w.select(`${item} select[aria-label^="Choose"]`, id)
+      await w.click(`${item} [data-sc="start"]`)
       const job = await until('job from popup', async () => (await lab.worker.jobs()).find(j => !known.has(j.id)))
       equal(job.formatId, id, 'format ID')
       later('AC-05', `Chosen in the popup: ${suffix}`, { jobId: job.id }, want)

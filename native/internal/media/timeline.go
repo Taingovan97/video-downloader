@@ -38,6 +38,7 @@ const (
 	leadLimit = 0.1  // sound may start this much before the picture because of encoder priming; it is trimmed
 	maxFiles  = 1000 // sections per stream
 	tsWrap    = 1 << 33 / 90000.0
+	tailLimit = 2.0 // picture and sound may end this far apart if the source itself states it
 )
 
 // span is the measured extent of one kind of stream in one file, in the file's own time.
@@ -371,7 +372,7 @@ func origins(in [2][]Section, scans [2][]*scan, from, to [2]int) (o [2]float64, 
 // Apply compares the layout with the length of the video and records what the output must look like.
 // Sections come from manifests. The lengths of other streams are already part of the plan.
 func (l *Layout) Apply(p *domain.DownloadPlan, video, audio []Section) error {
-	segmented, slack := false, p.DurationSlack
+	segmented, slack, longest := false, p.DurationSlack, false
 	for _, s := range slices.Concat(video, audio) {
 		segmented = segmented || s.Declared > 0
 	}
@@ -393,14 +394,23 @@ func (l *Layout) Apply(p *domain.DownloadPlan, video, audio []Section) error {
 		}
 		*x.start = x.lane.Start
 		if x.list[0].Declared > 0 {
-			if l.Duration-x.lane.End > DurationTolerance {
+			// Every section was compared with its stated length before. Some sources state a different end for each track.
+			declared := 0.0
+			for _, s := range x.list {
+				declared += s.Declared
+			}
+			asStated := math.Abs(declared-(x.lane.End-x.lane.Start)) <= gapLimit
+			if short := l.Duration - x.lane.End; short > DurationTolerance && !(asStated && short <= tailLimit) {
 				return fail("One stream ends at %.2f s, the other at %.2f s", x.lane.End, l.Duration)
 			}
 			*x.end = x.lane.End
+			longest = longest || asStated && x.lane.End == l.Duration
 		}
 	}
 	if segmented {
-		if p.ExpectedDuration > 0 && math.Abs(l.Duration-p.ExpectedDuration) > DurationTolerance+slack {
+		// The expected length is that of the picture. A longer track counts if its own playlist states its length.
+		over := l.Duration - p.ExpectedDuration
+		if p.ExpectedDuration > 0 && math.Abs(over) > DurationTolerance+slack && !(longest && over > 0 && over <= tailLimit) {
 			return fail("Duration is %.2f s, expected %.2f s", l.Duration, p.ExpectedDuration)
 		}
 		p.ExpectedDuration = l.Duration

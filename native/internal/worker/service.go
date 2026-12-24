@@ -112,6 +112,20 @@ func New(c Config) (*Service, error) {
 		s.Close()
 		return nil, err
 	}
+	s.prune(time.Now())
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		for t := time.NewTicker(time.Hour); ; {
+			select {
+			case now := <-t.C:
+				s.prune(now)
+			case <-s.ctx.Done():
+				t.Stop()
+				return
+			}
+		}
+	}()
 	s.schedule()
 	return s, nil
 }
@@ -300,6 +314,27 @@ func (s *Service) Remove(id string) (int, error) {
 		}
 		jobs = []domain.Job{*j}
 	}
+	return s.removeLocked(jobs)
+}
+
+// prune removes entries that ended longer ago than the user wants to keep them. Files stay.
+func (s *Service) prune(now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.set.HistoryDays == 0 {
+		return
+	}
+	jobs, err := s.repo.InStates(domain.Completed, domain.Failed, domain.Cancelled)
+	if err == nil {
+		limit := now.AddDate(0, 0, -s.set.HistoryDays)
+		_, err = s.removeLocked(slices.DeleteFunc(jobs, func(j domain.Job) bool { return !j.UpdatedAt.Before(limit) }))
+	}
+	if err != nil {
+		slog.Error("old entries not removed", "error", err)
+	}
+}
+
+func (s *Service) removeLocked(jobs []domain.Job) (int, error) {
 	for part := range slices.Chunk(jobs, 1000) { // each event stays far below the size limit of a message
 		ids := make([]string, len(part))
 		for i := range part {
@@ -327,7 +362,7 @@ func (s *Service) Open(id string, reveal bool) error {
 	if st, err := os.Lstat(j.OutputPath); err != nil || !st.Mode().IsRegular() {
 		return domain.Err("FILE_MISSING", "The file was moved, renamed or deleted")
 	}
-	if !slices.Contains([]string{".mp4", ".webm", ".mkv", ".m4a"}, strings.ToLower(filepath.Ext(j.OutputPath))) {
+	if !slices.Contains([]string{".mp4", ".webm", ".mkv", ".m4a", ".mp3", ".ts", ".aac"}, strings.ToLower(filepath.Ext(j.OutputPath))) {
 		return errState
 	}
 	if err := platform.Open(s.cfg.DataDir, j.OutputPath, reveal); err != nil {

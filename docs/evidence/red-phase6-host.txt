@@ -1,0 +1,5 @@
+--- FAIL: TestReportsMissingWorkerThenReconnects (0.00s)
+    host_test.go:120: request right after the start of the worker: &{Code:WORKER_UNAVAILABLE Message:The download worker is not running. Start it with scripts\worker.ps1 -Action Start Retryable:true}
+FAIL
+FAIL	streamcatch/internal/host	0.016s
+FAIL

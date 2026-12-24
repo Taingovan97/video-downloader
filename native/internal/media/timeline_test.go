@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"streamcatch/internal/domain"
 	"streamcatch/internal/testmedia"
 )
 
@@ -99,5 +100,34 @@ func TestExtraTracksDoNotMatter(t *testing.T) { // captions or timed metadata ma
 	l, err := tools().Arrange(context.Background(), []Section{{Path: plain}, {Path: extra, Timing: Timing{Group: 1}}}, nil)
 	if err != nil || math.Abs(l.Duration-8) > .05 {
 		t.Errorf("%+v %v", l, err)
+	}
+}
+
+func TestTracksMayEndApartIfTheSourceSaysSo(t *testing.T) { // HD-02: a real Vimeo video, picture 887.25 s, sound 888.01 s
+	for _, c := range []struct {
+		name            string
+		declared, sound float64
+		ok              bool
+	}{
+		{"stated by its own playlist", 887.25, 887.25, true},
+		{"playlist states more than there is", 888.01, 887.25, false},
+		{"much shorter, though stated", 885, 885, false},
+	} {
+		section := func(d float64) []Section { return []Section{{Timing: Timing{Declared: d}}} }
+		l := Layout{Video: &Lane{End: 888.01}, Audio: &Lane{End: c.sound}, Duration: 888.01}
+		p := domain.DownloadPlan{ExpectedDuration: 888.01}
+		err := l.Apply(&p, section(888.01), section(c.declared))
+		if (err == nil) != c.ok {
+			t.Errorf("%s: %v", c.name, err)
+		}
+		if err == nil && (p.VideoDuration != 888.01 || p.AudioDuration != c.sound || p.ExpectedDuration != 888.01) {
+			t.Errorf("%s: plan %+v", c.name, p)
+		}
+		// The other way round: the length of the video comes from the playlist of the shorter picture.
+		l = Layout{Video: &Lane{End: c.sound}, Audio: &Lane{End: 888.01}, Duration: 888.01}
+		p = domain.DownloadPlan{ExpectedDuration: c.declared}
+		if err := l.Apply(&p, section(c.declared), section(888.01)); (err == nil) != c.ok {
+			t.Errorf("%s, shorter picture: %v", c.name, err)
+		}
 	}
 }

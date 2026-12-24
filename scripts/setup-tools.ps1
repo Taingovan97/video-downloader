@@ -11,15 +11,22 @@ $pins = @(
 foreach ($p in $pins) {
   $dst = Join-Path $tools $p.Name
   if ($p.Name -eq 'ffmpeg.zip' -and -not $Force -and (Test-Path "$tools\ffmpeg.exe") -and (Test-Path "$tools\ffprobe.exe")) { Write-Host 'ffmpeg, ffprobe: present'; continue }
-  if ($Force -or -not (Test-Path $dst)) { & curl.exe -sSL --fail -o $dst $p.Url; if ($LASTEXITCODE) { throw "Download failed: $($p.Url)" } }
-  $actual = (Get-FileHash $dst -Algorithm SHA256).Hash.ToLower()
-  if ($actual -ne $p.Sha) { Remove-Item $dst -Force; throw "SHA-256 mismatch for $($p.Name): $actual" }
+  # The name of the tool appears only after its content was checked. Moving also leaves an installation alone that links to the old file.
+  $new = if ($Force -or -not (Test-Path $dst)) { "$dst.part" } else { $dst }
+  if ($new -ne $dst) {
+    # curl cannot write to a path with letters outside the system's code page, so it gets a name relative to the folder.
+    Push-Location -LiteralPath $tools; try { & curl.exe -sSL --fail -o "$($p.Name).part" $p.Url } finally { Pop-Location }
+    if ($LASTEXITCODE) { Remove-Item $new -Force -ErrorAction SilentlyContinue; throw "Download failed: $($p.Url)" } }
+  $actual = (Get-FileHash $new -Algorithm SHA256).Hash.ToLower()
+  if ($actual -ne $p.Sha) { Remove-Item $new -Force; throw "SHA-256 mismatch for $($p.Name): $actual" }
+  if ($new -ne $dst) { Remove-Item $dst -Force -ErrorAction SilentlyContinue; Move-Item $new $dst }
   Write-Host "$($p.Name): SHA-256 verified"
   if ($p.Name -eq 'ffmpeg.zip') {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($dst)
     try { foreach ($e in $zip.Entries) { if ($e.Name -in 'ffmpeg.exe','ffprobe.exe','LICENSE') {
       $n = if ($e.Name -eq 'LICENSE') { 'FFMPEG-LICENSE.txt' } else { $e.Name }
+      Remove-Item (Join-Path $tools $n) -Force -ErrorAction SilentlyContinue
       [IO.Compression.ZipFileExtensions]::ExtractToFile($e, (Join-Path $tools $n), $true) } } } finally { $zip.Dispose() }
     Remove-Item $dst -Force
   }

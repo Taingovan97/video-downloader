@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Fullscreen inside a shadow root</title><style>body{margin:20px}x-player{display:block;width:640px;height:360px}</style>
+<x-player></x-player>
+<script>
+customElements.define('x-player', class extends HTMLElement {
+  connectedCallback() {
+    this.root = this.attachShadow({ mode: 'open' })
+    this.root.innerHTML = '<style>.frame{width:640px;height:360px;background:#000}.frame:fullscreen{width:100%;height:100%}:host(:fullscreen) .frame{width:100%;height:100%}video{width:100%;height:100%;display:block}</style><div class="frame"><video muted src="/media/progressive.mp4"></video></div>'
+  }
+})
+// "inner" makes an element inside the shadow root fullscreen, "host" the custom element itself.
+window.full = which => which === 'host' ? document.querySelector('x-player').requestFullscreen() : document.querySelector('x-player').root.querySelector('.frame').requestFullscreen()
+</script>
