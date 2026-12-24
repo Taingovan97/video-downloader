@@ -12,7 +12,7 @@ const { hostName } = JSON.parse(readFileSync(new URL('./identity.json', import.m
 const define = { __HOST_NAME__: JSON.stringify(fixture ? hostName + '.test' : hostName), 'process.env.NODE_ENV': '"production"' }
 const common = { root, configFile: false, logLevel: 'warn', define }
 
-await build({ ...common, base: './', plugins: [react()], build: { outDir, emptyOutDir: true, rollupOptions: { input: root + 'popup.html' } } })
+await build({ ...common, base: './', plugins: [react()], build: { outDir, emptyOutDir: true, rollupOptions: { input: [root + 'popup.html', root + 'downloads.html'] } } })
 await Promise.all(['background', 'content'].map(name => build({ ...common, publicDir: false,
   build: { outDir, emptyOutDir: false, lib: { entry: `${root}src/${name}/index.ts`, formats: ['iife'], name: 'streamcatch', fileName: () => `${name}.js` } } })))
 writeFileSync(outDir + '/manifest.json', JSON.stringify(manifest(fixture), null, 2))

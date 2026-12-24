@@ -10,7 +10,7 @@ import (
 var transitions = map[JobState][]JobState{
 	Pending:     {Queued, Cancelled, Failed},
 	Queued:      {Extracting, Paused, Cancelled, Failed},
-	Extracting:  {Downloading, Queued, Cancelled, Failed},
+	Extracting:  {Downloading, Paused, Queued, Cancelled, Failed},
 	Downloading: {Merging, Verifying, Paused, Queued, Cancelled, Failed},
 	Paused:      {Queued, Cancelled},
 	Merging:     {Verifying, Queued, Cancelled, Failed},

@@ -142,13 +142,38 @@ export function soundFor(m: Metadata, f: VideoFormat, track: string): string | u
 /** The label in a menu, where the default sound is known. */
 export const labelIn = (m: Metadata, f: VideoFormat): string => formatLabel(f, m.formats.find(x => x.id === f.audioFormatIds?.[0]))
 
-/** Revisions are contiguous, so a jump means that an event was missed and a new snapshot is needed. */
-export function applyEvent(state: { revision: number; jobs: Job[] }, revision: number, job: Job): 'applied' | 'stale' | 'gap' {
+export interface JobList { revision: number; jobs: Job[]; total?: number }
+/** Revisions are contiguous, so a jump means that an event was missed and a new snapshot is needed. The same holds for
+ *  a job that is not loaded and older than others, because its place in the list is unknown. */
+export function applyEvent(state: JobList, revision: number, job: Job): 'applied' | 'stale' | 'gap' {
+  if (revision <= state.revision) return 'stale'
+  if (revision > state.revision + 1) return 'gap'
+  const i = state.jobs.findIndex(j => j.id === job.id), created = Date.parse(job.createdAt)
+  if (i < 0 && state.jobs.some(j => Date.parse(j.createdAt) > created)) return 'gap'
+  state.revision = revision
+  if (i >= 0) state.jobs[i] = job
+  else {
+    state.jobs.unshift(job)
+    if (state.total !== undefined) state.total++
+  }
+  return 'applied'
+}
+export function applyRemoval(state: JobList, revision: number, ids: string[]): 'applied' | 'stale' | 'gap' {
   if (revision <= state.revision) return 'stale'
   if (revision > state.revision + 1) return 'gap'
   state.revision = revision
-  const i = state.jobs.findIndex(j => j.id === job.id)
-  if (i >= 0) state.jobs[i] = job
-  else state.jobs.unshift(job)
+  state.jobs = state.jobs.filter(j => !ids.includes(j.id))
+  if (state.total !== undefined) state.total -= ids.length
   return 'applied'
 }
+
+/** 0 = running, 1 = waiting, 2 = finished. The worker lists jobs in this order as well. */
+export const rank = (j: Job): number => ['COMPLETED', 'FAILED', 'CANCELLED'].includes(j.state) ? 2 : ['QUEUED', 'PAUSED', 'PENDING'].includes(j.state) ? 1 : 0
+export const displayOrder = (jobs: Job[]): Job[] => [...jobs].sort((a, b) => rank(a) - rank(b) || Date.parse(b.createdAt) - Date.parse(a.createdAt))
+/** Everything unfinished and the latest finished jobs. */
+export const shortList = (jobs: Job[], finished = 3): Job[] => {
+  const all = displayOrder(jobs)
+  return [...all.filter(j => rank(j) < 2), ...all.filter(j => rank(j) === 2).slice(0, finished)]
+}
+/** Seconds until the transfer ends, or null if size or speed are unknown. */
+export const remaining = (j: Job): number | null => j.speed && j.bytesTotal > j.bytesDone ? (j.bytesTotal - j.bytesDone) / j.speed : null

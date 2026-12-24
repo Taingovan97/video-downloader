@@ -30,8 +30,8 @@ if ($Suite -ne 'e2e') {
     @{ N='extension-lint'; D='extension'; C='npx eslint .' })
 }
 if ($Suite -ne 'unit') {
-  # Two groups, so that seven browsers do not compete and disturb time-critical checks. 'live' needs the internet.
-  foreach ($group in @('gates','detection','recovery','provider'), @('adaptive','lifecycle','release','live')) {
+  # Two groups, so that nine browsers do not compete and disturb time-critical checks. 'live' and 'installed' need the internet.
+  foreach ($group in @('gates','detection','recovery','provider','manager'), @('adaptive','lifecycle','release','live','installed')) {
     Invoke-Parallel @($group | ForEach-Object { @{ N=$_; D='tests'; C="node $_.mjs" } })
   }
 }

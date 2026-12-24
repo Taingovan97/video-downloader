@@ -1,15 +1,16 @@
 # Verification report
 
-Run: 2026-12-24 20:36 +07:00 (13:36 UTC), after phase 4. Source tree hash `1a2d0a991dc7df13`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
+Run: 2026-12-24 21:50 +07:00 (14:50 UTC), after phase 5. Source tree hash `a7991b14542778fb`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
 Windows 11 Pro 10.0.26100, Chrome 159.0.8154.113, Go 1.25.5, Node 24.6.0, ffmpeg 9.1, yt-dlp 2026.12.12.
 Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e2e-<name>.json`; "Go" to `go-fixture-build.log`; "unit" to `extension-unit.log`.
 
 | Part | Result |
 | --- | --- |
 | Go tests (fixture and release builds), `go vet` | PASS |
-| Extension unit tests, type check, lint | PASS, 98 of 98 tests |
-| gates, detection, provider, adaptive, lifecycle, recovery, release | PASS, 31, 24, 17, 33, 7, 8 and 4 checks |
+| Extension unit tests, type check, lint | PASS, 114 of 114 tests |
+| gates, detection, provider, adaptive, manager, lifecycle, recovery, release | PASS, 31, 24, 17, 33, 12, 7, 8 and 4 checks |
 | live (real YouTube and PeerTube, release build) | PASS, 10 checks |
+| installed (CRITICAL-05 with the release build on real PeerTube) | PASS, 9 checks |
 
 | Gate | State |
 | --- | --- |
@@ -17,11 +18,58 @@ Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e
 | CRITICAL-02 picture and sound | **VERIFIED** on fixtures; merging also with both real videos |
 | CRITICAL-03 Blob and MediaSource | **VERIFIED** on fixtures with five player libraries; also one real HLS site |
 | CRITICAL-04 HLS and DASH | **VERIFIED** on fixtures; HLS also on one real site. No real DASH site was tested |
-| CRITICAL-05 worker lifecycle | Not certified; tests pass as regression (phase 5) |
+| CRITICAL-05 worker lifecycle | **VERIFIED**: LC-01 to LC-08 with the installed fixture build, LC-01 to LC-07 also with the installed release build. A fresh sign-in was not tested |
 
-AC-08 is VERIFIED with this phase.
+AC-07 and AC-12 are VERIFIED with this phase.
 
-## Phase 4: adaptive media
+## Phase 5: durable manager
+
+| Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CRITICAL-05, AC-07 | LC-01 to LC-04 | Release build, real site: close popup and tab, kill service worker and host | Partial file grows; same worker, job and attempt | As expected | installed | PASS | |
+| CRITICAL-05, AC-07 | LC-05 | Release build: exit the test Chrome, observe, reopen | File grows without Chrome; job shown again | 11 to 0 Chrome processes, 0 hosts; 2.0, 2.3, 3.2 MB on disk | installed | PASS | |
+| CRITICAL-05 | LC-06 | Release build: kill the worker during the transfer, restart | Continues; complete, decodable file | Continued from 3.3 MB | installed | PASS | Power loss not tested |
+| CRITICAL-05 | LC-07 | Release build: 11 identical requests, one lost reply, one conflict | One job; conflict refused | As expected | installed | PASS | |
+| CRITICAL-05 | LC-06, LC-08 | Kill during merging and around publication | See "Critical gates on fixtures" | As expected | recovery | PASS | Needs crash points, so only with the fixture build |
+| CRITICAL-05 | LC-06 | Crash between the end of a job and its cleanup | Leftovers of finished jobs removed, other data kept | As expected | Go | PASS | |
+| Section 8 | PR-01 | Pause, kill the worker, exit Chrome, resume | No bytes while paused; range continues; content identical | Paused at 9.1 MB; 130.1 MB served for 123.8 MB | manager, Go; installed (pause only) | PASS | |
+| Section 8 | PR-02 | Pause while waiting; 60 fast pause and resume clicks; cancel while pausing | No lost or doubled job; data removed on cancel | As expected | Go | PASS | |
+| Section 2 | PR-03 | Server without ranges | Pause disabled, reason shown | As expected | manager, Go | PASS | |
+| Section 8 | QU-01, QU-02 | Change number at once and folder while jobs run | Applied at once; oldest first; running jobs keep their folder; survives restart | As expected | manager, Go | PASS | |
+| Section 2 | QU-03 | 1000 KB/s for two transfers together, then none | Within 35 % over 4 s | 957 KB/s | manager, Go | PASS | |
+| AC-12 | AC-12 | Server fails, retries run out, Retry in the manager | Reason and Retry shown; same job continues | `bytes=` range continued; attempt 2 | manager | PASS | |
+| Section 8 | LT-01 | Links that expire after 2 uses; connection that drops every 1.5 MB | Limits count only without progress | As expected | Go | PASS | Not run for hours |
+| Section 7 | LT-02 | Click, then stop service worker and download worker | One job once both are back | 1 job | manager, unit | PASS | |
+| Section 6 | HI-01 | Remove one entry, clear completed | Files kept; a late repeated request does not restart | As expected | manager, Go | PASS | |
+| Section 7 | HI-02 | 130 large entries; 69 entries in the browser | Pages below the message limit; unfinished jobs first | As expected | Go, manager, unit | PASS | |
+| Section 9 | OP-01 | Open and Show in folder | File of the job only | Recorded by fixture builds. Release code: checked once by hand; Explorer selected the file and VLC played it | manager, Go | PASS | The by-hand check is not repeated automatically |
+| Section 6 | PG-01 | Slow transfer | Stage, size, speed, time left | "Downloading · 1080p · 1.5 MB of 118.1 MB · 3.0 MB/s · 00:39 left" | manager, Go | PASS | Total unknown for HLS without sizes; shown as indeterminate |
+
+### Failures found and fixed in this phase
+
+| Defect | Evidence |
+| --- | --- |
+| A long history exceeded the message limit and cut the connection of the user interface | `red-phase5-worker.txt` |
+| A long transfer failed after 5 link renewals or after a few interruptions, even if data had arrived in between | `red-phase5-worker.txt` |
+| If Chrome stopped the service worker after a click, the page asked for a reload, and a second click could start a second download | `red-phase5-extension.txt` (client part) |
+| Total number of downloads did not change with new jobs; old jobs were inserted at the top | `red-phase5-extension.txt` |
+| A failed or paused job showed the count of up to half a second earlier, for example 0.0 MB | `red-phase5-review.txt` |
+
+### Changes to existing tests
+
+- `lifecycle.mjs` opens the popup with the shared helper, which waits for the focus. Beside other suites, its own helper failed once because another window had it.
+- The `manager` suite hung twice in LT-02. The start time of a new host process showed that the service worker had been stopped and started again; the test tool still waited for the answer to its stop command. The wait is now limited, and a marker in memory proves the stop. The cause is inferred: about 130 repetitions did not reproduce the hang.
+- A test ends after 120 s, so that a hang cannot leave processes behind.
+- The fixture server no longer slows down the format inspection.
+
+### Not run
+
+| Check | Result | Reason |
+| --- | --- | --- |
+| Start of the worker at a fresh sign-in | NOT_RUN | Would end the user's session. Run `install.ps1 -RegisterStartup`, sign out and in, then `worker.ps1 -Action Status` |
+| Really full disk, power loss | NOT_RUN | Needs a disposable disk or machine; a full disk is injected |
+
+## Phase 4: adaptive media (repeated in this run)
 
 | Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -114,7 +162,7 @@ The live test asks for a second independent listing when an ID is unknown: the p
 | AC-01 | AC-01 | Open file and HLS pages; shift the layout; scroll | Button at the top right corner without a click; badge 1 | Within 20 px throughout | detection | PASS | Fullscreen not automated |
 | AC-01 | AC-01 | Players added late, in open and closed shadow roots | Three buttons, badge 3 | As expected | detection | PASS | A plain element that gets its root long after insertion is missed |
 | AC-01 | AC-01 | HLS player 6000 px below the view | No worker request until visible | 0, then 1 request | detection | PASS | |
-| AC-01 | PERF-01 | Insert 50,000 elements and a player | Longest task under 1 s | 162 ms | detection | PASS | One machine |
+| AC-01 | PERF-01 | Insert 50,000 elements and a player | Longest task under 1 s | 169 ms | detection | PASS | One machine |
 | AC-05 | AC-05 | Same-site frame and inline frame | Own menu and correct file each | As expected; 2 files checked | detection | PASS | |
 | AC-05 | AC-05 | Choose a file and a stream in the popup | Same format ID in the worker, correct file | As expected; 2 files checked | detection | PASS | |
 | AC-05 | AC-05 | Frame from a site without permission | Named in the popup | `localhost` named | detection | PASS | "Allow access" prompt NOT_RUN |

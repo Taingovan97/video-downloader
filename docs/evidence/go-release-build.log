@@ -1,5 +1,5 @@
-ok  	streamcatch/internal/netguard	0.119s
-ok  	streamcatch/internal/protocol	0.153s
-ok  	streamcatch/internal/domain	0.121s
-ok  	streamcatch/internal/host	0.385s
-ok  	streamcatch/internal/ipc	0.319s
+ok  	streamcatch/internal/netguard	0.316s
+ok  	streamcatch/internal/protocol	0.268s
+ok  	streamcatch/internal/domain	0.214s
+ok  	streamcatch/internal/host	0.422s
+ok  	streamcatch/internal/ipc	0.420s

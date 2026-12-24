@@ -16,7 +16,7 @@ try {
     return out
   })
   await lab.test('SEC-02', 'Release artifacts contain no fixture privileges', async () => {
-    for (const f of ['streamcatch-worker.exe', 'streamcatch-host.exe']) ensure(!readFileSync(path.join(ROOT, 'dist/release', f)).includes('STREAMCATCH_CRASH_AT'), `${f} contains a crash hook`)
+    for (const f of ['streamcatch-worker.exe', 'streamcatch-host.exe']) for (const hook of ['STREAMCATCH_CRASH_AT', 'opened.log']) ensure(!readFileSync(path.join(ROOT, 'dist/release', f)).includes(hook), `${f} contains ${hook}`)
     ensure(readFileSync(path.join(ROOT, 'dist/test/streamcatch-worker.exe')).includes('STREAMCATCH_CRASH_AT'), 'control: the fixture build must contain the hook')
     const m = JSON.parse(readFileSync(path.join(ROOT, 'dist/release/extension/manifest.json'), 'utf8'))
     equal(m.host_permissions, undefined, 'host permissions')

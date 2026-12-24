@@ -1,5 +1,5 @@
 import type { Envelope, Health, Job, ProtocolError, View } from '../types'
-import { applyEvent } from '../detection/logic'
+import { applyEvent, applyRemoval, rank, type JobList } from '../detection/logic'
 
 declare const __HOST_NAME__: string
 
@@ -9,18 +9,25 @@ export class RequestError extends Error {
 const hostMissing = (reason: string): ProtocolError => ({ code: 'HOST_UNAVAILABLE', retryable: true,
   message: /not found|forbidden/i.test(reason) ? 'The StreamCatch helper is not installed for this extension. Run scripts\\install.ps1.' : 'The connection to the StreamCatch helper ended.' })
 
+const INTENT = 'intent:', INTENT_LIFE = 5 * 60_000, PAGE = 50
+/** A download the user asked for and the worker has not confirmed yet. */
+interface Intent { payload: Record<string, unknown>; at: number }
+
 /** One native messaging connection. All job state is a disposable copy of the worker's. */
 export class NativeClient {
   private port: chrome.runtime.Port | null = null
   private pending = new Map<string, { resolve: (e: Envelope) => void; reject: (e: RequestError) => void; timer: ReturnType<typeof setTimeout> }>()
-  private state = { revision: -1, jobs: [] as Job[] }
-  private total = 0
+  private state: JobList & { total: number } = { revision: -1, jobs: [], total: 0 }
+  private wanted = PAGE
+  /** Jobs changed their places since the current snapshot began. */
+  private moved = false
   private syncing: Promise<void> | null = null
+  private notice: string | undefined
   health: Health = { host: false, worker: false }
 
   constructor(private readonly changed: () => void) {}
 
-  get view(): View { return { health: this.health, jobs: this.state.jobs, total: this.total } }
+  get view(): View { return { health: this.health, jobs: this.state.jobs, total: this.state.total, ...(this.notice ? { notice: this.notice } : {}) } }
 
   private connect(): chrome.runtime.Port {
     if (this.port) return this.port
@@ -52,8 +59,28 @@ export class NativeClient {
     })
   }
 
-  /** Repeats a request whose acknowledgement was lost. Safe because the payload carries its idempotency key. */
+  /** Starts a download exactly once. The request is noted first, because Chrome may stop the service worker before the answer. */
   async start(payload: Record<string, unknown>): Promise<Envelope> {
+    const k = INTENT + String(payload.idempotencyKey)
+    this.notice = undefined
+    await chrome.storage.session.set({ [k]: { payload, at: Date.now() } satisfies Intent })
+    try { return await this.send(payload) } finally { await chrome.storage.session.remove(k) }
+  }
+  /** Repeats requests that an earlier service worker left unanswered. */
+  async repeatPending(): Promise<void> {
+    for (const [k, v] of Object.entries(await chrome.storage.session.get(null))) {
+      if (!k.startsWith(INTENT)) continue
+      const { payload, at } = v as Intent
+      try { if (Date.now() - at < INTENT_LIFE) await this.send(payload) } catch (e) {
+        this.notice = `A download could not be started: ${e instanceof Error ? e.message : 'unknown error'}`
+        this.changed()
+      }
+      await chrome.storage.session.remove(k)
+    }
+  }
+
+  /** Repeats a request whose acknowledgement was lost. Safe because the payload carries its idempotency key. */
+  private async send(payload: Record<string, unknown>): Promise<Envelope> {
     for (let attempt = 0; ; attempt++) {
       try { return await this.request('START_DOWNLOAD', payload, undefined, 15_000) } catch (e) {
         const code = e instanceof RequestError ? e.detail.code : ''
@@ -64,15 +91,38 @@ export class NativeClient {
   }
 
   sync(): Promise<void> {
-    this.syncing ??= this.request('GET_DOWNLOADS', { limit: 50 }, undefined, 10_000).then(e => {
-      this.health = { host: true, worker: true }
-      const p = e.payload as { jobs: Job[]; total: number }
-      this.state = { revision: e.revision ?? 0, jobs: p.jobs }
-      this.total = p.total
-    }).catch((e: unknown) => {
+    this.syncing ??= this.load().catch((e: unknown) => {
       if (e instanceof RequestError) this.health = { host: this.port !== null, worker: false, error: e.detail }
     }).finally(() => { this.syncing = null; this.changed() })
     return this.syncing
+  }
+
+  /** Loads the next part of the history. */
+  more(): Promise<void> {
+    this.wanted += PAGE
+    return this.sync()
+  }
+
+  /** The first page subscribes to events, so later pages always describe the state that the events have led to. */
+  private async load(): Promise<void> {
+    const page = async (offset: number) => {
+      const e = await this.request('GET_DOWNLOADS', { limit: Math.min(this.wanted - offset, 100), offset }, undefined, 10_000)
+      return { revision: e.revision ?? 0, ...(e.payload as { jobs: Job[]; total: number }) }
+    }
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const { revision, jobs, total } = await page(0)
+      this.moved = false
+      this.health = { host: true, worker: true }
+      this.state = { revision, jobs, total }
+      while (!this.moved && this.state.jobs.length < Math.min(this.wanted, this.state.total)) {
+        const next = await page(this.state.jobs.length)
+        const known = new Set(this.state.jobs.map(j => j.id))
+        const fresh = next.jobs.filter(j => !known.has(j.id))
+        if (!fresh.length) break
+        this.state.jobs.push(...fresh)
+      }
+      if (!this.moved) return
+    }
   }
 
   private receive(m: Envelope): void {
@@ -90,8 +140,10 @@ export class NativeClient {
         this.health = { host: true, worker: false, error: { code: 'WORKER_UNAVAILABLE', message: 'The download worker is not running.', retryable: true } }
         this.changed()
       }
-    } else if (m.revision !== undefined && m.payload?.job) {
-      const result = applyEvent(this.state, m.revision, m.payload.job as Job)
+    } else if (m.revision !== undefined && m.payload) {
+      const job = m.payload.job as Job | undefined, old = this.state.jobs.find(j => j.id === job?.id)
+      const result = job ? applyEvent(this.state, m.revision, job) : applyRemoval(this.state, m.revision, (m.payload.jobIds ?? []) as string[])
+      if (result === 'gap' || result === 'applied' && !(job && old && rank(job) === rank(old))) this.moved = true
       if (result === 'applied') this.changed()
       if (result === 'gap') void this.sync()
     }

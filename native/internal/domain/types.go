@@ -18,6 +18,8 @@ type VideoSource struct {
 	Kind    SourceKind `json:"kind"`
 	PageURL string     `json:"pageUrl,omitempty"`
 	Title   string     `json:"title,omitempty"`
+	// Thumbnail is a picture address stated by the page. Only the user interface loads it.
+	Thumbnail string `json:"thumbnail,omitempty"`
 }
 
 type VideoFormat struct {
@@ -99,6 +101,10 @@ type Job struct {
 	ErrorCode      string       `json:"errorCode,omitempty"`
 	ErrorMessage   string       `json:"errorMessage,omitempty"`
 	Retryable      bool         `json:"retryable"`
+	Stage          string       `json:"stage,omitempty"`        // "video" or "audio" while DOWNLOADING
+	Speed          int64        `json:"speed,omitempty"`        // bytes per second while DOWNLOADING
+	PauseBlocked   bool         `json:"pauseBlocked,omitempty"` // the server cannot continue a partial file
+	Dir            string       `json:"dir,omitempty"`          // download folder at the time of the request, empty = configured default
 	Plan           DownloadPlan `json:"plan"`
 	OutputPath     string       `json:"outputPath,omitempty"`
 	OutputSize     int64        `json:"outputSize,omitempty"`

@@ -111,6 +111,14 @@ export class Lab {
     return this.browser
   }
   serviceWorker = () => this.browser.targets().find(x => x.type() === 'service_worker' && x.url().includes(identity.id))
+  /** Stops the extension's service worker. If it starts again at once, the answer to this command can get lost, so the wait is
+   *  limited. `restarted` proves the stop: a value in the memory of the old service worker is gone. */
+  async stopServiceWorker() {
+    const w = await this.serviceWorker().worker()
+    await w.evaluate(() => { globalThis.stoppedByTest = true })
+    await Promise.race([w.close(), sleep(3000)])
+  }
+  restarted = () => until('new service worker', async () => await this.background(() => globalThis.stoppedByTest === undefined))
   stats = async () => (await fetch(`${this.url}/ctl/stats`)).json()
   sent = async file => (await this.stats())[`worker ${file}`] ?? { requests: 0, bytes: 0, ranges: [] }
   /** Whole-file transfers by the worker. Its format inspection asks for the first 2 MiB only and is not counted. */
@@ -128,15 +136,17 @@ export class Lab {
   /** Opens the real toolbar popup over the active tab. */
   async popup() {
     // Chrome opens a popup only in a focused window, and the window of a suite running alongside can take the focus.
-    await until('focused window for the popup', async () => {
+    return until('popup', async () => {
       const w = await this.serviceWorker().worker()
-      try { await w.evaluate(() => chrome.action.openPopup()); return true } catch (e) {
+      try { await w.evaluate(() => chrome.action.openPopup()) } catch (e) {
         if (!/active browser window/.test(e.message)) throw e
         await w.evaluate(async () => { const [t] = await chrome.tabs.query({ active: true }); await chrome.windows.update(t.windowId, { focused: true }) })
         throw e
       }
-    }, 5000)
-    return (await this.browser.waitForTarget(t => t.url().endsWith('/popup.html'), { timeout: 5000 })).asPage()
+      // Chrome closes a popup as soon as another window takes the focus, possibly before it can be found.
+      const t = await this.browser.waitForTarget(x => x.url().endsWith('/popup.html'), { timeout: 2000 }).catch(() => { console.log(`[${this.name}] note: the popup closed before it was found`); throw new Error('popup closed') })
+      return t.asPage()
+    }, 12_000)
   }
   /** Waits until the popup lists exactly these addresses (paths, order ignored), then closes it. */
   async listed(want, ms = 8000) {
@@ -151,8 +161,12 @@ export class Lab {
   }
   async test(id, title, f) {
     const t = Date.now()
+    this.step = '' // set by long tests, so that a missing answer can be located
     let r
-    try { r = { id, title, result: 'PASS', actual: await f() } } catch (e) { r = { id, title, result: 'FAIL', actual: e.stack ?? String(e) } }
+    // Without a limit, a browser that stops answering would block the suite and leave its processes running.
+    const limit = sleep(120_000).then(() => { throw new Error(`no result after 120 s${this.step ? `, at step: ${this.step}` : ''}`) })
+    limit.catch(() => {})
+    try { r = { id, title, result: 'PASS', actual: await Promise.race([f(), limit]) } } catch (e) { r = { id, title, result: 'FAIL', actual: e.stack ?? String(e) } }
     r.ms = Date.now() - t
     this.results.push(r)
     console.log(`${r.result} [${this.name}] ${id} ${title} (${r.ms} ms)${r.result === 'FAIL' ? `\n${r.actual}` : ''}`)
@@ -165,7 +179,7 @@ export class Lab {
   }
   files = () => readdirSync(this.downloads, { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name)
   async finish() {
-    if (this.browser?.connected) await this.browser.close().catch(() => {})
+    if (this.browser?.connected) await Promise.race([this.browser.close().catch(() => {}), sleep(10_000).then(() => this.browser.process()?.kill())])
     await this.test('SETUP-02', 'Uninstall removes the program and registration and keeps downloads', async () => {
       const files = this.files()
       await ps('uninstall.ps1', '-InstallDir', this.install, '-RemoveHistory')
@@ -184,7 +198,7 @@ export class Lab {
     // The synchronous fs.rmSync silently skips non-ASCII paths on Windows in Node 24.6.
     await rm(this.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {})
     if (existsSync(this.dir)) console.log(`[${this.name}] temporary files remain in ${this.dir}`)
-    process.exitCode = failed ? 1 : 0
+    process.exit(failed ? 1 : 0) // a test that ran out of time may still hold connections
   }
 }
 
@@ -281,6 +295,8 @@ export class PageView {
   }
 }
 export const heights = m => m.formats.map(f => /^(\d+)p/.exec(f.label)?.[1]).filter(Boolean).map(Number)
+/** Asks a site for its own description of a video. One failed connection says nothing about the software under test. */
+export const siteInfo = url => until('answer of the site', async () => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() }, 30_000, 1000)
 export const equal = (a, b, what = 'value') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`); return a }
 export const ensure = (ok, what) => { if (!ok) throw new Error(what) }
 export { existsSync, statSync, readdirSync, path }

@@ -26,15 +26,10 @@ try {
     return { at, workerPid: pid, serverBytes: [before.bytes, mid.bytes, after.bytes], jobBytes: j.bytesDone, attempts: j.attempts, ...extra }
   }
   const hosts = async () => JSON.parse(await pwsh(`ConvertTo-Json -Compress @(Get-CimInstance Win32_Process -Filter "Name='streamcatch-host.exe'" | Where-Object { $_.ExecutablePath -like '*${path.basename(lab.dir).replaceAll("'", "''")}*' } | ForEach-Object { [int]$_.ProcessId })`) || '[]')
-  const openPopup = async () => {
-    const w = await lab.serviceWorker().worker()
-    await w.evaluate(() => chrome.action.openPopup())
-    return (await lab.browser.waitForTarget(t => t.url().endsWith('/popup.html'), { timeout: 5000 })).asPage()
-  }
   const row = async p => (await p.waitForFunction(id => { const e = document.querySelector(`[data-job="${id}"]`); return e && +e.dataset.bytes > 0 && { state: e.dataset.state, bytes: +e.dataset.bytes } }, { timeout: 8000 }, jobId)).jsonValue()
 
   await lab.test('LC-01', 'Close the popup during transfer', () => advancing(async () => {
-    const p = await openPopup(), shown = await row(p)
+    const p = await lab.popup(), shown = await row(p)
     await p.close()
     await until('popup gone', () => !lab.browser.targets().some(t => t.url().endsWith('/popup.html')))
     return { popupShowed: shown }
@@ -45,13 +40,12 @@ try {
     ensure(!lab.browser.targets().some(t => t.url().includes('/test/slow-download')), 'tab still open')
   }))
   await lab.test('LC-03', 'Terminate and wake the service worker', () => advancing(async () => {
-    const w = await lab.serviceWorker().worker()
-    await w.close()
+    await lab.stopServiceWorker()
     await until('service worker stopped', () => !lab.serviceWorker())
     const b = await lab.browser.newPage()
     await b.goto(`chrome-extension://${identity.id}/popup.html`)
     const shown = await row(b)
-    ensure(lab.serviceWorker(), 'service worker did not restart')
+    await lab.restarted()
     await b.close()
     return { restored: shown }
   }))

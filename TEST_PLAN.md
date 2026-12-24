@@ -29,6 +29,8 @@ language tone: `en` 440 Hz, `vi` 880 Hz. A missing beginning, end, track or lang
 | Lifecycle in real Chrome | LC-01 to LC-08 with registered host |
 | Provider in real Chrome | QD-05 rules without the provider: a page like YouTube's served under youtube.com addresses, a stand-in for yt-dlp, fixture media |
 | Adaptive in real Chrome | HL, DS, HD, BL with sectioned media, Video.js, Plyr, Shaka, frames, other media hosts, refusals |
+| Manager in real Chrome | PR, QU, HI, LT, OP, PG and AC-12 through the manager page |
+| Installed | LC-01 to LC-07 and PR-01 with the installed release build on a real PeerTube video; needs the internet |
 | Live | QD-05 against YouTube and BL-02, HD-02 against PeerTube with the release build; needs the internet and is recorded separately from local results |
 
 ## Phase 2 tests
@@ -69,6 +71,19 @@ The live suite checks the licence first and stops if it is no longer Creative Co
 | QD-04, AC-10 | `reissued` | One entry with the newest signature |
 | BL-02 (live) | PeerTube video `f8bb2a22`, CC BY | The site's own list of qualities; packets equal a separate copy |
 
+## Phase 5 tests
+
+| ID | Fixture | Pass condition |
+| --- | --- | --- |
+| PR-01 to PR-03 | `/slow`, `/norange` | No bytes while paused; the range continues after a crash of the worker and an exit of Chrome; Pause disabled with a reason without ranges |
+| QU-01 to QU-03 | five slow files | Number at once, folder and speed limit apply as described in `ARCHITECTURE.md`; 1000 KB/s ±35 % |
+| HI-01, HI-02 | 60 and 130 entries | Files kept; no page above the message limit; an old unfinished job is on the first page |
+| LT-01 | links with 2 uses, connection that drops | Completes with progress; ends after the limit without |
+| LT-02 | `progressive` | One job although service worker and download worker stopped after the click |
+| OP-01 | | Path of the job only |
+| PG-01 | 3 MB/s | Stage, size, speed, time left |
+| LC-01 to LC-07 (installed) | PeerTube video `f8bb2a22`, CC BY, limited to 300 KB/s | Partial file on disk grows through each disruption |
+
 ## Prerequisites
 
 Windows 10/11 x64, Go 1.25+, Node 24, Chrome, and `scripts/setup-tools.ps1` for pinned ffmpeg, ffprobe and yt-dlp.
@@ -80,7 +95,7 @@ Windows 10/11 x64, Go 1.25+, Node 24, Chrome, and `scripts/setup-tools.ps1` for 
 | Everything, in parallel | `scripts\test.ps1` |
 | Go, types, lint, extension units | `scripts\test.ps1 -Suite unit` |
 | Real Windows and Chrome suites | `scripts\test.ps1 -Suite e2e` |
-| One suite | `node tests\gates.mjs`, `detection.mjs`, `provider.mjs`, `adaptive.mjs`, `live.mjs`, `lifecycle.mjs`, `recovery.mjs` or `release.mjs` after `scripts\build.ps1` |
+| One suite | `node tests\gates.mjs`, `detection.mjs`, `provider.mjs`, `adaptive.mjs`, `manager.mjs`, `installed.mjs`, `live.mjs`, `lifecycle.mjs`, `recovery.mjs` or `release.mjs` after `scripts\build.ps1` |
 | Regenerate media | `test-fixtures\generator\generate.ps1 -Force` |
 
 Each browser suite uses its own folder (with spaces and non-ASCII letters), pipe, host name and Chrome profile, so suites can run together.

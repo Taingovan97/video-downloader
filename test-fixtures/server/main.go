@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -29,6 +31,7 @@ var (
 	stats  = map[string]*counter{}
 	tokens = map[string]int{} // remaining uses
 	serial int
+	broken atomic.Bool // slow transfers stop and new ones are refused
 )
 
 type meter struct {
@@ -47,6 +50,9 @@ func (m *meter) Write(b []byte) (n int, err error) {
 		stats[m.key].Bytes += int64(k)
 		mu.Unlock()
 		n, m.sent = n+k, m.sent+int64(k)
+		if m.rate > 0 && broken.Load() {
+			panic(http.ErrAbortHandler)
+		}
 		if err != nil {
 			return n, err
 		}
@@ -71,11 +77,32 @@ func main() {
 	files := func(prefix string) http.Handler { return http.StripPrefix(prefix, http.FileServer(http.Dir(media))) }
 	mux.Handle("/media/", files("/media/"))
 	mux.HandleFunc("/slow/{rate}/{file...}", func(w http.ResponseWriter, r *http.Request) { // rate in KiB/s
+		if broken.Load() {
+			w.WriteHeader(503)
+			return
+		}
 		k, _ := strconv.ParseInt(r.PathValue("rate"), 10, 64)
-		w.(*meter).rate = k << 10
+		if r.Header.Get("Range") != "bytes=0-2097151" { // the format inspection is not the transfer under test
+			w.(*meter).rate = k << 10
+		}
 		w.Header().Set("ETag", `"fixture-1"`)
 		http.ServeFile(w, r, filepath.Join(media, filepath.FromSlash(r.PathValue("file"))))
 	})
+	mux.HandleFunc("/norange/{rate}/{file...}", func(w http.ResponseWriter, r *http.Request) { // always sends the whole file
+		k, _ := strconv.ParseInt(r.PathValue("rate"), 10, 64)
+		w.(*meter).rate = k << 10
+		f, err := os.Open(filepath.Join(media, filepath.FromSlash(r.PathValue("file"))))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer f.Close()
+		st, _ := f.Stat()
+		w.Header().Set("Content-Type", "video/mp4")
+		w.Header().Set("Content-Length", strconv.FormatInt(st.Size(), 10))
+		io.Copy(w, f)
+	})
+	mux.HandleFunc("/ctl/broken/{on}", func(_ http.ResponseWriter, r *http.Request) { broken.Store(r.PathValue("on") == "true") })
 	mux.HandleFunc("/delay/{ms}/{file...}", func(w http.ResponseWriter, r *http.Request) { // answers late
 		ms, _ := strconv.Atoi(r.PathValue("ms"))
 		time.Sleep(time.Duration(min(ms, 10_000)) * time.Millisecond)

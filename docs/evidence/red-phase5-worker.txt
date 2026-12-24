@@ -1,0 +1,41 @@
+--- FAIL: TestPauseStopsTheTransferAndResumeContinuesIt (0.00s)
+    --- FAIL: TestPauseStopsTheTransferAndResumeContinuesIt/restart=true (2.68s)
+        manager_test.go:176: PAUSE_DOWNLOAD: NOT_IMPLEMENTED
+    --- FAIL: TestPauseStopsTheTransferAndResumeContinuesIt/restart=false (2.68s)
+        manager_test.go:176: PAUSE_DOWNLOAD: NOT_IMPLEMENTED
+--- FAIL: TestPauseInOtherStates (2.15s)
+    manager_test.go:212: PAUSE_DOWNLOAD: NOT_IMPLEMENTED
+--- FAIL: TestCancelWhilePausingRemovesData (2.15s)
+    manager_test.go:262: PAUSE_DOWNLOAD: NOT_IMPLEMENTED
+--- FAIL: TestPauseIsRefusedIfTheServerCannotContinue (2.25s)
+    manager_test.go:276: not announced
+    manager_test.go:279: NOT_IMPLEMENTED
+--- FAIL: TestHistoryRemovalKeepsFiles (4.97s)
+    manager_test.go:301: active job: INVALID_MESSAGE
+    manager_test.go:303: REMOVE_DOWNLOAD: INVALID_MESSAGE
+--- FAIL: TestRemovalIsOneRevisionForSubscribers (1.83s)
+    manager_test.go:357: &{INVALID_MESSAGE Unknown message type false}
+--- FAIL: TestSettingsChangeTheQueueAndSurviveRestart (4.56s)
+    manager_test.go:393: UPDATE_SETTINGS: NOT_IMPLEMENTED
+--- FAIL: TestNewFolderAppliesToNewJobsOnly (2.85s)
+    manager_test.go:427: PAUSE_DOWNLOAD: NOT_IMPLEMENTED
+--- FAIL: TestSpeedLimitIsSharedAndChangesAtOnce (0.02s)
+    manager_test.go:443: UPDATE_SETTINGS: NOT_IMPLEMENTED
+--- FAIL: TestProgressNamesStageAndSpeed (0.03s)
+    manager_test.go:471: UPDATE_SETTINGS: NOT_IMPLEMENTED
+--- FAIL: TestOpenOnlyFinishedFilesByJob (0.65s)
+    manager_test.go:499: OPEN_FILE: NOT_IMPLEMENTED
+--- FAIL: TestLeftoversOfACrashAreRemoved (1.09s)
+    manager_test.go:528: true true true true
+--- FAIL: TestLongListsArePagedAndBounded (0.39s)
+    manager_test.go:546: GET_DOWNLOADS EOF
+FAIL
+FAIL	streamcatch/internal/worker	26.136s
+FAIL
+--- FAIL: TestRefreshLimitCountsOnlyWithoutProgress (0.01s)
+    downloader_test.go:380: /9: EXPIRED_OR_FORBIDDEN: The server refused access (HTTP 403). The link may have expired after 5 refreshes, want <nil>
+--- FAIL: TestRetryLimitCountsOnlyWithoutProgress (0.04s)
+    downloader_test.go:407: NETWORK_ERROR: The connection was interrupted: unexpected EOF after 5 requests
+FAIL
+FAIL	streamcatch/internal/downloader	0.075s
+FAIL

@@ -4,7 +4,7 @@
 
 | Process | Owns | Never does | Lifetime |
 | --- | --- | --- | --- |
-| Extension (content script, service worker, popup) | Detection, player correlation, menus, user intent | Hold job truth, move video bytes through messages | Disposable |
+| Extension (content script, service worker, popup, manager page) | Detection, player correlation, menus, user intent | Hold job truth, move video bytes through messages | Disposable |
 | `streamcatch-host.exe` | Caller check, frame and envelope validation, relay | Jobs, SQLite, media processes, starting the worker | Chrome's `connectNative` port |
 | `streamcatch-worker.exe` | Extraction, planning, queue, SQLite, downloads, ffmpeg, verification, recovery | Depend on any client connection | Per-user, independent |
 
@@ -35,6 +35,18 @@
 
 One user click creates one idempotency key. The worker stores key, request fingerprint, selected formats and job in one transaction with a
 unique constraint, and replies only after commit. Same key + same fingerprint returns the original job; a different fingerprint is `IDEMPOTENCY_CONFLICT`.
+
+The key is made at the click, in the page's content script. The service worker notes the request in session storage until the worker has answered. If Chrome stops the service worker in between, the content script asks again and the new service worker repeats noted requests up to 5 minutes old, all with the same key.
+
+## Queue, pause and settings
+
+- **Runner.** Each running job has one runner. A runner that was told to stop can no longer change its job, so a fast resume cannot collide with it. The next attempt starts only after the old one has released its files.
+- **Pause** stops the transfer and keeps the data. It is possible while waiting, preparing and downloading. A job whose server cannot continue a file (no ranges or no validator) is marked `pauseBlocked`, and the worker refuses with `PAUSE_UNSUPPORTED`. Paused jobs stay paused after a restart.
+- **Settings** (folder, downloads at once, retries, speed limit) belong to the worker and are stored in SQLite. `worker-config.json` gives the first values. Speed limit and number apply at once; a lower number does not interrupt anything. The folder must be on a local drive. Each job stores its folder, so staging and result stay on one volume.
+- **Limits.** Retries count from zero after 1 MiB of new data, link renewals after any new data. Data fetched twice is not new.
+- **History.** Removing entries never touches finished files. The key of a removed job is kept for 30 days, so a late repetition gets `DOWNLOAD_REMOVED` and starts nothing.
+- **Lists.** `GET_DOWNLOADS` returns running, then waiting, then finished jobs. A page ends before the message limit; clients continue at the number of jobs received. If the order changes between two pages, the client starts again.
+- **Open.** `OPEN_FILE` and `OPEN_FOLDER` take a job ID only. Fixture builds record the call instead of starting a program.
 
 ## Selection
 
@@ -81,7 +93,8 @@ without overwrite; mark `COMPLETED`. After a crash, a matching file at the inten
 | --- | --- |
 | Completed | Removed |
 | Cancelled | Removed |
-| Failed | Kept so retry can resume; removed when the job is cancelled, or at once if the data cannot become a good file |
+| Paused | Kept |
+| Failed | Kept so retry can resume; removed when the job is cancelled or removed from the list, or at once if the data cannot become a good file |
 
 ## Detection
 
@@ -113,7 +126,7 @@ yt-dlp makes its own requests, which boundary 5 cannot police. It therefore only
 
 ## Fixture builds
 
-`-tags testfixtures` compiles in loopback access and crash points (`internal/netguard/loopback_test_build.go`, `internal/faults/fixture.go`). The fixture extension adds a loopback host permission and uses the
+`-tags testfixtures` compiles in loopback access and crash points (`internal/netguard/loopback_test_build.go`, `internal/faults/fixture.go`), and a recorder instead of opening files (`internal/platform/open_fixture.go`). The fixture extension adds a loopback host permission and uses the
 host name `com.streamcatch.host.test`. The `release` suite checks that release artifacts contain none of this.
 
 ## Segment integrity

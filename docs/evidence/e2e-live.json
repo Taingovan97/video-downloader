@@ -1,13 +1,13 @@
 {
   "suite": "live",
-  "started": "2026-12-24T13:37:17.023Z",
-  "finished": "2026-12-24T13:38:21.511Z",
+  "started": "2026-12-24T14:51:03.173Z",
+  "finished": "2026-12-24T14:52:06.981Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "1a2d0a991dc7df13"
+    "treeHash": "a7991b14542778fb"
   },
   "results": [
     {
@@ -16,7 +16,7 @@
       "result": "PASS",
       "actual": {
         "license": "Creative Commons Attribution license (reuse allowed)",
-        "menuMs": 4722,
+        "menuMs": 4899,
         "listings": 1,
         "playing": [
           "854x480"
@@ -58,7 +58,7 @@
         ],
         "buttons": 1
       },
-      "ms": 8835
+      "ms": 9108
     },
     {
       "id": "QD-05 QD-02",
@@ -69,9 +69,9 @@
           "854x480"
         ],
         "formatId": "ytdlp-137",
-        "jobId": "995e5ba03d19b5e52db8d4e4"
+        "jobId": "faf8727794ba20d0c54da403"
       },
-      "ms": 479
+      "ms": 551
     },
     {
       "id": "QD-05 AV-02",
@@ -108,7 +108,7 @@
           "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                              16, cabb50233fa5538a610abfe04caaa74502e99d0bbee694f437026906bf1f1568\n#software: Lavf63.16.100\n#tb 0: 1/44100\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 44100\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,     2402299, 818a86396e5b3929bd0a4d8e684aaf2a1d7aff950d5862a7b8ca7c8b9bab0646"
         }
       },
-      "ms": 15547
+      "ms": 15177
     },
     {
       "id": "QD-05",
@@ -116,7 +116,7 @@
       "result": "PASS",
       "actual": {
         "license": "Creative Commons Attribution license (reuse allowed)",
-        "menuMs": 3685,
+        "menuMs": 4881,
         "listings": 1,
         "playing": [
           "360x640",
@@ -160,7 +160,7 @@
         ],
         "buttons": 1
       },
-      "ms": 7543
+      "ms": 8712
     },
     {
       "id": "QD-05 QD-02",
@@ -172,9 +172,9 @@
           "0x0"
         ],
         "formatId": "ytdlp-137",
-        "jobId": "f4583bcafbda4b796399de59"
+        "jobId": "e8b3a0544a04f5469d750df0"
       },
-      "ms": 264
+      "ms": 292
     },
     {
       "id": "QD-05 AV-02",
@@ -211,7 +211,7 @@
           "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                              16, cabb50233fa5538a610abfe04caaa74502e99d0bbee694f437026906bf1f1568\n#software: Lavf63.16.100\n#tb 0: 1/44100\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 44100\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,      272323, 60cb6375234e4295ddb73413172fd9c464d923b52b21250bb6203ce7874dc918"
         }
       },
-      "ms": 9346
+      "ms": 9259
     },
     {
       "id": "BL-02 HL-01",
@@ -226,7 +226,7 @@
           "360×640 · 30 fps · h264 · with sound · 577 kbps · about 3.0 MB"
         ]
       },
-      "ms": 7561
+      "ms": 6486
     },
     {
       "id": "BL-02 HD-02",
@@ -241,7 +241,7 @@
           "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                               2, b65f22439176f7827a0d82a66b34477888f0287450985d8e3dc836d7e32ce79b\n#software: Lavf63.16.100\n#tb 0: 1/48000\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 48000\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,     1523715, 1f3f2f47bf7933d035a710b635811955fd5fa28da26ac63435abce8c3a9c83e0"
         }
       },
-      "ms": 9114
+      "ms": 8414
     },
     {
       "id": "QD-05 AC-06",
@@ -251,7 +251,7 @@
         "changed": true,
         "titled": true
       },
-      "ms": 3035
+      "ms": 3214
     },
     {
       "id": "SETUP-02",
@@ -260,7 +260,7 @@
       "actual": {
         "downloadsKept": 3
       },
-      "ms": 567
+      "ms": 557
     }
   ]
 }

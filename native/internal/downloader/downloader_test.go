@@ -13,7 +13,9 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"testing"
@@ -339,4 +341,75 @@ func TestRangesMustBeCompleteAndFromTheSameFile(t *testing.T) { // CRITICAL-01: 
 		t.Fatal(err)
 	}
 	same(t, p+"3", body)
+}
+
+// A long transfer may outlive many short-lived links. Only refreshes that bring nothing are limited.
+func TestRefreshLimitCountsOnlyWithoutProgress(t *testing.T) { // LT-01
+	uses := map[string]int{}
+	var mu sync.Mutex
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		q := r.URL.Query().Get("t")
+		if uses[q]++; uses[q] > 2 || r.URL.Path == "/never" {
+			w.WriteHeader(403)
+			return
+		}
+		io.WriteString(w, r.URL.Path)
+	}))
+	defer s.Close()
+	n := 0
+	mk := func(last string) *extractor.Track {
+		n++
+		tr := &extractor.Track{FormatID: "f"}
+		for i := range 30 {
+			p := fmt.Sprint("/", i%10)
+			if i == 29 {
+				p = last
+			}
+			tr.Parts = append(tr.Parts, extractor.Part{URL: fmt.Sprintf("%s%s?t=%d", s.URL, p, n)})
+		}
+		return tr
+	}
+	for last, want := range map[string]string{"/9": "<nil>", "/never": "EXPIRED_OR_FORBIDDEN"} {
+		refreshes := 0
+		err := run(t, filepath.Join(t.TempDir(), "x"), mk(last), func(_ *Downloader, r *Request) {
+			r.Refresh = func(context.Context) (*extractor.Track, error) { refreshes++; return mk(last), nil }
+		})
+		if code(err) != want || refreshes > 20 {
+			t.Errorf("%s: %v after %d refreshes, want %s", last, err, refreshes, want)
+		}
+	}
+}
+
+func TestRetryLimitCountsOnlyWithoutProgress(t *testing.T) { // AC-12: a large file over a connection that drops often
+	body := data(12 << 20)
+	var requests atomic.Int64
+	for _, step := range []int{3 << 19, 1 << 10} { // 1.5 MiB per connection is progress, 1 KiB is not
+		requests.Store(0)
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			requests.Add(1)
+			from := 0
+			fmt.Sscanf(r.Header.Get("Range"), "bytes=%d-", &from)
+			w.Header().Set("ETag", `"a"`)
+			w.Header().Set("Content-Length", strconv.Itoa(len(body)-from))
+			if from > 0 {
+				w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", from, len(body)-1, len(body)))
+				w.WriteHeader(206)
+			}
+			w.Write(body[from:min(from+step, len(body))])
+		}))
+		p := filepath.Join(t.TempDir(), "x")
+		err := run(t, p, one(s.URL), nil)
+		s.Close()
+		if step > 1<<20 {
+			if err != nil {
+				t.Errorf("%v after %d requests", err, requests.Load())
+			} else {
+				same(t, p, body)
+			}
+		} else if code(err) != "NETWORK_ERROR" || requests.Load() > 10 {
+			t.Errorf("%v after %d requests", err, requests.Load())
+		}
+	}
 }

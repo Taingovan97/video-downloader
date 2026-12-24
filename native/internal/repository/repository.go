@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"time"
 
 	_ "modernc.org/sqlite"
 
@@ -99,8 +100,13 @@ func scan(s interface{ Scan(...any) error }) (*domain.Job, error) {
 	return &x.Job, nil
 }
 
+// next raises the revision that numbers all changes without gaps.
+func next(tx *sql.Tx, revision *int64) error {
+	return tx.QueryRow("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'revision' RETURNING CAST(value AS INTEGER)").Scan(revision)
+}
+
 func save(tx *sql.Tx, j *domain.Job, insert bool) error {
-	if err := tx.QueryRow("UPDATE meta SET value = CAST(value AS INTEGER) + 1 WHERE key = 'revision' RETURNING CAST(value AS INTEGER)").Scan(&j.Revision); err != nil {
+	if err := next(tx, &j.Revision); err != nil {
 		return err
 	}
 	b, err := json.Marshal(row{*j, j.IdempotencyKey, j.Fingerprint})
@@ -130,6 +136,13 @@ func (r *Repo) Create(j *domain.Job) (out *domain.Job, created bool, err error) 
 		if !errors.As(err, &d) {
 			return err
 		}
+		var n int
+		if err := tx.QueryRow("SELECT COUNT(*) FROM removed WHERE idempotency_key = ?", j.IdempotencyKey).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			return domain.Err("DOWNLOAD_REMOVED", "This download was removed from the list")
+		}
 		out, created = j, true
 		return save(tx, j, true)
 	})
@@ -153,13 +166,13 @@ func (r *Repo) Get(id string) (*domain.Job, error) {
 	return scan(r.db.QueryRow("SELECT data FROM jobs WHERE id = ?", id))
 }
 
-// List returns newest first with the revision and total count of the same moment.
+// List returns running jobs first, then waiting ones, then finished ones, each newest first, with the revision and total count of the same moment.
 func (r *Repo) List(limit, offset int) (jobs []domain.Job, total int, revision int64, err error) {
 	err = r.tx(func(tx *sql.Tx) error {
 		if err := tx.QueryRow("SELECT CAST(value AS INTEGER), (SELECT COUNT(*) FROM jobs) FROM meta WHERE key = 'revision'").Scan(&revision, &total); err != nil {
 			return err
 		}
-		rows, err := tx.Query("SELECT data FROM jobs ORDER BY created_at DESC LIMIT ? OFFSET ?", limit, offset)
+		rows, err := tx.Query("SELECT data FROM jobs ORDER BY CASE WHEN state IN ('COMPLETED','FAILED','CANCELLED') THEN 2 WHEN state IN ('QUEUED','PAUSED','PENDING') THEN 1 ELSE 0 END, created_at DESC, id LIMIT ? OFFSET ?", limit, offset)
 		if err != nil {
 			return err
 		}
@@ -172,6 +185,25 @@ func (r *Repo) List(limit, offset int) (jobs []domain.Job, total int, revision i
 			jobs = append(jobs, *j)
 		}
 		return rows.Err()
+	})
+	return
+}
+
+// Remove deletes jobs in one revision and remembers their keys for 30 days, much longer than any client repeats a request.
+func (r *Repo) Remove(ids []string, now time.Time) (revision int64, err error) {
+	err = r.tx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec("DELETE FROM removed WHERE removed_at < ?", now.AddDate(0, 0, -30).UnixNano()); err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if _, err := tx.Exec("INSERT OR REPLACE INTO removed SELECT idempotency_key, ? FROM jobs WHERE id = ?", now.UnixNano(), id); err != nil {
+				return err
+			}
+			if _, err := tx.Exec("DELETE FROM jobs WHERE id = ?", id); err != nil {
+				return err
+			}
+		}
+		return next(tx, &revision)
 	})
 	return
 }

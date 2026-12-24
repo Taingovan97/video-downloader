@@ -31,18 +31,22 @@ type Request struct {
 	Path     string
 	Refresh  func(context.Context) (*extractor.Track, error) // re-resolves the same format after its URLs expire
 	Progress func(done, total int64)                         // total is 0 when unknown
+	// Resumable reports whether an interrupted transfer could continue. Only called for tracks of one part.
+	Resumable func(bool)
 }
 
 type Downloader struct {
 	Client *http.Client
 	Policy Policy
+	Limit  *Limiter                  // may be nil
 	Wrap   func(io.Writer) io.Writer // test seam for storage faults
 }
 
 const (
 	stall         = 45 * time.Second
 	maxRetryAfter = 2 * time.Minute
-	maxRefreshes  = 5
+	maxRefreshes  = 5       // without new data in between
+	goodProgress  = 1 << 20 // new bytes after which the count of retries starts again
 )
 
 // journal records how much of the file is trustworthy. Bytes after Base belong to part Next and are
@@ -63,6 +67,7 @@ type transfer struct {
 	w    io.Writer
 	j    journal
 	size int64
+	high int64 // most bytes ever held in this run; data fetched twice is not progress
 }
 
 func (d *Downloader) Fetch(ctx context.Context, r Request) error {
@@ -92,11 +97,15 @@ func (d *Downloader) Fetch(ctx context.Context, r Request) error {
 	if err := t.truncate(t.size); err != nil {
 		return err
 	}
-	refreshes := 0
+	refreshes, seen := 0, int64(0)
+	t.high = t.size
 	for t.j.Next < t.j.Parts {
 		err := t.part(ctx)
 		var de *domain.Error
-		if errors.As(err, &de) && de.Code == "EXPIRED_OR_FORBIDDEN" && r.Refresh != nil && refreshes < maxRefreshes {
+		if errors.As(err, &de) && de.Code == "EXPIRED_OR_FORBIDDEN" && r.Refresh != nil && (refreshes < maxRefreshes || t.high > seen) {
+			if t.high > seen {
+				refreshes, seen = 0, t.high
+			}
 			refreshes++
 			before := t.r.Track.Parts[t.j.Next].URL
 			fresh, rerr := r.Refresh(ctx)
@@ -149,7 +158,7 @@ func (t *transfer) save() error {
 
 // part downloads the next part, retrying transient failures with exponential backoff and jitter.
 func (t *transfer) part(ctx context.Context) error {
-	for try := 0; ; try++ {
+	for try, mark := 0, t.high; ; try++ {
 		wait, err := t.attempt(ctx)
 		if err == nil && t.r.Track.CheckParts {
 			err = t.checkPart()
@@ -160,6 +169,9 @@ func (t *transfer) part(ctx context.Context) error {
 		}
 		if ctx.Err() != nil {
 			return context.Cause(ctx)
+		}
+		if t.high-mark >= goodProgress {
+			try, mark = 0, t.high
 		}
 		var de *domain.Error
 		if !errors.As(err, &de) || !de.Retryable || try >= t.d.Policy.MaxRetries {
@@ -278,6 +290,9 @@ func (t *transfer) attempt(parent context.Context) (retryAfter time.Duration, er
 			return 0, err
 		}
 	}
+	if t.r.Resumable != nil && t.j.Parts == 1 {
+		t.r.Resumable(t.j.Validator != "" && (res.StatusCode == 206 || strings.Contains(res.Header.Get("Accept-Ranges"), "bytes")))
+	}
 	total := t.r.Track.Size
 	if total == 0 && t.j.Parts == 1 && want >= 0 {
 		total = t.size + want
@@ -289,11 +304,19 @@ func (t *transfer) attempt(parent context.Context) (retryAfter time.Duration, er
 			watchdog.Reset(stall)
 			m, werr := t.w.Write(buf[:n])
 			t.size, got = t.size+int64(m), got+int64(m)
+			t.high = max(t.high, t.size)
 			if werr != nil {
 				return 0, storage(werr)
 			}
 			if t.r.Progress != nil {
 				t.r.Progress(t.size, total)
+			}
+			if t.d.Limit != nil {
+				watchdog.Stop()
+				if err := t.d.Limit.Wait(parent, m); err != nil {
+					return 0, err
+				}
+				watchdog.Reset(stall)
 			}
 		}
 		if rerr == io.EOF {

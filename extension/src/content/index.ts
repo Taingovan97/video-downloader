@@ -15,7 +15,9 @@ button:hover{background:#eef4ff}button:focus-visible{outline:2px solid #2563eb;o
 
 async function send<T>(m: ContentRequest): Promise<T> {
   let r: { value?: T; error?: ProtocolError } | undefined
-  try { r = await chrome.runtime.sendMessage(m) } catch { /* the extension was reloaded or removed */ }
+  // Chrome may stop the service worker before it answers. Repeating is safe: a download carries the key of its click.
+  // An extension that was reloaded or removed has no ID any more.
+  for (let i = 0; !r && i < 2 && (chrome.runtime as typeof chrome.runtime | undefined)?.id; i++) try { r = await chrome.runtime.sendMessage(m) } catch { /* no answer */ }
   if (!r) throw { code: 'EXTENSION_RELOADED', message: 'StreamCatch was updated. Reload this page.', retryable: false } satisfies ProtocolError
   if (r.error) throw r.error
   return r.value as T
@@ -168,7 +170,7 @@ class Overlay {
     this.text('Starting…', 'starting')
     const audioFormatId = soundFor(meta, f, track)
     try {
-      const { jobId } = await send<{ jobId: string }>({ type: 'DOWNLOAD', url, formatId: f.id, ...(audioFormatId ? { audioFormatId } : {}) })
+      const { jobId } = await send<{ jobId: string }>({ type: 'DOWNLOAD', intent: crypto.getRandomValues(new Uint32Array(4)).join('-'), url, formatId: f.id, ...(audioFormatId ? { audioFormatId } : {}) })
       this.text('Download started. You can close this page.', 'started')
       this.menu?.setAttribute('data-sc-job', jobId)
     } catch (e) { this.fail(e) }

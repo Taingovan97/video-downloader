@@ -1,0 +1,1 @@
+{"v":1,"type":"START_DOWNLOAD","requestId":"r3","payload":{"idempotencyKey":"0b9d7c1e-key","source":{"url":"https://media.example/v.mp4","kind":"direct","thumbnail":"file:///C:/secret.png"},"formatId":"f"}}

@@ -9,15 +9,13 @@ Living checklist. States: NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, BLOC
 | 2. Detection | VERIFIED | AC-01, AC-05, AC-06 and AC-10 on local fixtures; see `VERIFICATION_REPORT.md` for what was not run |
 | 3. Format selection and providers | VERIFIED | CRITICAL-01 and CRITICAL-02, AC-02, AC-03, AC-04, AC-11; YouTube with two real videos. See `VERIFICATION_REPORT.md` for what was not run |
 | 4. Adaptive media | VERIFIED | CRITICAL-03 and CRITICAL-04, AC-08; one real HLS site. See `VERIFICATION_REPORT.md` for what was not run |
-| 5. Durable manager | NOT_STARTED | Next |
-| 6. UI and coverage | NOT_STARTED | |
+| 5. Durable manager | VERIFIED | CRITICAL-05, AC-07, AC-12; also with the installed release build. See `VERIFICATION_REPORT.md` for what was not run |
+| 6. UI and coverage | NOT_STARTED | Next |
 | 7. Release | NOT_STARTED | |
 
-**Next executable step (phase 5):** write failing tests for pause and resume, removing history without deleting files, and the refresh limit on long transfers.
-Then the manager page, and repeat CRITICAL-05 against installed binaries.
+**Next executable step (phase 6):** failing test for the message shown when the native host is missing (AC-09), then the remaining settings (preferred quality, language, container, exclusions, history retention).
 
 ## Carried forward
 
-- Phase 5: refresh limit (5 per stream) that resets after progress, for very long transfers with short-lived links; pause and resume, open file and folder, settings changes, history removal, full manager page, retry intent that survives a service worker restart.
-- Phase 6: Tailwind and shared components, missing-host diagnostics test, accessibility review, overlay for fullscreen players inside shadow roots, exclusion list in settings, preferred quality, language and container, MP3 conversion (labelled), a real video with several sound languages, a real DASH site, sections of different picture size (refused only after the transfer today).
-- Requests that answer `NOT_IMPLEMENTED` today: PAUSE_DOWNLOAD, RESUME_DOWNLOAD, UPDATE_SETTINGS, OPEN_FILE and OPEN_FOLDER.
+- Phase 6: Tailwind and shared components, missing-host diagnostics test, accessibility review, overlay for fullscreen players inside shadow roots, exclusion list in settings, preferred quality, language and container, MP3 conversion (labelled), a real video with several sound languages, a real DASH site, sections of different picture size (refused only after the transfer today), history retention, notifications, focus after an entry is removed.
+- Phase 7: worker start at a fresh sign-in; full disk and power loss on a disposable machine.

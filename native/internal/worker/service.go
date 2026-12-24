@@ -13,8 +13,10 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"streamcatch/internal/domain"
@@ -44,11 +46,13 @@ type Service struct {
 	tools   media.Tools
 	epoch   string
 	release func()
+	limit   *downloader.Limiter
 	ctx     context.Context
 	stop    context.CancelFunc
 	wg      sync.WaitGroup
 
 	mu     sync.Mutex // orders database writes and the events they cause
+	set    settings
 	active map[string]*running
 	subs   map[*client]bool
 
@@ -60,6 +64,9 @@ type Service struct {
 type running struct {
 	cancel     context.CancelCauseFunc
 	publishing bool
+	staging    string
+	bytes      atomic.Int64 // held by the transfer now; the job itself is updated only twice a second
+	discard    bool         // delete the staging data once the writers have stopped
 }
 
 type extraction struct {
@@ -69,7 +76,10 @@ type extraction struct {
 	expires time.Time
 }
 
-var errCancelled = errors.New("cancelled by the user")
+var (
+	errCancelled = errors.New("cancelled by the user")
+	errPaused    = errors.New("paused by the user")
+)
 
 func newID() string { b := make([]byte, 12); rand.Read(b); return hex.EncodeToString(b) }
 
@@ -91,11 +101,13 @@ func New(c Config) (*Service, error) {
 		release()
 		return nil, err
 	}
-	s := &Service{cfg: c, repo: repo, release: release, epoch: newID(), tools: media.Tools{FFmpeg: c.FFmpeg, FFprobe: c.FFprobe},
+	limit := &downloader.Limiter{}
+	s := &Service{cfg: c, repo: repo, release: release, limit: limit, epoch: newID(), tools: media.Tools{FFmpeg: c.FFmpeg, FFprobe: c.FFprobe},
 		reg:    extractor.NewRegistry(extractor.Options{FFprobe: c.FFprobe, YtDlp: c.YtDlp, Node: c.Node}),
-		dl:     &downloader.Downloader{Client: netguard.NewClient(), Policy: c.Policy},
+		dl:     &downloader.Downloader{Client: netguard.NewClient(), Policy: c.Policy, Limit: limit},
 		active: map[string]*running{}, subs: map[*client]bool{}, cache: map[string]*extraction{}, exSlots: make(chan struct{}, 4)}
 	s.ctx, s.stop = context.WithCancel(context.Background())
+	s.loadSettings()
 	if err := s.recover(); err != nil {
 		s.Close()
 		return nil, err
@@ -137,8 +149,9 @@ func (s *Service) Submit(ctx context.Context, r protocol.StartDownload) (*domain
 	}
 	now := time.Now().UTC()
 	j := &domain.Job{ID: newID(), IdempotencyKey: r.IdempotencyKey, Fingerprint: hex.EncodeToString(sum[:]), FormatID: r.FormatID, AudioFormatID: r.AudioFormatID, Container: r.Container,
-		Source: domain.VideoSource{URL: r.Source.URL, Kind: domain.SourceKind(r.Source.Kind), PageURL: r.Source.PageURL, Title: r.Source.Title}, State: domain.Queued, CreatedAt: now, UpdatedAt: now}
+		Source: domain.VideoSource{URL: r.Source.URL, Kind: domain.SourceKind(r.Source.Kind), PageURL: r.Source.PageURL, Title: r.Source.Title, Thumbnail: r.Source.Thumbnail}, State: domain.Queued, CreatedAt: now, UpdatedAt: now}
 	s.mu.Lock()
+	j.Dir = s.set.DownloadDir
 	out, created, err := s.repo.Create(j)
 	if created && err == nil {
 		s.publishLocked("DOWNLOAD_STATUS_CHANGED", out)
@@ -184,12 +197,23 @@ func to(state domain.JobState, f func(*domain.Job)) func(*domain.Job) error {
 		if !domain.CanTransition(j.State, state) {
 			return errState
 		}
-		j.State = state
+		j.State, j.Stage, j.Speed = state, "", 0
 		if f != nil {
 			f(j)
 		}
 		return nil
 	}
+}
+
+// step is update for the runner of a job. A runner that was told to stop must not touch the job any more,
+// because the user may already have started the next attempt.
+func (s *Service) step(ctx context.Context, id, event string, f func(*domain.Job) error) (*domain.Job, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if ctx.Err() != nil {
+		return nil, context.Cause(ctx)
+	}
+	return s.updateLocked(id, event, f)
 }
 
 const statusEvent = "DOWNLOAD_STATUS_CHANGED"
@@ -206,11 +230,110 @@ func (s *Service) Cancel(id string) (*domain.Job, error) {
 		return nil, err
 	}
 	if r != nil {
-		r.cancel(errCancelled) // the runner removes staging once its writers have stopped
+		r.cancel(errCancelled)
+	}
+	s.discardLocked(j)
+	return j, nil
+}
+
+// discardLocked removes the unfinished data of a job, after its writers have stopped.
+func (s *Service) discardLocked(j *domain.Job) {
+	if r := s.active[j.ID]; r != nil {
+		r.discard = true
 	} else {
-		os.RemoveAll(s.staging(id))
+		os.RemoveAll(s.staging(j))
+	}
+}
+
+// Pause stops a transfer and keeps its data. Joining and checking take little time and cannot be paused.
+func (s *Service) Pause(id string) (*domain.Job, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	j, err := s.updateLocked(id, statusEvent, func(j *domain.Job) error {
+		if j.State == domain.Downloading && j.PauseBlocked {
+			return domain.Err("PAUSE_UNSUPPORTED", "This server cannot continue a partial file. Pausing would start the download again from the beginning")
+		}
+		if r := s.active[id]; r != nil && j.State == domain.Downloading {
+			j.BytesDone = max(j.BytesDone, r.bytes.Load())
+		}
+		return to(domain.Paused, nil)(j)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if r := s.active[id]; r != nil {
+		r.cancel(errPaused)
 	}
 	return j, nil
+}
+
+func (s *Service) Resume(id string) (*domain.Job, error) {
+	j, err := s.update(id, statusEvent, func(j *domain.Job) error {
+		if j.State != domain.Paused {
+			return errState
+		}
+		return to(domain.Queued, nil)(j)
+	})
+	if err == nil {
+		s.schedule()
+	}
+	return j, err
+}
+
+// Remove deletes entries from the history. Finished files are never touched. Without an ID it removes all completed jobs.
+func (s *Service) Remove(id string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var jobs []domain.Job
+	if id == "" {
+		var err error
+		if jobs, err = s.repo.InStates(domain.Completed); err != nil {
+			return 0, storageErr(err)
+		}
+	} else {
+		j, err := s.repo.Get(id)
+		if err != nil {
+			return 0, storageErr(err)
+		}
+		if j.State != domain.Completed && j.State != domain.Failed && j.State != domain.Cancelled {
+			return 0, domain.Err("INVALID_STATE", "Cancel this download before removing it")
+		}
+		jobs = []domain.Job{*j}
+	}
+	for part := range slices.Chunk(jobs, 1000) { // each event stays far below the size limit of a message
+		ids := make([]string, len(part))
+		for i := range part {
+			ids[i] = part[i].ID
+			s.discardLocked(&part[i])
+		}
+		revision, err := s.repo.Remove(ids, time.Now())
+		if err != nil {
+			return 0, storageErr(err)
+		}
+		s.broadcastLocked(protocol.Envelope{Type: "DOWNLOAD_REMOVED", Revision: revision}, map[string]any{"jobIds": ids})
+	}
+	return len(jobs), nil
+}
+
+// Open shows a finished file. The path comes from the job, never from the request.
+func (s *Service) Open(id string, reveal bool) error {
+	j, err := s.repo.Get(id)
+	if err != nil {
+		return storageErr(err)
+	}
+	if j.State != domain.Completed {
+		return errState
+	}
+	if st, err := os.Lstat(j.OutputPath); err != nil || !st.Mode().IsRegular() {
+		return domain.Err("FILE_MISSING", "The file was moved, renamed or deleted")
+	}
+	if !slices.Contains([]string{".mp4", ".webm", ".mkv", ".m4a"}, strings.ToLower(filepath.Ext(j.OutputPath))) {
+		return errState
+	}
+	if err := platform.Open(s.cfg.DataDir, j.OutputPath, reveal); err != nil {
+		return &domain.Error{Code: "OPEN_FAILED", Message: "Windows could not open the file. Is there a program for this type?", Cause: err}
+	}
+	return nil
 }
 
 func (s *Service) Retry(id string) (*domain.Job, error) {
@@ -273,7 +396,7 @@ func (s *Service) Extract(ctx context.Context, src domain.VideoSource, refresh b
 func (s *Service) schedule() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.ctx.Err() != nil || len(s.active) >= s.cfg.MaxConcurrent {
+	if s.ctx.Err() != nil || len(s.active) >= s.set.MaxConcurrent {
 		return
 	}
 	queued, err := s.repo.InStates(domain.Queued)
@@ -282,20 +405,24 @@ func (s *Service) schedule() {
 		return
 	}
 	for _, j := range queued {
-		if len(s.active) >= s.cfg.MaxConcurrent {
+		if len(s.active) >= s.set.MaxConcurrent {
 			return
 		}
 		if s.active[j.ID] != nil {
 			continue
 		}
 		ctx, cancel := context.WithCancelCause(s.ctx)
-		s.active[j.ID] = &running{cancel: cancel}
+		r := &running{cancel: cancel, staging: s.staging(&j)}
+		s.active[j.ID] = r
 		s.wg.Add(1)
 		go func() {
 			defer s.wg.Done()
-			s.execute(ctx, j.ID)
+			s.execute(ctx, j.ID, r)
 			cancel(nil)
 			s.mu.Lock()
+			if r.discard {
+				os.RemoveAll(r.staging)
+			}
 			delete(s.active, j.ID)
 			s.mu.Unlock()
 			s.schedule()
@@ -303,18 +430,23 @@ func (s *Service) schedule() {
 	}
 }
 
-func (s *Service) staging(id string) string {
-	return filepath.Join(s.cfg.DownloadDir, ".streamcatch", id)
+func (s *Service) folder(j *domain.Job) string {
+	if j.Dir == "" {
+		return s.cfg.DownloadDir
+	}
+	return j.Dir
+}
+func (s *Service) staging(j *domain.Job) string {
+	return filepath.Join(s.folder(j), ".streamcatch", j.ID)
 }
 
-func (s *Service) execute(ctx context.Context, id string) {
-	err := s.run(ctx, id)
+func (s *Service) execute(ctx context.Context, id string, r *running) {
+	staging := r.staging
+	err := s.run(ctx, id, staging, &r.bytes)
 	switch {
 	case err == nil:
-		os.RemoveAll(s.staging(id))
-	case errors.Is(context.Cause(ctx), errCancelled):
-		os.RemoveAll(s.staging(id))
-	case s.ctx.Err() != nil: // shutdown: recovered on next start
+		os.RemoveAll(staging)
+	case ctx.Err() != nil: // paused, cancelled, or shutdown, which is recovered on the next start
 	default:
 		var d *domain.Error
 		if !errors.As(err, &d) {
@@ -323,39 +455,40 @@ func (s *Service) execute(ctx context.Context, id string) {
 		slog.Warn("job failed", "job", id, "code", d.Code)
 		switch d.Code {
 		case "VERIFICATION_FAILED", "MERGE_FAILED", "UNSUPPORTED_DISCONTINUITY", "UNSUPPORTED_TIMELINE":
-			os.RemoveAll(s.staging(id)) // a retry must not reuse data that cannot become a good file
+			os.RemoveAll(staging) // a retry must not reuse data that cannot become a good file
 		}
-		if _, err := s.update(id, statusEvent, to(domain.Failed, func(j *domain.Job) { j.ErrorCode, j.ErrorMessage, j.Retryable = d.Code, d.Message, d.Retryable })); err != nil && !errors.Is(err, errState) {
+		if _, err := s.step(ctx, id, statusEvent, to(domain.Failed, func(j *domain.Job) { j.ErrorCode, j.ErrorMessage, j.Retryable = d.Code, d.Message, d.Retryable })); err != nil && !errors.Is(err, errState) && ctx.Err() == nil {
 			slog.Error("failure not recorded", "job", id, "error", err)
 		}
 	}
 }
 
-func (s *Service) extractWithRetry(ctx context.Context, src domain.VideoSource) (*extractor.VideoMetadata, error) {
+func (s *Service) extractWithRetry(ctx context.Context, src domain.VideoSource, p downloader.Policy) (*extractor.VideoMetadata, error) {
 	for try := 0; ; try++ {
 		m, err := s.reg.Extract(ctx, src)
 		var d *domain.Error
-		if err == nil || !errors.As(err, &d) || !d.Retryable || try >= s.cfg.Policy.MaxRetries {
+		if err == nil || !errors.As(err, &d) || !d.Retryable || try >= p.MaxRetries {
 			return m, err
 		}
 		select {
 		case <-ctx.Done():
 			return nil, context.Cause(ctx)
-		case <-time.After(min(s.cfg.Policy.Base<<try, s.cfg.Policy.Max)):
+		case <-time.After(min(p.Base<<try, p.Max)):
 		}
 	}
 }
 
-func (s *Service) run(ctx context.Context, id string) error {
-	j, err := s.update(id, statusEvent, to(domain.Extracting, func(j *domain.Job) { j.Attempts++ }))
+func (s *Service) run(ctx context.Context, id, dir string, held *atomic.Int64) error {
+	j, err := s.step(ctx, id, statusEvent, to(domain.Extracting, func(j *domain.Job) { j.Attempts++; j.PauseBlocked = false }))
 	if err != nil {
 		return err
 	}
-	dir := s.staging(id)
+	dl := *s.dl
+	dl.Policy.MaxRetries = s.Settings().MaxRetries
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return &domain.Error{Code: "STORAGE_ERROR", Message: "The download folder cannot be written", Cause: err}
 	}
-	meta, err := s.extractWithRetry(ctx, j.Source)
+	meta, err := s.extractWithRetry(ctx, j.Source, dl.Policy)
 	if err != nil {
 		return err
 	}
@@ -363,10 +496,10 @@ func (s *Service) run(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	if err := s.checkSpace(meta, plan); err != nil {
+	if err := s.checkSpace(s.folder(j), meta, plan); err != nil {
 		return err
 	}
-	if _, err := s.update(id, statusEvent, to(domain.Downloading, func(j *domain.Job) {
+	if _, err := s.step(ctx, id, statusEvent, to(domain.Downloading, func(j *domain.Job) {
 		if j.Plan = *plan; meta.Kind == domain.KindProvider && meta.Title != "" {
 			j.Source.Title = meta.Title // a page title carries the site's name and counters
 		}
@@ -391,6 +524,7 @@ func (s *Service) run(ctx context.Context, id string) error {
 		planned += size
 	}
 	var last time.Time
+	var speed float64
 	for _, fid := range ids {
 		track, err := meta.Track(ctx, fid)
 		if err != nil {
@@ -407,9 +541,10 @@ func (s *Service) run(ctx context.Context, id string) error {
 			}
 			lanes[name] = append(lanes[name], media.Section{Path: path, Timing: track.Timing(k)})
 			var done int64
-			err = s.dl.Fetch(ctx, downloader.Request{Track: track.Piece(k), Path: path,
+			from := int64(-1) // bytes at the previous report, -1 = first report of this file
+			err = dl.Fetch(ctx, downloader.Request{Track: track.Piece(k), Path: path,
 				Refresh: func(ctx context.Context) (*extractor.Track, error) {
-					m, err := s.extractWithRetry(ctx, j.Source)
+					m, err := s.extractWithRetry(ctx, j.Source, dl.Policy)
 					if err != nil {
 						return nil, err
 					}
@@ -423,24 +558,46 @@ func (s *Service) run(ctx context.Context, id string) error {
 					track = fresh // later sections use the new links as well
 					return fresh.Piece(k), nil
 				},
+				Resumable: func(ok bool) {
+					s.step(ctx, id, "DOWNLOAD_PROGRESS", func(j *domain.Job) error {
+						if j.PauseBlocked == !ok {
+							return errState // nothing to store
+						}
+						j.PauseBlocked = !ok
+						return nil
+					})
+				},
 				Progress: func(n, total int64) {
 					done = n
-					if time.Since(last) < 500*time.Millisecond {
+					held.Store(base + n)
+					if from >= 0 && n < from {
+						from = n // started again
+					}
+					since := time.Since(last)
+					if from >= 0 && since < 500*time.Millisecond {
 						return
 					}
-					last = time.Now()
+					if from >= 0 {
+						now := float64(n-from) / since.Seconds()
+						if speed == 0 {
+							speed = now
+						}
+						speed += (now - speed) * .3
+					}
+					last, from = time.Now(), n
 					if len(ids) > 1 {
 						total = planned
 					}
-					s.update(id, "DOWNLOAD_PROGRESS", func(j *domain.Job) error {
+					s.step(ctx, id, "DOWNLOAD_PROGRESS", func(j *domain.Job) error {
 						if j.State != domain.Downloading {
 							return errState
 						}
-						j.BytesDone, j.BytesTotal = base+n, total
+						j.BytesDone, j.BytesTotal, j.Stage, j.Speed = base+n, total, name, int64(speed)
 						return nil
 					})
 				}})
 			if err != nil {
+				s.step(ctx, id, "DOWNLOAD_PROGRESS", func(j *domain.Job) error { j.BytesDone = base + done; return nil })
 				return err
 			}
 			if st, err := os.Stat(path); err == nil {
@@ -455,7 +612,7 @@ func (s *Service) run(ctx context.Context, id string) error {
 	}
 	setBytes := func(j *domain.Job) { j.BytesDone, j.BytesTotal = base, base }
 	if !plan.KeepOriginal {
-		if _, err := s.update(id, statusEvent, to(domain.Merging, setBytes)); err != nil {
+		if _, err := s.step(ctx, id, statusEvent, to(domain.Merging, setBytes)); err != nil {
 			return err
 		}
 		final = filepath.Join(dir, "final."+plan.OutputFormat)
@@ -470,7 +627,7 @@ func (s *Service) run(ctx context.Context, id string) error {
 			return err
 		}
 	}
-	if _, err := s.update(id, statusEvent, to(domain.Verifying, setBytes)); err != nil {
+	if _, err := s.step(ctx, id, statusEvent, to(domain.Verifying, setBytes)); err != nil {
 		return err
 	}
 	if err := s.tools.Verify(ctx, final, plan); err != nil {
@@ -479,7 +636,7 @@ func (s *Service) run(ctx context.Context, id string) error {
 	return s.publishFile(ctx, id, final, plan)
 }
 
-func (s *Service) checkSpace(m *extractor.VideoMetadata, p *domain.DownloadPlan) error {
+func (s *Service) checkSpace(dir string, m *extractor.VideoMetadata, p *domain.DownloadPlan) error {
 	need := int64(16 << 20)
 	for _, f := range m.Formats {
 		if f.ID == p.VideoFormatID || f.ID == p.AudioFormatID {
@@ -493,7 +650,7 @@ func (s *Service) checkSpace(m *extractor.VideoMetadata, p *domain.DownloadPlan)
 	if !p.KeepOriginal {
 		need *= 2 // streams and combined file exist together until verification succeeds
 	}
-	free, err := s.cfg.FreeBytes(s.cfg.DownloadDir)
+	free, err := s.cfg.FreeBytes(dir)
 	if err == nil && free < uint64(need) {
 		return domain.Err("STORAGE_FULL", fmt.Sprintf("About %d MB are needed in the download folder", need>>20))
 	}
@@ -528,7 +685,7 @@ func (s *Service) outputName(j *domain.Job, p *domain.DownloadPlan, n int) strin
 	if n > 0 {
 		label += fmt.Sprintf(" (%d)", n+1)
 	}
-	return filepath.Join(s.cfg.DownloadDir, fmt.Sprintf("%s [%s].%s", domain.SafeFileName(j.Source.Title), label, p.OutputFormat))
+	return filepath.Join(s.folder(j), fmt.Sprintf("%s [%s].%s", domain.SafeFileName(j.Source.Title), label, p.OutputFormat))
 }
 
 // publishFile records the intended path and checksum before renaming, so a crash at any point can be reconciled.
@@ -586,14 +743,14 @@ func (s *Service) recover() error {
 				if _, err := s.update(j.ID, statusEvent, to(domain.Completed, nil)); err != nil {
 					return err
 				}
-				os.RemoveAll(s.staging(j.ID))
+				os.RemoveAll(s.staging(&j))
 				continue
 			}
-			names, _ := filepath.Glob(filepath.Join(s.staging(j.ID), "*.*"))
+			names, _ := filepath.Glob(filepath.Join(s.staging(&j), "*.*"))
 			done := false
 			for _, f := range names {
 				if !strings.HasSuffix(f, ".journal") && s.matches(f, &j) && s.moveIntoPlace(j.ID, f, &j.Plan, j.OutputSHA256, j.OutputSize) == nil {
-					os.RemoveAll(s.staging(j.ID))
+					os.RemoveAll(s.staging(&j))
 					done = true
 					break
 				}
@@ -606,7 +763,12 @@ func (s *Service) recover() error {
 			return err
 		}
 	}
-	return nil
+	// A crash can come between the end of a job and the removal of its data.
+	done, err := s.repo.InStates(domain.Completed, domain.Cancelled)
+	for i := range done {
+		os.RemoveAll(s.staging(&done[i]))
+	}
+	return err
 }
 
 func (s *Service) matches(path string, j *domain.Job) bool {

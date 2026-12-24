@@ -36,10 +36,11 @@ type Envelope struct {
 
 // Source and StartDownload mirror shared/protocol/schema.json.
 type Source struct {
-	URL     string `json:"url"`
-	Kind    string `json:"kind"`
-	PageURL string `json:"pageUrl,omitempty"`
-	Title   string `json:"title,omitempty"`
+	URL       string `json:"url"`
+	Kind      string `json:"kind"`
+	PageURL   string `json:"pageUrl,omitempty"`
+	Title     string `json:"title,omitempty"`
+	Thumbnail string `json:"thumbnail,omitempty"`
 }
 type StartDownload struct {
 	IdempotencyKey string `json:"idempotencyKey"`
@@ -50,8 +51,8 @@ type StartDownload struct {
 }
 
 var Requests = []string{"GET_STATUS", "CHECK_DEPENDENCIES", "EXTRACT_VIDEO", "LIST_FORMATS", "START_DOWNLOAD", "PAUSE_DOWNLOAD", "RESUME_DOWNLOAD",
-	"CANCEL_DOWNLOAD", "RETRY_DOWNLOAD", "GET_DOWNLOADS", "GET_DOWNLOAD_DETAILS", "GET_SETTINGS", "UPDATE_SETTINGS", "OPEN_FILE", "OPEN_FOLDER"}
-var Events = []string{"DOWNLOAD_PROGRESS", "DOWNLOAD_STATUS_CHANGED", "WORKER_CONNECTION_CHANGED"}
+	"CANCEL_DOWNLOAD", "RETRY_DOWNLOAD", "REMOVE_DOWNLOAD", "CLEAR_COMPLETED", "GET_DOWNLOADS", "GET_DOWNLOAD_DETAILS", "GET_SETTINGS", "UPDATE_SETTINGS", "OPEN_FILE", "OPEN_FOLDER"}
+var Events = []string{"DOWNLOAD_PROGRESS", "DOWNLOAD_STATUS_CHANGED", "DOWNLOAD_REMOVED", "WORKER_CONNECTION_CHANGED"}
 
 // ReadFrame returns io.EOF only at a clean message boundary.
 func ReadFrame(r io.Reader) ([]byte, error) {
@@ -131,6 +132,9 @@ func ParseStart(p json.RawMessage) (*StartDownload, *Error) {
 	}
 	if !strings.HasPrefix(s.Source.URL, "https://") && !strings.HasPrefix(s.Source.URL, "http://") || len(s.Source.URL) > 8192 {
 		return nil, bad("source.url must be an http(s) URL")
+	}
+	if t := s.Source.Thumbnail; len(s.Source.PageURL) > 8192 || utf8.RuneCountInString(s.Source.Title) > 1000 || len(t) > 2048 || t != "" && !strings.HasPrefix(t, "https://") && !strings.HasPrefix(t, "http://") {
+		return nil, bad("Invalid page address, title or thumbnail")
 	}
 	if !slices.Contains([]string{"unknown", "direct", "hls", "dash", "provider"}, s.Source.Kind) || s.FormatID == "" ||
 		!slices.Contains([]string{"", "mp4", "webm", "mkv", "m4a"}, s.Container) {

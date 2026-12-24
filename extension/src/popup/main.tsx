@@ -1,30 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { groupFormats, labelIn, soundFor, soundtracks } from '../detection/logic'
-import type { Job, Metadata, PageItem, PageState, PopupRequest, ProtocolError, View } from '../types'
+import { groupFormats, labelIn, shortList, soundFor, soundtracks } from '../detection/logic'
+import { ask, clock, JobRow } from '../downloads/JobRow'
+import type { Metadata, PageItem, PageState, View } from '../types'
 import './popup.css'
 
-async function ask<T>(m: PopupRequest): Promise<T> {
-  const r = await chrome.runtime.sendMessage<PopupRequest, { value?: T; error?: ProtocolError }>(m)
-  if (r.error) throw new Error(r.error.message)
-  return r.value as T
-}
-const mb = (n: number) => `${(n / 1_048_576).toFixed(1)} MB`
-const ACTIVE = new Set(['QUEUED', 'EXTRACTING', 'DOWNLOADING', 'MERGING', 'VERIFYING'])
-
-function JobRow({ job, act }: { job: Job; act: (a: 'CANCEL_DOWNLOAD' | 'RETRY_DOWNLOAD', id: string) => void }) {
-  const active = ACTIVE.has(job.state)
-  return <li data-job={job.id} data-state={job.state} data-bytes={job.bytesDone}>
-    <p>{job.source.title || 'Untitled video'}</p>
-    <p className="muted">{job.state.toLowerCase()} · {mb(job.bytesDone)}{job.bytesTotal ? ` of ${mb(job.bytesTotal)}` : ''}</p>
-    {active && <progress aria-label="Progress" {...(job.state === 'DOWNLOADING' && job.bytesTotal ? { value: job.bytesDone, max: job.bytesTotal } : {})} />}
-    {job.errorMessage && <p className="error">{job.errorMessage}</p>}
-    {active && <button onClick={() => act('CANCEL_DOWNLOAD', job.id)}>Cancel</button>}
-    {(job.state === 'FAILED' || job.state === 'CANCELLED') && <button onClick={() => act('RETRY_DOWNLOAD', job.id)}>Retry</button>}
-  </li>
-}
-
-const clock = (s: number) => new Date(Math.round(s) * 1000).toISOString().slice(s >= 3600 ? 11 : 14, 19)
 
 function Item({ item, report }: { item: PageItem; report: (e: unknown) => void }) {
   const [loaded, setLoaded] = useState<Metadata>()
@@ -57,13 +37,21 @@ function Item({ item, report }: { item: PageItem; report: (e: unknown) => void }
   </li>
 }
 
+/** Shows the manager, reusing its tab if it is open. */
+async function openManager() {
+  const url = chrome.runtime.getURL('downloads.html')
+  const [open] = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB], documentUrls: [url] })
+  if (open) { await chrome.tabs.update(open.tabId, { active: true }); await chrome.windows.update(open.windowId, { focused: true }) } else await chrome.tabs.create({ url })
+  window.close()
+}
+
 function App() {
   const [view, setView] = useState<View | null>(null)
   const [page, setPage] = useState<PageState>()
   const [tab, setTab] = useState<chrome.tabs.Tab>()
   const [granted, setGranted] = useState(true)
   const [error, setError] = useState('')
-  const report = (e: unknown) => { setError(e instanceof Error ? e.message : 'Something went wrong.') }
+  const report = (e: unknown) => { setError(e === undefined ? '' : e instanceof Error ? e.message : 'Something went wrong.') }
   const web = tab?.url && /^https?:/.test(tab.url) ? new URL(tab.url) : null
   const load = async (tabId: number, examine?: 'missing' | 'all') => { setPage(await ask<PageState>({ type: 'POPUP_STATE', tabId, ...(examine ? { examine } : {}) })) }
 
@@ -111,8 +99,10 @@ function App() {
       </>}
     </section>}
     <h2>Downloads</h2>
-    {view?.jobs.length ? <ul>{view.jobs.map(j => <JobRow key={j.id} job={j} act={(a, jobId) => void ask({ type: 'JOB_ACTION', action: a, jobId }).catch(report)} />)}</ul>
+    {view?.notice && <p className="error" role="alert">{view.notice}</p>}
+    {view?.jobs.length ? <ul>{shortList(view.jobs).map(j => <JobRow key={j.id} job={j} report={report} />)}</ul>
       : <p className="muted">No downloads yet. Use the button on a video to start one.</p>}
+    <button data-sc="manager" onClick={() => { openManager().catch(report) }}>All downloads and settings</button>
   </main>
 }
 createRoot(document.getElementById('root')!).render(<App />)

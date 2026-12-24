@@ -1,0 +1,125 @@
+{
+  "suite": "manager",
+  "started": "2026-12-24T14:50:08.664Z",
+  "finished": "2026-12-24T14:51:02.591Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "Chrome/159.0.8154.113",
+    "ffmpeg": "gyan.dev 9.1 essentials",
+    "treeHash": "a7991b14542778fb"
+  },
+  "results": [
+    {
+      "id": "PG-01",
+      "title": "Popup opens the manager, which shows stage, size, speed and remaining time",
+      "result": "PASS",
+      "actual": {
+        "status": "Downloading · 1080p · 1.5 MB of 118.1 MB · 3.0 MB/s · 00:39 left"
+      },
+      "ms": 1779
+    },
+    {
+      "id": "PR-01",
+      "title": "Pause stops the transfer; Resume continues it, also after a crash of the worker and an exit of Chrome",
+      "result": "PASS",
+      "actual": {
+        "pausedAt": 9109504,
+        "continuedWith": "bytes=9273344-",
+        "served": 130120557,
+        "size": 123796333
+      },
+      "ms": 15287
+    },
+    {
+      "id": "PR-03",
+      "title": "Pause is disabled with a reason if the server cannot continue a file",
+      "result": "PASS",
+      "actual": {
+        "reason": "This server cannot continue a partial file, so the download cannot be paused."
+      },
+      "ms": 7967
+    },
+    {
+      "id": "QU-01",
+      "title": "Queue: two at once by default, more after a change, oldest first",
+      "result": "PASS",
+      "actual": {
+        "before": "DDQQQ",
+        "raisedTo4": "DDDDQ"
+      },
+      "ms": 4528
+    },
+    {
+      "id": "QU-03",
+      "title": "Speed limit applies to a running transfer, for all together",
+      "result": "PASS",
+      "actual": {
+        "measuredKBs": 957,
+        "refused": "Enter the full path of a folder on this computer that can be written, for example D:\\Videos"
+      },
+      "ms": 7729
+    },
+    {
+      "id": "AC-12",
+      "title": "Exhausted retries show the reason and Retry, which continues the same job",
+      "result": "PASS",
+      "actual": {
+        "error": "HTTP_503 The server answered HTTP 503",
+        "continuedWith": "bytes=7700480-"
+      },
+      "ms": 8619
+    },
+    {
+      "id": "OP-01",
+      "title": "Open and Show in folder use the file of the job",
+      "result": "PASS",
+      "actual": "recorded by the fixture build, which starts no programs",
+      "ms": 459
+    },
+    {
+      "id": "HI-01",
+      "title": "Removing entries keeps the files",
+      "result": "PASS",
+      "actual": {
+        "removed": 4,
+        "filesKept": 4
+      },
+      "ms": 259
+    },
+    {
+      "id": "HI-02",
+      "title": "A long history loads in parts; an old unfinished job stays visible",
+      "result": "PASS",
+      "actual": {
+        "total": 69
+      },
+      "ms": 829
+    },
+    {
+      "id": "LT-02",
+      "title": "A click survives the end of the service worker while the download worker is away: one job",
+      "result": "PASS",
+      "actual": {
+        "newJobs": 1
+      },
+      "ms": 3829
+    },
+    {
+      "id": "LC-06",
+      "title": "No unfinished data remains",
+      "result": "PASS",
+      "actual": "0",
+      "ms": 171
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall removes the program and registration and keeps downloads",
+      "result": "PASS",
+      "actual": {
+        "downloadsKept": 5
+      },
+      "ms": 576
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+      Tests  13 failed | 1 passed (14)
+     × counts a new job, not an update 6ms
+     × divides 0ms
+     × does not start old requests, which nobody expects any more 0ms
+     × keeps every unfinished job in the short list of the popup 0ms
+     × loads pages until the wanted number is reached 1ms
+     × needs size and speed 0ms
+     × never shows a negative time 0ms
+     × removes jobs in one revision and counts those not loaded 0ms
+     × repeats a request whose service worker was stopped, with the same key 1005ms
+     × shows running, then waiting, then finished jobs, newest first 0ms
+     × starts again if the list changed between two pages 1015ms
+     × takes a new snapshot for an older job that was not loaded 1ms
+     × tells the user if the repetition fails 0ms
+ FAIL  tests/jobs.test.ts > job list (HI-01, HI-02) > counts a new job, not an update
+ FAIL  tests/jobs.test.ts > job list (HI-01, HI-02) > keeps every unfinished job in the short list of the popup
+ FAIL  tests/jobs.test.ts > job list (HI-01, HI-02) > removes jobs in one revision and counts those not loaded
+ FAIL  tests/jobs.test.ts > job list (HI-01, HI-02) > shows running, then waiting, then finished jobs, newest first
+ FAIL  tests/jobs.test.ts > job list (HI-01, HI-02) > takes a new snapshot for an older job that was not loaded
+ FAIL  tests/jobs.test.ts > remaining time (PG-01) > divides
+ FAIL  tests/jobs.test.ts > remaining time (PG-01) > needs size and speed
+ FAIL  tests/jobs.test.ts > remaining time (PG-01) > never shows a negative time
+ FAIL  tests/jobs.test.ts > requests that outlive the service worker (LT-02) > does not start old requests, which nobody expects any more
+ FAIL  tests/jobs.test.ts > requests that outlive the service worker (LT-02) > repeats a request whose service worker was stopped, with the same key
+ FAIL  tests/jobs.test.ts > requests that outlive the service worker (LT-02) > tells the user if the repetition fails
+ FAIL  tests/jobs.test.ts > snapshots of long lists (HI-02) > loads pages until the wanted number is reached
+ FAIL  tests/jobs.test.ts > snapshots of long lists (HI-02) > starts again if the list changed between two pages
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [] to have a length of 50 but got +0
+AssertionError: expected { revision: 3, jobs: [ …(2) ], …(1) } to match object { total: 2, revision: 3 }
+AssertionError: expected +0 to be 1 // Object.is equality
+AssertionError: expected 1 to be greater than 2
+AssertionError: expected 'applied' to be 'gap' // Object.is equality
+TypeError: (intermediate value).repeatPending is not a function
+TypeError: applyRemoval is not a function
+TypeError: c.repeatPending is not a function
+TypeError: displayOrder is not a function
+TypeError: remaining is not a function
+TypeError: shortList is not a function

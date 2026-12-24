@@ -19,6 +19,7 @@ import (
 const (
 	maxClients  = 32
 	maxInFlight = 16
+	maxList     = protocol.MaxMessage - 64<<10
 )
 
 var Version = "0.1.0"
@@ -39,14 +40,15 @@ func (c *client) close() { c.once.Do(func() { close(c.gone); c.conn.Close() }) }
 type jobView struct {
 	domain.Job
 	Source struct {
-		Title   string `json:"title"`
-		PageURL string `json:"pageUrl"`
+		Title     string `json:"title"`
+		PageURL   string `json:"pageUrl"`
+		Thumbnail string `json:"thumbnail,omitempty"`
 	} `json:"source"`
 }
 
 func view(j *domain.Job) jobView {
 	v := jobView{Job: *j}
-	v.Source.Title, v.Source.PageURL = j.Source.Title, j.Source.PageURL
+	v.Source.Title, v.Source.PageURL, v.Source.Thumbnail = j.Source.Title, j.Source.PageURL, j.Source.Thumbnail
 	return v
 }
 
@@ -60,10 +62,14 @@ func envelope(e protocol.Envelope, payload any) []byte {
 }
 
 func (s *Service) publishLocked(event string, j *domain.Job) {
+	s.broadcastLocked(protocol.Envelope{Type: event, JobID: j.ID, Revision: j.Revision}, map[string]any{"job": view(j)})
+}
+
+func (s *Service) broadcastLocked(e protocol.Envelope, payload any) {
 	if len(s.subs) == 0 {
 		return
 	}
-	b := envelope(protocol.Envelope{Type: event, JobID: j.ID, Revision: j.Revision}, map[string]any{"job": view(j)})
+	b := envelope(e, payload)
 	for c := range s.subs {
 		select {
 		case c.out <- b:
@@ -183,6 +189,18 @@ func (s *Service) dispatch(ctx context.Context, c *client, e *protocol.Envelope,
 		return job(s.Cancel(e.JobID))
 	case "RETRY_DOWNLOAD":
 		return job(s.Retry(e.JobID))
+	case "PAUSE_DOWNLOAD":
+		return job(s.Pause(e.JobID))
+	case "RESUME_DOWNLOAD":
+		return job(s.Resume(e.JobID))
+	case "REMOVE_DOWNLOAD", "CLEAR_COMPLETED":
+		if (e.Type == "REMOVE_DOWNLOAD") != (e.JobID != "") {
+			return nil, invalid
+		}
+		n, err := s.Remove(e.JobID)
+		return map[string]any{"removed": n}, err
+	case "OPEN_FILE", "OPEN_FOLDER":
+		return map[string]any{}, s.Open(e.JobID, e.Type == "OPEN_FOLDER")
 	case "GET_DOWNLOAD_DETAILS":
 		return job(s.Job(e.JobID))
 	case "GET_DOWNLOADS":
@@ -202,9 +220,13 @@ func (s *Service) dispatch(ctx context.Context, c *client, e *protocol.Envelope,
 		}
 		s.subs[c] = true
 		reply.Revision = rev
-		views := make([]jobView, len(jobs))
+		views, size := []json.RawMessage{}, 0
 		for i := range jobs {
-			views[i] = view(&jobs[i])
+			b, _ := json.Marshal(view(&jobs[i]))
+			if size += len(b) + 1; size > maxList && i > 0 {
+				break // the client asks for the rest
+			}
+			views = append(views, b)
 		}
 		// The reply is queued before the lock is released, so no event can overtake it.
 		select {
@@ -214,7 +236,9 @@ func (s *Service) dispatch(ctx context.Context, c *client, e *protocol.Envelope,
 			return nil, domain.Err("BUSY", "Too many unread messages")
 		}
 	case "GET_SETTINGS":
-		return map[string]any{"downloadDir": s.cfg.DownloadDir, "maxConcurrent": s.cfg.MaxConcurrent, "maxRetries": s.cfg.Policy.MaxRetries}, nil
+		return s.Settings(), nil
+	case "UPDATE_SETTINGS":
+		return s.ChangeSettings(e.Payload)
 	}
 	return nil, domain.Err("NOT_IMPLEMENTED", e.Type+" is not available in this version")
 }

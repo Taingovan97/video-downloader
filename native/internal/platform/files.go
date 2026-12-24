@@ -46,3 +46,27 @@ func Lock(dir string) (release func(), err error) {
 	}
 	return func() { f.Close() }, nil
 }
+
+// LocalFolder creates a folder on a drive of this computer and checks that files can be written there.
+func LocalFolder(dir string) (string, error) {
+	dir = filepath.Clean(dir)
+	if v := filepath.VolumeName(dir); !filepath.IsAbs(dir) || len(v) != 2 || v[1] != ':' {
+		return "", errors.New("not a full path on a local drive")
+	}
+	root, err := windows.UTF16PtrFromString(dir[:3])
+	if err != nil {
+		return "", err
+	}
+	if t := windows.GetDriveType(root); t == windows.DRIVE_REMOTE || t == windows.DRIVE_NO_ROOT_DIR {
+		return "", errors.New("not a local drive")
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	f, err := os.CreateTemp(dir, ".streamcatch-*")
+	if err != nil {
+		return "", err
+	}
+	f.Close()
+	return dir, os.Remove(f.Name())
+}

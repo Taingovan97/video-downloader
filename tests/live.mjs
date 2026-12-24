@@ -2,7 +2,7 @@
 // Attribution licence. Expected values come from separate yt-dlp and ffprobe runs, not from the software under test.
 // Results depend on the network and the provider and are reported apart from local results. No address is written to the log.
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { Lab, PageView, ROOT, ensure, equal, path, run, sleep, until } from './lib.mjs'
+import { Lab, PageView, ROOT, ensure, equal, path, run, siteInfo, sleep, until } from './lib.mjs'
 
 const lab = await Lab.create('live', 'release', { extension: 'release', sites: ['https://www.youtube.com/*', 'https://peertube.tv/*'] })
 const tool = n => path.join(ROOT, 'tools', `${n}.exe`)
@@ -83,7 +83,7 @@ async function check(v) {
 async function generic({ host, id }) {
   let q, d, truth
   await lab.test('BL-02 HL-01', 'PeerTube: an unknown site with an HLS player offers exactly its qualities', async () => {
-    truth = await (await fetch(`${host}/api/v1/videos/${id}`)).json()
+    truth = await siteInfo(`${host}/api/v1/videos/${id}`)
     ensure(/^CC BY( |$)|^Attribution$/.test(truth.licence?.label ?? ''), `licence is ${truth.licence?.label}`)
     const p = await lab.browser.newPage()
     await p.goto(`${host}/w/${id}`, { waitUntil: 'domcontentloaded' })

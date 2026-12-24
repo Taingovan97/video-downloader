@@ -175,7 +175,7 @@ func TestSectionsThatCannotBeJoinedAreRejected(t *testing.T) { // HD-03, AC-08
 			if j.ErrorCode != c.want || len(l.finals()) != 0 {
 				t.Errorf("code %s (%s), want %s; files %v", j.ErrorCode, j.ErrorMessage, c.want, l.finals())
 			}
-			if _, err := os.Stat(l.staging(j.ID)); !os.IsNotExist(err) {
+			if _, err := os.Stat(l.staging(j)); !os.IsNotExist(err) {
 				t.Error("data that cannot be used was left behind")
 			}
 		})

@@ -11,7 +11,11 @@ export interface Envelope { v: 1; type: string; requestId: string; jobId?: strin
 export type JobState = 'PENDING' | 'EXTRACTING' | 'QUEUED' | 'DOWNLOADING' | 'PAUSED' | 'MERGING' | 'VERIFYING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
 export interface Job {
   id: string; state: JobState; attempts: number; bytesDone: number; bytesTotal: number; errorCode?: string; errorMessage?: string; retryable: boolean
-  outputPath?: string; revision: number; createdAt: string; source: { title: string; pageUrl: string }; plan: { width: number; height: number; audioLanguage: string }
+  /** While downloading: the part being fetched and bytes per second. */
+  stage?: 'video' | 'audio'; speed?: number
+  /** The server cannot continue a partial file. */
+  pauseBlocked?: boolean
+  outputPath?: string; revision: number; createdAt: string; source: { title: string; pageUrl: string; thumbnail?: string }; plan: { width: number; height: number; audioLanguage: string; requiresMerge?: boolean }
 }
 
 /** What a content script can say about one player. `mse` means a MediaSource object URL, `blob` a complete readable Blob,
@@ -40,7 +44,7 @@ export type ContentRequest =
   | { type: 'NAVIGATED'; at: number; players: Player[] }
   | { type: 'PLAYERS'; players: Player[]; frames: string[]; manifests: { url: string; at: number }[]; mediaHosts: string[] }
   | { type: 'RESOLVE_PLAYER'; player: Player; refresh?: boolean }
-  | { type: 'DOWNLOAD'; url: string; formatId: string; audioFormatId?: string }
+  | { type: 'DOWNLOAD'; /** Identifies the click, so a repeated message cannot start a second download. */ intent: string; url: string; formatId: string; audioFormatId?: string }
   | { type: 'DISABLE_SITE' }
 /** Sent to content scripts. */
 export interface SiteState { type: 'SITE_STATE'; enabled: boolean }
@@ -49,7 +53,13 @@ export type PopupRequest =
   | { type: 'POPUP_FORMATS'; documentId: string; url: string }
   | { type: 'POPUP_DOWNLOAD'; documentId: string; url: string; formatId: string; audioFormatId?: string }
   | { type: 'SET_SITE'; tabId: number; enabled: boolean }
-  | { type: 'JOB_ACTION'; action: 'CANCEL_DOWNLOAD' | 'RETRY_DOWNLOAD'; jobId: string }
+  | { type: 'JOB_ACTION'; action: JobAction; jobId: string }
+  | { type: 'CLEAR_COMPLETED' }
+  | { type: 'MORE_JOBS' }
+  | { type: 'SETTINGS'; /** Without it the settings are only read. */ change?: Partial<WorkerSettings> }
+export type JobAction = 'PAUSE_DOWNLOAD' | 'RESUME_DOWNLOAD' | 'CANCEL_DOWNLOAD' | 'RETRY_DOWNLOAD' | 'REMOVE_DOWNLOAD' | 'OPEN_FILE' | 'OPEN_FOLDER'
+/** Owned by the worker. `speedLimit` is in bytes per second, 0 = unlimited. */
+export interface WorkerSettings { downloadDir: string; maxConcurrent: number; maxRetries: number; speedLimit: number }
 export interface PageState { enabled: boolean; site: string; busy: boolean; items: PageItem[]; notes: string[]; blockedFrames: string[]; mediaHosts: string[] }
 export interface Health { host: boolean; worker: boolean; error?: ProtocolError }
-export interface View { health: Health; jobs: Job[]; total: number }
+export interface View { health: Health; jobs: Job[]; total: number; /** A problem that no open page has reported. */ notice?: string }

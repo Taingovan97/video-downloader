@@ -1,0 +1,10 @@
+PASS [installed] LC-01 Close the popup during transfer (2106 ms)
+PASS [installed] LC-02 Close the source tab (1831 ms)
+PASS [installed] LC-03 Terminate and wake the service worker (2075 ms)
+PASS [installed] LC-04 Terminate the native host; the open manager reconnects by itself (2538 ms)
+PASS [installed] LC-05 Exit Chrome completely, then reopen it (5259 ms)
+PASS [installed] PR-01 Pause and resume in the manager (6461 ms)
+PASS [installed] LC-06 Kill the worker, restart it: the job continues and the file is correct (9185 ms)
+PASS [installed] LC-07 Identical simultaneous requests give one job; a different one with the same key is refused (1136 ms)
+PASS [installed] SETUP-02 Uninstall removes the program and registration and keeps downloads (569 ms)
+[installed] 9 passed, 0 failed

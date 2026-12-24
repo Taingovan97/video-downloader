@@ -5,7 +5,15 @@ import { providerVideo } from '../providers/youtube'
 import type { Asset, ContentRequest, Doc, Metadata, PageState, PopupRequest, ProtocolError, Resolution, SiteState } from '../types'
 
 const popups = new Set<chrome.runtime.Port>()
-const client = new NativeClient(() => { for (const p of popups) p.postMessage({ type: 'VIEW', view: client.view }) })
+let showing: ReturnType<typeof setTimeout> | undefined
+/** Several jobs report progress at once, so open pages get at most ten updates per second. */
+const client = new NativeClient(() => {
+  showing ??= setTimeout(() => {
+    showing = undefined
+    for (const p of popups) p.postMessage({ type: 'VIEW', view: client.view })
+  }, 100)
+})
+void client.repeatPending()
 
 // --- document registry ---
 
@@ -138,13 +146,16 @@ async function discover(documentId: string): Promise<void> {
   if (d && wantsDiscovery(d) && !busy.has(documentId)) await examine(documentId, 'visible')
 }
 
-async function download(documentId: string, address: string, formatId: string, audioFormatId?: string) {
+async function download(documentId: string, address: string, formatId: string, audioFormatId?: string, intent: string = crypto.randomUUID()) {
   const url = withoutAnchor(address), doc = await read(documentId)
   if (!doc?.offered[url]?.includes(formatId) || audioFormatId && !doc.offered[url].includes(audioFormatId)) {
     throw new RequestError({ code: 'RESELECT_REQUIRED', message: 'Open the menu again and choose a format.', retryable: false })
   }
-  const title = pageItems([[documentId, doc]]).find(i => i.url === url)?.title || doc.title
-  const e = await client.start({ idempotencyKey: crypto.randomUUID(), source: { url, kind: providerVideo(url) ? 'provider' : doc.assets.find(a => a.url === url)?.kind ?? 'unknown', pageUrl: doc.url, title }, formatId, ...(audioFormatId ? { audioFormatId } : {}) })
+  const item = pageItems([[documentId, doc]]).find(i => i.url === url)
+  const title = (item?.title || doc.title).slice(0, 500), picture = item?.poster || item?.meta?.thumbnail || ''
+  const pageUrl = doc.url.length > 2000 ? doc.url.split(/[?#]/)[0]!.slice(0, 2000) : doc.url
+  const thumbnail = /^https?:/.test(picture) && picture.length <= 2048 ? { thumbnail: picture } : {}
+  const e = await client.start({ idempotencyKey: intent, source: { url, kind: providerVideo(url) ? 'provider' : doc.assets.find(a => a.url === url)?.kind ?? 'unknown', pageUrl, title, ...thumbnail }, formatId, ...(audioFormatId ? { audioFormatId } : {}) })
   return { jobId: e.jobId }
 }
 
@@ -269,7 +280,7 @@ async function fromContent(m: ContentRequest, s: PageSender): Promise<unknown> {
       return resolvePlayer(id, m)
     case 'DOWNLOAD':
       await change(id, describe)
-      return download(id, m.url, m.formatId, m.audioFormatId)
+      return download(id, m.url, m.formatId, m.audioFormatId, m.intent)
     case 'DISABLE_SITE':
       return setSite(hostOf(s.tab.url ?? ''), false)
   }
@@ -287,6 +298,12 @@ async function fromPopup(m: PopupRequest): Promise<unknown> {
       return setSite(hostOf((await chrome.tabs.get(m.tabId)).url ?? ''), m.enabled)
     case 'JOB_ACTION':
       return (await client.request(m.action, undefined, m.jobId)).payload
+    case 'CLEAR_COMPLETED':
+      return (await client.request(m.type)).payload
+    case 'MORE_JOBS':
+      return client.more()
+    case 'SETTINGS':
+      return (await (m.change ? client.request('UPDATE_SETTINGS', m.change) : client.request('GET_SETTINGS'))).payload
   }
 }
 
@@ -302,7 +319,7 @@ chrome.runtime.onMessage.addListener((m: ContentRequest | PopupRequest, s, reply
 })
 
 chrome.runtime.onConnect.addListener(port => {
-  if (port.name !== 'popup' || !port.sender?.url?.startsWith(chrome.runtime.getURL(''))) return port.disconnect()
+  if (!['popup', 'downloads'].includes(port.name) || !port.sender?.url?.startsWith(chrome.runtime.getURL(''))) return port.disconnect()
   popups.add(port)
   void client.sync()
   port.onDisconnect.addListener(() => popups.delete(port))

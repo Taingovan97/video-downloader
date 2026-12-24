@@ -1,0 +1,13 @@
+--- FAIL: TestFailedJobShowsWhatHasArrived (0.45s)
+    manager_test.go:585: 3955 bytes shown
+FAIL
+FAIL	streamcatch/internal/worker	0.511s
+FAIL
+--- FAIL: TestPauseStopsTheTransferAndResumeContinuesIt (0.00s)
+    --- FAIL: TestPauseStopsTheTransferAndResumeContinuesIt/restart=true (2.54s)
+        manager_test.go:183: shown 1.490944e+06, on disk differs
+    --- FAIL: TestPauseStopsTheTransferAndResumeContinuesIt/restart=false (2.54s)
+        manager_test.go:183: shown 1.490944e+06, on disk differs
+FAIL
+FAIL	streamcatch/internal/worker	2.559s
+FAIL
