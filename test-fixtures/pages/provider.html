@@ -1,0 +1,28 @@
+<!doctype html><title>YouTube</title>
+<!-- Served by the provider suite under youtube.com addresses. One player element is reused for every video, as on the real site. -->
+<style>body{margin:0;height:3000px}video{width:640px;height:360px;background:#000;display:block}ytd-video-preview video{width:400px;height:225px}</style>
+<div id="movie_player"><video id="v" muted autoplay></video></div>
+<ytd-video-preview><video id="p" muted></video></ytd-video-preview>
+<script>
+async function load(v, seconds) {
+  const ms = new MediaSource()
+  v.src = URL.createObjectURL(ms)
+  await new Promise(r => ms.addEventListener('sourceopen', r, { once: true }))
+  const b = ms.addSourceBuffer('video/mp4; codecs="avc1.4d401f"')
+  for (const f of ['init_1', 'chunk_1_00001', 'chunk_1_00002', 'chunk_1_00003']) {
+    b.appendBuffer(await (await fetch('/fixture/' + f + '.m4s')).arrayBuffer())
+    await new Promise(r => b.addEventListener('updateend', r, { once: true }))
+  }
+  ms.duration = seconds
+}
+/** The address changes first; title and source follow. */
+async function go(path, title) {
+  history.pushState({}, '', path)
+  await new Promise(r => setTimeout(r, 400))
+  document.title = title
+  await load(v, 60)
+}
+const hasVideo = /watch|shorts|embed/.test(location.pathname)
+if (hasVideo) { document.title = '(3) First title - YouTube'; load(v, 102) } else movie_player.remove()
+load(p, 20)
+</script>

@@ -1,0 +1,303 @@
+{
+  "suite": "provider",
+  "started": "2026-12-24T13:01:48.859Z",
+  "finished": "2026-12-24T13:02:05.710Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "Chrome/159.0.8154.113",
+    "ffmpeg": "gyan.dev 9.1 essentials",
+    "treeHash": "9a2240b60d726f74"
+  },
+  "results": [
+    {
+      "id": "QD-05 QD-01",
+      "title": "Watch page: real qualities at 480p playback; one button although a preview is present",
+      "result": "PASS",
+      "actual": [
+        "1080p · 30 fps · h264 · with sound · 3.2 Mbps · 118 MBRecommended",
+        "720p · 30 fps · h264 · with sound · 2.2 Mbps · 58 MB",
+        "480p · 30 fps · h264 · with sound · 1.4 Mbps · 29 MB",
+        "360p · 30 fps · h264 · with sound · 1.1 Mbps · 16 MB",
+        "Audio only · en · aac · 129 kbps · 1.6 MB",
+        "Audio only · vi · aac · 129 kbps · 1.6 MB"
+      ],
+      "ms": 626
+    },
+    {
+      "id": "QD-05 QD-02 AV-03",
+      "title": "Choose 1080p with Vietnamese sound",
+      "result": "PASS",
+      "actual": {
+        "formatId": "ytdlp-137",
+        "jobId": "cabd9a9e32654677af35e80a",
+        "audio": "ytdlp-140-vi"
+      },
+      "ms": 219
+    },
+    {
+      "id": "QD-05 AC-06",
+      "title": "Moving to a Short without reload closes the menu and replaces the entry",
+      "result": "PASS",
+      "actual": {
+        "entry": {
+          "url": "https://www.youtube.com/watch?v=tall_58497_",
+          "kind": "provider",
+          "title": "Second title"
+        },
+        "formatId": "ytdlp-137",
+        "jobId": "e496dd1fdbf459836e1e7392"
+      },
+      "ms": 1617
+    },
+    {
+      "id": "QD-05",
+      "title": "Start page: previews get no button and no entry",
+      "result": "PASS",
+      "ms": 1056
+    },
+    {
+      "id": "QD-04",
+      "title": "Variants of one height share a row and can be expanded",
+      "result": "PASS",
+      "actual": [
+        "720p · 60 fps · h264 · with sound · 2.2 Mbps · 5.5 MBRecommended",
+        "720p · 30 fps · h264 · with sound · 2.2 Mbps · 3.6 MB",
+        "720p · 30 fps · vp9 · with sound · 2.2 Mbps · 1.5 MB",
+        "Audio only · en · aac · 129 kbps · 0.1 MB"
+      ],
+      "ms": 846
+    },
+    {
+      "id": "QD-05 AC-05",
+      "title": "Popup: show formats, choose sound and quality",
+      "result": "PASS",
+      "actual": [
+        "1080p (recommended)",
+        "720p",
+        "480p",
+        "360p",
+        "Audio only · en",
+        "Audio only · vi"
+      ],
+      "ms": 677
+    },
+    {
+      "id": "QD-05 AC-05",
+      "title": "Embedded player in a page of another site",
+      "result": "PASS",
+      "actual": {
+        "formatId": "ytdlp-134",
+        "jobId": "1f1424854b04de44810681d8"
+      },
+      "ms": 838
+    },
+    {
+      "id": "AC-08",
+      "title": "Refused video (PROVIDER_SIGN_IN): clear message, no job",
+      "result": "PASS",
+      "actual": "This video needs an account. StreamCatch does not use your sign-in, so it cannot download it",
+      "ms": 763
+    },
+    {
+      "id": "AC-08",
+      "title": "Refused video (UNSUPPORTED_LIVE): clear message, no job",
+      "result": "PASS",
+      "actual": "Live streams are not supported yet",
+      "ms": 460
+    },
+    {
+      "id": "AC-08",
+      "title": "Refused video (PROTECTED_CONTENT): clear message, no job",
+      "result": "PASS",
+      "actual": "This video is protected by DRM and cannot be downloaded",
+      "ms": 390
+    },
+    {
+      "id": "QD-03",
+      "title": "Verified file: Embedded video at 360x640",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "1f1424854b04de44810681d8",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "ytdlp-134",
+          "audioFormatId": "ytdlp-140-en",
+          "file": "Fixture tall [360x640 en].mp4"
+        },
+        "media": {
+          "Width": 360,
+          "Height": 640,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12,
+          "VideoDuration": 12,
+          "AudioDuration": 12,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1608109.2454015648,
+          "SyncOffset": 0
+        }
+      },
+      "ms": 2170
+    },
+    {
+      "id": "QD-04",
+      "title": "Verified file: 720p VP9 variant",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "a3d90ee4feb49d3ff96494b4",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "ytdlp-247",
+          "audioFormatId": "ytdlp-140-en",
+          "file": "Fixture vars [720p en].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "vp9",
+          "AudioCodec": "aac",
+          "Duration": 8,
+          "VideoDuration": 8,
+          "AudioDuration": 8,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1366183638.8832428,
+          "SyncOffset": 0
+        }
+      },
+      "ms": 2306
+    },
+    {
+      "id": "QD-03 AV-03",
+      "title": "Verified file: 360p with Vietnamese sound from the popup",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "9bf5b4813835d0ed542fa854",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "ytdlp-134",
+          "audioFormatId": "ytdlp-140-vi",
+          "file": "Fixture wide [360p vi].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102,
+          "VideoDuration": 102,
+          "AudioDuration": 102,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 880,
+          "EndTone": 2000,
+          "ToneRatio": 315250.46521019604,
+          "SyncOffset": 0
+        }
+      },
+      "ms": 2753
+    },
+    {
+      "id": "QD-05 QD-02",
+      "title": "Verified file: Short at 1080x1920",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "e496dd1fdbf459836e1e7392",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "ytdlp-137",
+          "audioFormatId": "ytdlp-140-en",
+          "file": "Fixture tall [1080x1920 en].mp4"
+        },
+        "media": {
+          "Width": 1080,
+          "Height": 1920,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12,
+          "VideoDuration": 12,
+          "AudioDuration": 12,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1608109.2454015648,
+          "SyncOffset": 0
+        }
+      },
+      "ms": 2968
+    },
+    {
+      "id": "QD-02 AV-02 AV-03",
+      "title": "Verified file: 1080p with Vietnamese sound",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "cabd9a9e32654677af35e80a",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "ytdlp-137",
+          "audioFormatId": "ytdlp-140-vi",
+          "file": "Fixture wide [1080p vi].mp4"
+        },
+        "media": {
+          "Width": 1920,
+          "Height": 1080,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102,
+          "VideoDuration": 102,
+          "AudioDuration": 102,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 880,
+          "EndTone": 2000,
+          "ToneRatio": 315250.46521019604,
+          "SyncOffset": 0
+        }
+      },
+      "ms": 4309
+    },
+    {
+      "id": "SETUP-03",
+      "title": "No test page connected to another computer",
+      "result": "PASS",
+      "actual": {
+        "blocked": [
+          "www.youtube.com/favicon.ico",
+          "127.0.0.1:58497/favicon.ico"
+        ]
+      },
+      "ms": 1
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall removes the program and registration and keeps downloads",
+      "result": "PASS",
+      "actual": {
+        "downloadsKept": 5
+      },
+      "ms": 1261
+    }
+  ]
+}

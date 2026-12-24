@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { formatLabel } from '../detection/logic'
+import { groupFormats, labelIn, soundFor, soundtracks } from '../detection/logic'
 import type { Job, Metadata, PageItem, PageState, PopupRequest, ProtocolError, View } from '../types'
 import './popup.css'
 
@@ -29,22 +29,29 @@ const clock = (s: number) => new Date(Math.round(s) * 1000).toISOString().slice(
 function Item({ item, report }: { item: PageItem; report: (e: unknown) => void }) {
   const [loaded, setLoaded] = useState<Metadata>()
   const [state, setState] = useState<'' | 'loading' | 'started'>('')
+  const [track, setTrack] = useState('')
   const meta = item.meta ?? loaded, { documentId, url } = item
   const load = () => {
     setState('loading')
     ask<Metadata>({ type: 'POPUP_FORMATS', documentId, url }).then(setLoaded).catch(report).finally(() => { setState('') })
   }
-  const start = (formatId: string) => { ask({ type: 'POPUP_DOWNLOAD', documentId, url, formatId }).then(() => { setState('started') }).catch(report) }
+  const tracks = meta ? soundtracks(meta) : []
+  const start = (formatId: string) => {
+    const f = meta?.formats.find(x => x.id === formatId), audioFormatId = meta && f && soundFor(meta, f, track)
+    ask({ type: 'POPUP_DOWNLOAD', documentId, url, formatId, ...(audioFormatId ? { audioFormatId } : {}) }).then(() => { setState('started') }).catch(report)
+  }
   return <li data-asset={url} data-kind={item.kind} className="item">
-    {item.poster && <img src={item.poster} alt="" />}
+    {(item.poster || meta?.thumbnail) && <img src={item.poster || meta?.thumbnail} alt="" />}
     <div>
       <p>{item.title || 'Untitled video'}</p>
-      <p className="muted">{[item.kind === 'direct' ? 'File' : item.kind === 'blob' ? 'In-page file' : item.kind.toUpperCase(), item.duration ? clock(item.duration) : 'Length unknown'].join(' · ')}</p>
+      <p className="muted">{[item.kind === 'direct' ? 'File' : item.kind === 'blob' ? 'In-page file' : item.kind === 'provider' ? 'YouTube' : item.kind.toUpperCase(), item.duration ? clock(item.duration) : 'Length unknown'].join(' · ')}</p>
       {item.error && <p className="error">{item.error.message}</p>}
       {item.kind === 'blob' && <p className="muted">Use the button on the video to save it.</p>}
+      {meta && tracks.length > 1 && meta.formats.some(f => f.requiresMerge) && <select aria-label="Sound track" data-sc="audio" value={track || tracks[0]!.id} onChange={e => { setTrack(e.target.value) }}>
+        {tracks.map(t => <option key={t.id} value={t.id}>Sound: {t.label}</option>)}</select>}
       {meta && <select aria-label="Choose a format to download" value="" onChange={e => { start(e.target.value) }}>
-        <option value="" disabled>Download…</option>{meta.formats.map(f => <option key={f.id} value={f.id}>{formatLabel(f)}</option>)}</select>}
-      {!meta && item.kind === 'direct' && <button disabled={state === 'loading'} onClick={load}>{state === 'loading' ? 'Loading…' : 'Show formats'}</button>}
+        <option value="" disabled>Download…</option>{groupFormats(meta.formats).map(g => <optgroup key={g.label} label={g.recommended ? `${g.label} (recommended)` : g.label}>{g.formats.map(f => <option key={f.id} value={f.id}>{labelIn(meta, f)}</option>)}</optgroup>)}</select>}
+      {!meta && (item.kind === 'direct' || item.kind === 'provider') && <button disabled={state === 'loading'} onClick={load}>{state === 'loading' ? 'Loading…' : 'Show formats'}</button>}
       {state === 'started' && <p role="status">Download started.</p>}
     </div>
   </li>

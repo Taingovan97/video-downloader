@@ -41,6 +41,22 @@ unique constraint, and replies only after commit. Same key + same fingerprint re
 Format IDs derive from manifest attributes (kind, size, fps, codec, bitrate, language), not from URLs. The chosen ID is stored on the job. The worker re-resolves
 the source when it starts and again on 401/403/410. If the same ID is missing the job fails with `RESELECT_REQUIRED`; no substitute is chosen.
 
+The menu has one row per resolution. The first variant of a row is the most widely playable one (SDR, highest frame rate, H.264 first); the others are behind "more". The best row up to 1080p is marked as recommended.
+
+## Providers
+
+YouTube is the only provider so far. The site is recognized by the address of the page or frame, never by what the player loads.
+
+- **Identity.** `src/providers/youtube.ts` and `extractor.CanonicalProviderURL` reduce watch, Shorts, live and embed addresses to `https://www.youtube.com/watch?v=<id>`. Other pages of the site are refused, so yt-dlp never receives a free-form address.
+- **On the page.** The player gets the ID in the address, also while an advertisement plays. Hover previews show other videos and get no button. Nothing is requested from the provider until the user opens a menu or asks in the popup.
+- **Division of work.** yt-dlp only resolves formats, without user configuration or plugins and limited to its YouTube extractor. The worker's own downloader fetches the streams, so address checks, resume, expiry handling and disk rules are the same as for other sources.
+- **Ranges.** Streams are requested in ranges of at most 10 MiB. A request for a whole stream was measured at 16 to 36 KB/s, ranges at full speed.
+- **Exact lengths.** The page rounds the duration to seconds. The address of each stream states its exact length, which is checked separately for picture and sound. Without it the tolerance grows by 1 s.
+- **Format IDs** are `ytdlp-<format>`. Sound adds the language (`ytdlp-140-vi`), because yt-dlp's track numbers may change between requests.
+- **Left out of the menu:** HLS copies of a format that also exists as a file, sound with a compressed dynamic range, and formats with an unknown codec.
+- **Default sound:** original language, then the codec that suits the container (AAC for MP4, Opus for WebM), stereo, bitrate.
+- **Refusals** become `PROVIDER_SIGN_IN`, `PROVIDER_REFUSED`, `PROVIDER_UNAVAILABLE` or `PROVIDER_FAILED`. Only the last is retried. Cookies are never used.
+
 ## States
 
 `PENDING -> QUEUED -> EXTRACTING -> DOWNLOADING -> [MERGING] -> VERIFYING -> COMPLETED`, with `PAUSED`, `FAILED`, `CANCELLED`. Transitions are checked in one place.
@@ -82,7 +98,7 @@ The badge counts entries that can be downloaded.
 5. **Worker -> network.** http/https only. The destination IP is checked at connect time, after DNS, on each redirect. Private, loopback, link-local, CGNAT and multicast ranges are refused.
 6. **Worker -> tools.** Absolute paths, argument arrays, no user configuration, one kill-on-close Windows job object per job.
 
-yt-dlp makes its own requests, which boundary 5 cannot police. It is therefore only used for an explicit list of provider hosts.
+yt-dlp makes its own requests, which boundary 5 cannot police. It therefore only receives video addresses that the worker built itself for a listed provider. The streams it returns are fetched under boundary 5.
 
 ## Fixture builds
 
@@ -91,4 +107,4 @@ host name `com.streamcatch.host.test`. The `release` suite checks that release a
 
 ## Segment integrity
 
-Demuxers skip unreadable data without an error. The downloader therefore checks that each segment starts like media before appending the next, and the finished file is decoded completely, one pass per stream.
+Demuxers skip unreadable data without an error. The downloader therefore checks that each segment starts like media before appending the next, that a range has its full length, and that a refreshed track still has the same size. Then the finished file is decoded completely, one pass per stream.

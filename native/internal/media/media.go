@@ -135,26 +135,38 @@ func (t Tools) Verify(ctx context.Context, path string, p *domain.DownloadPlan) 
 	if a != nil && p.AudioCodec != "" && a.Codec != p.AudioCodec {
 		return fail("Audio codec is %s, expected %s", a.Codec, p.AudioCodec)
 	}
-	want := p.ExpectedDuration
+	want, tolerance := p.ExpectedDuration, DurationTolerance+p.DurationSlack
 	if want == 0 {
 		want = info.Duration
 	}
-	if math.Abs(info.Duration-want) > DurationTolerance {
+	if math.Abs(info.Duration-want) > tolerance {
 		return fail("Duration is %.2f s, expected %.2f s", info.Duration, want)
 	}
-	for _, s := range []*Stream{v, a} {
-		if s != nil && s.Duration > 0 && math.Abs(s.Duration-want) > DurationTolerance {
-			return fail("The %s stream lasts %.2f s, expected %.2f s", s.Type, s.Duration, want)
+	lengths := map[string]float64{} // of the streams that must decode completely
+	for _, x := range []struct {
+		m    string
+		s    *Stream
+		want float64
+	}{{"0:v:0", v, p.VideoDuration}, {"0:a:0", a, p.AudioDuration}} {
+		if x.s == nil {
+			continue
 		}
+		if x.want == 0 {
+			x.want = want
+		}
+		if x.s.Duration > 0 && math.Abs(x.s.Duration-x.want) > tolerance {
+			return fail("The %s stream lasts %.2f s, expected %.2f s", x.s.Type, x.s.Duration, x.want)
+		}
+		lengths[x.m] = x.want
 	}
-	return t.decode(ctx, path, dm, want, v != nil, a != nil)
+	return t.decode(ctx, path, dm, lengths, tolerance)
 }
 
 // decode runs one pass per stream so that the decoded length of each is known.
-func (t Tools) decode(ctx context.Context, path, dm string, want float64, video, audio bool) error {
+func (t Tools) decode(ctx context.Context, path, dm string, lengths map[string]float64, tolerance float64) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	run := func(m string) error {
+	run := func(m string, want float64) error {
 		var out, errb bytes.Buffer
 		cmd := exec.Command(t.FFmpeg, "-hide_banner", "-nostdin", "-v", "error", "-xerror", "-err_detect", "explode", "-protocol_whitelist", "file", "-f", dm, "-i", path,
 			"-map", m, "-f", "null", "-progress", "pipe:1", "-")
@@ -168,7 +180,7 @@ func (t Tools) decode(ctx context.Context, path, dm string, want float64, video,
 		s := out.String()
 		if i := strings.LastIndex(s, "out_time_us="); i >= 0 {
 			us, _ := strconv.ParseFloat(strings.TrimSpace(strings.SplitN(s[i+12:], "\n", 2)[0]), 64)
-			if math.Abs(us/1e6-want) <= DurationTolerance {
+			if math.Abs(us/1e6-want) <= tolerance {
 				return nil
 			}
 			return fail("Only %.2f s of %.2f s could be decoded", us/1e6, want)
@@ -176,15 +188,11 @@ func (t Tools) decode(ctx context.Context, path, dm string, want float64, video,
 		return fail("The decoder reported no output")
 	}
 	errs := make(chan error, 2)
-	n := 0
-	for m, on := range map[string]bool{"0:v:0": video, "0:a:0": audio} {
-		if on {
-			n++
-			go func() { errs <- run(m) }()
-		}
+	for m, want := range lengths {
+		go func() { errs <- run(m, want) }()
 	}
 	var first error
-	for range n {
+	for range lengths {
 		if err := <-errs; err != nil && first == nil {
 			first = err
 			cancel()

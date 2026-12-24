@@ -1,5 +1,5 @@
 {"id":"x","title":"Sample","duration":10.5,"formats":[
 {"format_id":"sb0","ext":"mhtml","vcodec":"none","acodec":"none","width":48,"height":27},
-{"format_id":"140","ext":"m4a","vcodec":"none","acodec":"mp4a.40.2","abr":129.5,"language":"en","protocol":"https"},
-{"format_id":"18","ext":"mp4","vcodec":"avc1.42001E","acodec":"mp4a.40.2","width":640,"height":360,"fps":30,"tbr":500,"filesize":1000,"protocol":"https"},
-{"format_id":"137","ext":"mp4","vcodec":"avc1.640028","acodec":"none","width":1920,"height":1080,"fps":30,"vbr":4000,"protocol":"https"}]}
+{"format_id":"140","ext":"m4a","vcodec":"none","acodec":"mp4a.40.2","abr":129.5,"language":"en","protocol":"https","url":"https://example.org/v"},
+{"format_id":"18","ext":"mp4","vcodec":"avc1.42001E","acodec":"mp4a.40.2","width":640,"height":360,"fps":30,"tbr":500,"filesize":1000,"protocol":"https","url":"https://example.org/v"},
+{"format_id":"137","ext":"mp4","vcodec":"avc1.640028","acodec":"none","width":1920,"height":1080,"fps":30,"vbr":4000,"protocol":"https","url":"https://example.org/v"}]}

@@ -73,7 +73,9 @@ export class Observer {
 
 export class Lab {
   results = []
-  static async create(name, variant = 'test') {
+  /** `extension` picks the extension build, `tools` the folder of external programs. `sites` are granted in the lab's copy of the
+   *  manifest, because nobody can answer Chrome's permission prompt here. */
+  static async create(name, variant = 'test', { extension = 'test', tools, sites = [] } = {}) {
     const l = new Lab()
     l.name = name
     l.started = new Date().toISOString()
@@ -83,13 +85,18 @@ export class Lab {
     l.pipe = `\\\\.\\pipe\\streamcatch-test-${randomUUID()}`
     l.hostName = `${identity.hostName}.test.${name}`
     l.extension = path.join(l.dir, 'extension')
-    copyTree(path.join(ROOT, 'dist/test/extension'), l.extension)
+    copyTree(path.join(ROOT, `dist/${extension}/extension`), l.extension)
+    if (sites.length) {
+      const f = path.join(l.extension, 'manifest.json'), m = JSON.parse(readFileSync(f, 'utf8'))
+      writeFileSync(f, JSON.stringify({ ...m, host_permissions: [...m.host_permissions ?? [], ...sites] }))
+    }
+    const built = identity.hostName + (extension === 'test' ? '.test' : '')
     const bg = path.join(l.extension, 'background.js'), code = readFileSync(bg, 'utf8')
-    if (!code.includes(`${identity.hostName}.test`)) throw new Error('fixture host name not found; rebuild the test extension')
-    writeFileSync(bg, code.replaceAll(`${identity.hostName}.test`, l.hostName))
+    if (!code.includes(built)) throw new Error('fixture host name not found; rebuild the test extension')
+    writeFileSync(bg, code.replaceAll(built, l.hostName))
     l.server = spawn(path.join(ROOT, 'dist/test/fixture-server.exe'), ['-root', ROOT])
     l.url = (await new Promise((res, rej) => { l.server.stdout.once('data', d => res(String(d).trim())); l.server.once('exit', c => rej(new Error(`fixture server exited ${c}`))) }))
-    await ps('install.ps1', '-Variant', variant, '-InstallDir', l.install, '-HostName', l.hostName, '-Pipe', l.pipe, '-DataDir', l.data, '-DownloadDir', l.downloads)
+    await ps('install.ps1', '-Variant', variant, '-InstallDir', l.install, '-HostName', l.hostName, '-Pipe', l.pipe, '-DataDir', l.data, '-DownloadDir', l.downloads, ...(tools ? ['-ToolsDir', tools] : []))
     l.worker = new Observer(l.pipe)
     await until('worker', () => l.worker.status())
     return l
@@ -120,7 +127,15 @@ export class Lab {
   hasBadge = (want, ms = 8000) => until(`badge "${want}"`, async () => { const b = await this.badge(); if (b !== want) throw new Error(`badge is "${b}"`); return true }, ms)
   /** Opens the real toolbar popup over the active tab. */
   async popup() {
-    await this.serviceWorker().worker().then(w => w.evaluate(() => chrome.action.openPopup()))
+    // Chrome opens a popup only in a focused window, and the window of a suite running alongside can take the focus.
+    await until('focused window for the popup', async () => {
+      const w = await this.serviceWorker().worker()
+      try { await w.evaluate(() => chrome.action.openPopup()); return true } catch (e) {
+        if (!/active browser window/.test(e.message)) throw e
+        await w.evaluate(async () => { const [t] = await chrome.tabs.query({ active: true }); await chrome.windows.update(t.windowId, { focused: true }) })
+        throw e
+      }
+    }, 5000)
     return (await this.browser.waitForTarget(t => t.url().endsWith('/popup.html'), { timeout: 5000 })).asPage()
   }
   /** Waits until the popup lists exactly these addresses (paths, order ignored), then closes it. */
@@ -202,7 +217,8 @@ export async function inspect(file, w) {
 
 /** Drives the overlay with real mouse input. The closed shadow root is read through DevTools only. */
 export class PageView {
-  constructor(page) { this.page = page }
+  /** `cdp` addresses a frame that runs in its own process. It must sit at the top left corner of the page. */
+  constructor(page, cdp) { this.page = page; this.cdp = cdp }
   async nodes() {
     this.cdp ??= await this.page.createCDPSession()
     const { root } = await this.cdp.send('DOM.getDocument', { depth: -1, pierce: true })
@@ -248,9 +264,15 @@ export class PageView {
     for (let k = 0; k < i; k++) await this.page.keyboard.press('ArrowDown')
     return m.audio[i].id
   }
+  /** Expands the group of a format that is listed under "more". */
+  async reveal(f) {
+    const all = await this.mine(), more = all.slice(0, all.findIndex(x => x.id === f.node.id)).findLast(x => x.attrs['data-sc'] === 'more' || x.attrs.class === 'row')
+    if (more?.attrs['data-sc'] === 'more' && more.attrs['aria-expanded'] === 'false') await this.click(more)
+  }
   async download(match) {
     const f = (await this.settled()).formats.find(x => match.test(x.label))
     if (!f) throw new Error(`no format matches ${match}`)
+    await this.reveal(f)
     await this.click(f.node)
     const m = await until('acceptance', async () => { const x = await this.settled(); return !x.formats.length && x })
     if (!m.job) throw new Error(`download refused: ${m.state} ${m.text}`)

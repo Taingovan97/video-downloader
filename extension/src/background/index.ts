@@ -1,6 +1,7 @@
 import { manifestKind, matchPlayer } from '../detection/logic'
 import { badgeCount, navigate, newDoc, observe, pageItems, relevant, resolve, setPlayers, wantsDiscovery, withoutAnchor } from '../detection/page'
 import { NativeClient, RequestError } from '../messaging/native'
+import { providerVideo } from '../providers/youtube'
 import type { Asset, ContentRequest, Doc, Metadata, PageState, PopupRequest, ProtocolError, Resolution, SiteState } from '../types'
 
 const popups = new Set<chrome.runtime.Port>()
@@ -143,15 +144,15 @@ async function download(documentId: string, address: string, formatId: string, a
     throw new RequestError({ code: 'RESELECT_REQUIRED', message: 'Open the menu again and choose a format.', retryable: false })
   }
   const title = pageItems([[documentId, doc]]).find(i => i.url === url)?.title || doc.title
-  const e = await client.start({ idempotencyKey: crypto.randomUUID(), source: { url, kind: doc.assets.find(a => a.url === url)?.kind ?? 'unknown', pageUrl: doc.url, title }, formatId, ...(audioFormatId ? { audioFormatId } : {}) })
+  const e = await client.start({ idempotencyKey: crypto.randomUUID(), source: { url, kind: providerVideo(url) ? 'provider' : doc.assets.find(a => a.url === url)?.kind ?? 'unknown', pageUrl: doc.url, title }, formatId, ...(audioFormatId ? { audioFormatId } : {}) })
   return { jobId: e.jobId }
 }
 
 async function resolvePlayer(documentId: string, m: Extract<ContentRequest, { type: 'RESOLVE_PLAYER' }>): Promise<Resolution> {
   const p = m.player
-  if (p.kind === 'http' && !p.encrypted) {
+  if ((p.kind === 'http' || p.kind === 'provider') && !p.encrypted) {
     const url = withoutAnchor(p.src)
-    return { type: 'asset', url, meta: await extract(documentId, url, 'unknown', m.refresh) }
+    return { type: 'asset', url, meta: await extract(documentId, url, p.kind === 'provider' ? 'provider' : 'unknown', m.refresh) }
   }
   if (p.kind !== 'mse' || p.encrypted) return matchPlayer(p, [])
   await examine(documentId, m.refresh ? 'all' : 'missing')

@@ -18,7 +18,7 @@ function Invoke-Parallel([object[]]$Jobs) {
     if (-not $ok) { $script:failed += $r.N; Get-Content "$logs\$($r.N).log" -Tail 30 | Write-Host }
   }
 }
-if (-not (Test-Path "$Root\test-fixtures\media\.complete")) { & "$Root\test-fixtures\generator\generate.ps1" }
+& "$Root\test-fixtures\generator\generate.ps1"
 if (-not $SkipBuild) { & "$PSScriptRoot\build.ps1" }
 if ($Suite -ne 'e2e') {
   Invoke-Parallel @(
@@ -30,7 +30,10 @@ if ($Suite -ne 'e2e') {
     @{ N='extension-lint'; D='extension'; C='npx eslint .' })
 }
 if ($Suite -ne 'unit') {
-  Invoke-Parallel @('gates','detection','lifecycle','recovery','release' | ForEach-Object { @{ N=$_; D='tests'; C="node $_.mjs" } })
+  # Two groups, so that seven browsers do not compete and disturb time-critical checks. 'live' needs the internet.
+  foreach ($group in @('gates','detection','recovery','provider'), @('lifecycle','release','live')) {
+    Invoke-Parallel @($group | ForEach-Object { @{ N=$_; D='tests'; C="node $_.mjs" } })
+  }
 }
 if ($failed) { Write-Host "FAILED: $($failed -join ', ')"; exit 1 }
 Write-Host 'All suites passed'

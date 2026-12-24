@@ -7,19 +7,18 @@ Living checklist. States: NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, BLOC
 | 0. Research and design | Done | Records, fixtures, risk experiments |
 | 1. Foundation and feasibility | Done | `FEASIBILITY_REPORT.md`; not a certification of any gate |
 | 2. Detection | VERIFIED | AC-01, AC-05, AC-06 and AC-10 on local fixtures; see `VERIFICATION_REPORT.md` for what was not run |
-| 3. Format selection and providers | NOT_STARTED | Depends on 2 |
-| 4. Adaptive media | NOT_STARTED | Depends on 3 |
+| 3. Format selection and providers | VERIFIED | CRITICAL-01 and CRITICAL-02, AC-02, AC-03, AC-04, AC-11; YouTube with two real videos. See `VERIFICATION_REPORT.md` for what was not run |
+| 4. Adaptive media | NOT_STARTED | Next |
 | 5. Durable manager | NOT_STARTED | Depends on 1 |
 | 6. UI and coverage | NOT_STARTED | |
 | 7. Release | NOT_STARTED | |
 
-**Next executable step (phase 3):** write failing worker tests for provider downloads by exact yt-dlp format ID (video, audio and merge), using the same plan and verification as other sources.
-Then recognize YouTube watch pages and Shorts in the extension by video ID, and run QD-05.
+**Next executable step (phase 4):** write failing fixtures and tests for HLS discontinuities, audio and video with different start times, and a gap inside valid segments.
+Then multi-period DASH, and execute CRITICAL-03 and CRITICAL-04 in full.
 
 ## Carried forward
 
-- Phase 3: yt-dlp downloads by exact ID, YouTube video and Short (QD-05).
 - Phase 4: A/V start offsets, HLS discontinuities, multi-period DASH, timestamp gap check, expiry and reissue of a signed *master* playlist (can show two entries today).
-- Phase 5: pause and resume, open file and folder, settings changes, history removal, full manager page, retry intent that survives a service worker restart.
-- Phase 6: Tailwind and shared components, missing-host diagnostics test, accessibility review, overlay for fullscreen players inside shadow roots, exclusion list in settings.
-- Requests that answer `NOT_IMPLEMENTED` today: PAUSE_DOWNLOAD, RESUME_DOWNLOAD, UPDATE_SETTINGS, OPEN_FILE, OPEN_FOLDER, and provider downloads.
+- Phase 5: refresh limit (5 per stream) that resets after progress, for very long transfers with short-lived links; pause and resume, open file and folder, settings changes, history removal, full manager page, retry intent that survives a service worker restart.
+- Phase 6: Tailwind and shared components, missing-host diagnostics test, accessibility review, overlay for fullscreen players inside shadow roots, exclusion list in settings, preferred quality, language and container, MP3 conversion (labelled), a real video with several sound languages.
+- Requests that answer `NOT_IMPLEMENTED` today: PAUSE_DOWNLOAD, RESUME_DOWNLOAD, UPDATE_SETTINGS, OPEN_FILE and OPEN_FOLDER.

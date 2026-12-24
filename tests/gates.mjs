@@ -126,9 +126,7 @@ try {
     const p = await lab.open('ambiguous', '() => [a, b].every(v => v.duration > 0)')
     const m = await p.menu(0)
     equal(m.state, 'AMBIGUOUS_PLAYER')
-    const worker = await lab.serviceWorker().worker()
-    await worker.evaluate(() => chrome.action.openPopup())
-    const popup = await (await lab.browser.waitForTarget(t => t.url().endsWith('/popup.html'), { timeout: 5000 })).asPage()
+    const popup = await lab.popup()
     const assets = await popup.waitForFunction(() => { const x = [...document.querySelectorAll('[data-asset]')].map(e => e.dataset.asset); return x.length === 2 && x }, { timeout: 10_000 }).then(h => h.jsonValue())
     await popup.close(); await p.page.close()
     return { message: m.text, popup: assets.map(a => new URL(a).pathname) }

@@ -1,13 +1,13 @@
 {
   "suite": "lifecycle",
-  "started": "2026-12-23T19:31:51.303Z",
-  "finished": "2026-12-23T19:32:33.196Z",
+  "started": "2026-12-24T13:02:34.227Z",
+  "finished": "2026-12-24T13:03:16.356Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "4e7b40f5b975dbdc"
+    "treeHash": "9a2240b60d726f74"
   },
   "results": [
     {
@@ -15,12 +15,12 @@
       "title": "Close the popup during transfer",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-23T19:31:54.828Z",
-        "workerPid": 36616,
+        "at": "2026-12-24T13:02:37.521Z",
+        "workerPid": 23604,
         "serverBytes": [
-          4325376,
-          5767168,
-          10059776
+          4390912,
+          5832704,
+          10158080
         ],
         "jobBytes": 5439488,
         "attempts": 1,
@@ -29,93 +29,93 @@
           "bytes": 3901
         }
       },
-      "ms": 1608
+      "ms": 1605
     },
     {
       "id": "LC-02",
       "title": "Close the source tab",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-23T19:31:56.437Z",
-        "workerPid": 36616,
+        "at": "2026-12-24T13:02:39.126Z",
+        "workerPid": 23604,
         "serverBytes": [
-          10092544,
-          10354688,
-          14712832
+          10158080,
+          10289152,
+          14614528
         ],
         "jobBytes": 9043968,
         "attempts": 1
       },
-      "ms": 1307
+      "ms": 1243
     },
     {
       "id": "LC-03",
       "title": "Terminate and wake the service worker",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-23T19:31:57.745Z",
-        "workerPid": 36616,
+        "at": "2026-12-24T13:02:40.370Z",
+        "workerPid": 23604,
         "serverBytes": [
-          14745600,
-          17039360,
-          21463040
+          14614528,
+          15106048,
+          19431424
         ],
-        "jobBytes": 16285696,
+        "jobBytes": 14450688,
         "attempts": 1,
         "restored": {
           "state": "DOWNLOADING",
-          "bytes": 12648448
+          "bytes": 10846208
         }
       },
-      "ms": 1869
+      "ms": 1347
     },
     {
       "id": "LC-04",
       "title": "Terminate the native host, then reconnect",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-23T19:31:59.614Z",
-        "workerPid": 36616,
+        "at": "2026-12-24T13:02:41.716Z",
+        "workerPid": 23604,
         "serverBytes": [
-          21495808,
-          32342016,
-          36700160
+          19431424,
+          21889024,
+          26214400
         ],
-        "jobBytes": 30703616,
+        "jobBytes": 21659648,
         "attempts": 1,
         "killedHosts": [
-          24124
+          28492
         ],
         "newHosts": [
-          32364
+          43904
         ],
         "restored": {
           "state": "DOWNLOADING",
-          "bytes": 23494656
+          "bytes": 16252928
         }
       },
-      "ms": 4262
+      "ms": 1894
     },
     {
       "id": "LC-05",
       "title": "Exit Chrome completely, then reopen it",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-23T19:32:05.596Z",
-        "workerPid": 36616,
+        "at": "2026-12-24T13:02:43.905Z",
+        "workerPid": 23604,
         "serverBytes": [
-          42926080,
-          49610752,
-          56918016
+          27295744,
+          29589504,
+          36798464
         ],
-        "jobBytes": 52592640,
+        "jobBytes": 32473088,
         "attempts": 1,
         "chromeProcessesBefore": 10,
         "chromeProcessesDuring": 0,
         "hostProcessesDuring": 0,
         "shownAfterReopen": {
           "state": "DOWNLOADING",
-          "bytes": 60194816
+          "bytes": 32473088
         },
         "media": {
           "Width": 1920,
@@ -135,14 +135,14 @@
           "SyncOffset": 0
         }
       },
-      "ms": 28463
+      "ms": 31789
     },
     {
       "id": "AC-09",
       "title": "Stopped worker gives an actionable message",
       "result": "PASS",
       "actual": "The download worker is not running. Start it with scripts\\worker.ps1 -Action Start",
-      "ms": 217
+      "ms": 249
     },
     {
       "id": "SETUP-02",
@@ -151,7 +151,7 @@
       "actual": {
         "downloadsKept": 1
       },
-      "ms": 542
+      "ms": 607
     }
   ]
 }

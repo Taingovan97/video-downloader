@@ -1,6 +1,7 @@
-import { formatLabel } from '../detection/logic'
+import { groupFormats, labelIn, soundFor, soundtracks } from '../detection/logic'
 import { pageKey } from '../detection/page'
-import type { ContentRequest, Player, ProtocolError, Resolution, SiteState, VideoFormat } from '../types'
+import { cleanTitle, isProviderPage, providerVideo } from '../providers/youtube'
+import type { ContentRequest, Player, ProtocolError, Resolution, SiteState, VideoFormat, Metadata } from '../types'
 
 const MAX_BLOB = 512 * 1_048_576
 const CSS = `
@@ -9,8 +10,8 @@ const CSS = `
 button{font:inherit;white-space:nowrap;cursor:pointer;border:1px solid #0003;border-radius:6px;background:#fff;color:inherit;padding:5px 10px}
 button:hover{background:#eef4ff}button:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
 .menu{margin-top:4px;background:#fff;border:1px solid #0003;border-radius:8px;box-shadow:0 6px 20px #0004;padding:6px;text-align:left;width:300px;max-height:280px;overflow:auto;box-sizing:border-box}
-.menu button{white-space:normal;display:block;width:100%;text-align:left;border:0}.menu p{margin:6px 8px}.foot{border-top:1px solid #8884;margin-top:4px;padding-top:4px;font-size:12px}select{font:inherit;margin:4px 8px;max-width:270px}
-@media(prefers-color-scheme:dark){.box{color:#e8eaed}button,.menu{background:#202327;border-color:#fff3}button:hover{background:#2d3748}select{background:#202327;color:inherit}}`
+.menu button{white-space:normal;display:block;width:100%;text-align:left;border:0}.menu p{margin:6px 8px}.row{display:flex;align-items:stretch}.row>button:first-child{flex:1}.row .more{width:auto;white-space:nowrap;color:#1d4ed8;font-size:12px}.variants{margin-left:12px;border-left:2px solid #8884}.variants[hidden]{display:none}.best{font-weight:600;font-size:11px;color:#166534}.foot{border-top:1px solid #8884;margin-top:4px;padding-top:4px;font-size:12px}select{font:inherit;margin:4px 8px;max-width:270px}
+@media(prefers-color-scheme:dark){.box{color:#e8eaed}button,.menu{background:#202327;border-color:#fff3}button:hover{background:#2d3748}.row .more{color:#93c5fd}.best{color:#86efac}select{background:#202327;color:inherit}}`
 
 async function send<T>(m: ContentRequest): Promise<T> {
   let r: { value?: T; error?: ProtocolError } | undefined
@@ -44,12 +45,18 @@ async function classify(v: HTMLVideoElement, src: string): Promise<Pick<Player, 
   } catch { return { kind: 'mse' } }
 }
 
+const PREVIEW = 'ytd-video-preview, #inline-preview-player, #video-preview'
+const onProvider = isProviderPage(location.href)
+/** On a provider's site only the video named in the address can be identified. Hover previews show other videos. */
+const known = (v: HTMLVideoElement) => !onProvider || providerVideo(location.href) !== null && !v.closest(PREVIEW)
+
 /** Everything except the kind is read before the first await, so the result describes the moment of the call. */
 async function describe(v: HTMLVideoElement): Promise<Player> {
   const s = source(v)
   const label = v.title || v.closest('figure')?.querySelector('figcaption')?.textContent || ''
   const p: Player = { kind: 'none', src: s.src, duration: Number.isFinite(v.duration) ? v.duration : null, encrypted: encrypted.has(v) || v.mediaKeys !== null,
     startedAt: s.startedAt, visible: inView.has(v), poster: /^https?:/.test(v.poster) ? v.poster : '', label: label.trim().slice(0, 200) }
+  if (onProvider) return known(v) ? { ...p, kind: 'provider', src: providerVideo(location.href)!, label: cleanTitle(document.title).slice(0, 200) } : p
   s.kind ??= classify(v, s.src)
   return Object.assign(p, await s.kind)
 }
@@ -86,7 +93,7 @@ class Overlay {
 
   place() {
     const r = this.video.getBoundingClientRect()
-    const usable = enabled && !this.hidden && this.video.isConnected && r.width >= 200 && r.height >= 100
+    const usable = enabled && !this.hidden && known(this.video) && this.video.isConnected && r.width >= 200 && r.height >= 100
     if (!usable) { this.remove(); return }
     const parent = document.fullscreenElement?.contains(this.video) && document.fullscreenElement !== this.video ? document.fullscreenElement : document.documentElement
     if (this.host.parentNode !== parent) parent.append(this.host)
@@ -131,23 +138,36 @@ class Overlay {
   }
 
   private formats(r: Extract<Resolution, { type: 'asset' }>) {
-    const audio = r.meta.formats.filter(f => !f.hasVideo)
+    const tracks = soundtracks(r.meta)
     const select = el('select', '', { 'aria-label': 'Sound track', 'data-sc': 'audio' })
-    if (audio.length > 1) for (const a of audio) select.append(el('option', `Sound: ${a.audioLanguage ?? 'unknown language'}`, { value: a.id }))
+    for (const t of tracks) select.append(el('option', `Sound: ${t.label}`, { value: t.id }))
     const button = (f: VideoFormat) => {
-      const b = el('button', formatLabel(f), { 'data-sc-format': f.id })
-      this.trusted(b, () => void this.start(r.url, f, select.value))
+      const b = el('button', labelIn(r.meta, f), { 'data-sc-format': f.id })
+      this.trusted(b, () => void this.start(r.url, r.meta, f, select.value))
       return b
     }
+    const rows = groupFormats(r.meta.formats).flatMap(g => {
+      const [main, ...others] = g.formats.map(button), row = el('div', '', { class: 'row' })
+      row.append(main!)
+      if (g.recommended) main!.append(' ', el('span', 'Recommended', { class: 'best', 'data-sc': 'recommended' }))
+      if (!others.length) return [row]
+      const list = el('div', '', { class: 'variants' }), more = el('button', `${others.length} more`, { class: 'more', 'data-sc': 'more', 'aria-expanded': 'false', 'aria-label': `${others.length} more formats: ${g.label}` })
+      list.hidden = true
+      list.append(...others)
+      this.trusted(more, () => { list.hidden = !list.hidden; more.setAttribute('aria-expanded', String(!list.hidden)) })
+      row.append(more)
+      return [row, list]
+    })
     const again = el('button', '↻ Refresh', { 'data-sc': 'refresh' })
     this.trusted(again, () => void this.show(true))
-    this.fill(...(audio.length > 1 ? [select] : []), ...r.meta.formats.map(button), again)
+    this.fill(...(tracks.length > 1 && r.meta.formats.some(f => f.requiresMerge) ? [select] : []), ...rows, again)
   }
 
-  private async start(url: string, f: VideoFormat, audio: string) {
+  private async start(url: string, meta: Metadata, f: VideoFormat, track: string) {
     this.text('Starting…', 'starting')
+    const audioFormatId = soundFor(meta, f, track)
     try {
-      const { jobId } = await send<{ jobId: string }>({ type: 'DOWNLOAD', url, formatId: f.id, ...(f.requiresMerge && audio ? { audioFormatId: audio } : {}) })
+      const { jobId } = await send<{ jobId: string }>({ type: 'DOWNLOAD', url, formatId: f.id, ...(audioFormatId ? { audioFormatId } : {}) })
       this.text('Download started. You can close this page.', 'started')
       this.menu?.setAttribute('data-sc-job', jobId)
     } catch (e) { this.fail(e) }
@@ -209,6 +229,7 @@ function watch(root: Document | ShadowRoot) {
   new MutationObserver(records => {
     for (const r of records) r.addedNodes.forEach(scan)
     if (!overlays.size) return
+    if (onProvider && records.some(r => r.target.nodeName === 'TITLE')) report() // the title follows the address
     dropRemoved()
     placeAll()
   }).observe(root, { childList: true, subtree: true })
@@ -268,11 +289,15 @@ function report() { if (enabled) timer ||= setTimeout(() => { timer = 0; void or
 /** Sends what is still waiting and resolves once it was received. */
 const reported = () => { clearTimeout(timer); timer = 0; return ordered(flush) }
 
-let page = pageKey(location.href)
+let page = pageKey(location.href), video = providerVideo(location.href)
 navigation.addEventListener('currententrychange', () => {
   const now = pageKey(location.href), at = Date.now()
   if (now === page) return
   page = now
+  if (onProvider && providerVideo(location.href) !== video) {
+    video = providerVideo(location.href)
+    for (const o of overlays.values()) o.close() // the player may keep its element and source for a moment
+  }
   const present = Promise.all([...overlays.keys()].map(describe))
   for (const o of overlays.values()) o.hidden = false
   if (!enabled) return

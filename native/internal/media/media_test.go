@@ -107,3 +107,20 @@ func TestMuxFailures(t *testing.T) { // AV-04
 		t.Errorf("ffmpeg still holds the output after cancellation: %v", err)
 	}
 }
+
+func TestVerifyUsesTheLengthOfEachStream(t *testing.T) { // CRITICAL-02
+	d, out := testmedia.Dir(t), filepath.Join(t.TempDir(), "o.mp4")
+	p := plan() // 8 s of picture with 12 s of sound
+	if err := tools().Mux(context.Background(), d+"/src/s30.mp4", d+"/src/a_en_12.m4a", p, out); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		video, audio, slack float64
+		ok                  bool
+	}{{8, 12, 0, true}, {12, 12, 0, false}, {8, 8, 0, false}, {0, 0, 0, false}, {7.2, 12, 0, false}, {7.2, 12, 0.5, true}} {
+		p.VideoDuration, p.AudioDuration, p.DurationSlack = c.video, c.audio, c.slack
+		if err := tools().Verify(context.Background(), out, p); (err == nil) != c.ok {
+			t.Errorf("%+v: %v", c, err)
+		}
+	}
+}

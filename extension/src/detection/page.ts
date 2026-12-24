@@ -8,6 +8,8 @@ const PREFETCH_MS = 2000
 const SAME_INSTANT_MS = 50
 
 export const withoutAnchor = (url: string) => url.split('#', 1)[0]!
+/** Players whose video is known by its address alone, without a manifest. */
+const addressed = (p: Player) => p.kind === 'http' || p.kind === 'provider'
 const near = (a: number | null | undefined, b: number | null | undefined) => a != null && b != null && Math.abs(a - b) <= 1
 
 export const newDoc = (tabId: number, frameId: number): Doc =>
@@ -33,7 +35,7 @@ export function observe(d: Doc, address: string, kind: SourceKind, at: number): 
 export function navigate(d: Doc, at: number, players: Player[]): void {
   if (at <= d.since) return
   const present = [...d.players, ...players]
-  const kept = new Set(players.flatMap(p => { const r = resolve(d, p); return p.kind === 'http' ? withoutAnchor(p.src) : r.type === 'asset' ? r.url : [] }))
+  const kept = new Set(players.flatMap(p => { const r = resolve(d, p); return addressed(p) ? withoutAnchor(p.src) : r.type === 'asset' ? r.url : [] }))
   const durations = new Set([...d.navigations.at(-1)?.durations ?? [], ...present.flatMap(p => p.duration ?? [])])
   d.navigations = [...d.navigations, { at, durations: [...durations].slice(-20), used: [...usedBy(d, present)] }].slice(-20)
   d.offered = Object.fromEntries(Object.entries(d.offered).filter(([url]) => kept.has(withoutAnchor(url))))
@@ -91,8 +93,8 @@ export function pageItems(docs: [string, Doc][]): PageItem[] {
     }
     for (const p of d.players) {
       const url = withoutAnchor(p.src)
-      if (p.encrypted || p.kind !== 'http' && p.kind !== 'blob' || d.assets.some(a => a.url === url)) continue
-      add({ documentId, url, kind: p.kind === 'blob' ? 'blob' : 'direct', title: p.label || d.title, duration: p.duration, poster: p.poster })
+      if (p.encrypted || !addressed(p) && p.kind !== 'blob' || d.assets.some(a => a.url === url)) continue
+      add({ documentId, url, kind: p.kind === 'http' ? 'direct' : p.kind as 'blob' | 'provider', title: p.label || d.title, duration: p.duration, poster: p.poster })
     }
   }
   return [...items.values()]

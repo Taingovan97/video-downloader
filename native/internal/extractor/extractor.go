@@ -33,10 +33,13 @@ type VideoMetadata struct {
 	Kind        domain.SourceKind    `json:"kind"`
 	Title       string               `json:"title"`
 	Duration    *float64             `json:"duration"`
+	Thumbnail   string               `json:"thumbnail,omitempty"`
 	Formats     []domain.VideoFormat `json:"formats"`
 	RelatedURLs []string             `json:"relatedUrls"` // child playlists that belong to this asset
 
-	resolve func(ctx context.Context, formatID string) (*Track, error)
+	resolve   func(ctx context.Context, formatID string) (*Track, error)
+	durations map[string]float64 // exact length per format, where the provider states it
+	rounded   bool               // Duration is in whole seconds
 }
 
 // Track is one selected stream as an ordered list of parts.
@@ -44,6 +47,7 @@ type Track struct {
 	FormatID string
 	Parts    []Part
 	Duration float64
+	Size     int64 // 0 = unknown
 	// CheckParts asks the downloader to confirm that every part begins like a media segment.
 	CheckParts bool
 }
@@ -64,7 +68,7 @@ type Registry struct {
 
 func NewRegistry(o Options) *Registry {
 	r := &Registry{client: netguard.NewClient(), opts: o}
-	r.extractors = []VideoExtractor{&YtDlpExtractor{o}, &HLSExtractor{r}, &DASHExtractor{r}, &DirectMediaExtractor{r}}
+	r.extractors = []VideoExtractor{&YtDlpExtractor{r}, &HLSExtractor{r}, &DASHExtractor{r}, &DirectMediaExtractor{r}}
 	return r
 }
 
@@ -177,7 +181,15 @@ func (m *VideoMetadata) Plan(formatID, audioID, container string) (*domain.Downl
 		p.AudioFormatID, p.RequiresMerge, p.ExpectedAudio = a.ID, true, true
 		p.AudioCodec, p.AudioLanguage = val(a.AudioCodec), val(a.AudioLanguage)
 	}
-	out, err := chooseContainer(p, val(f.Container), m.Kind == domain.KindDirect, container)
+	p.VideoDuration, p.AudioDuration = m.durations[p.VideoFormatID], m.durations[p.AudioFormatID]
+	if exact := max(p.VideoDuration, p.AudioDuration); exact > 0 {
+		p.ExpectedDuration = exact
+	} else if m.rounded {
+		p.DurationSlack = 1
+	}
+	native := val(f.Container)
+	p.KeepOriginal = m.Kind == domain.KindDirect || m.Kind == domain.KindProvider && f.HasVideo && f.HasAudio && !p.RequiresMerge && strings.HasPrefix(f.Protocol, "http") && (container == "" || container == native)
+	out, err := chooseContainer(p, native, p.KeepOriginal, container)
 	p.OutputFormat = out
 	return p, err
 }
@@ -439,4 +451,12 @@ func (e *DirectMediaExtractor) Extract(ctx context.Context, s domain.VideoSource
 func dependency(err error) bool {
 	var d *domain.Error
 	return errors.As(err, &d) && d.Code == "DEPENDENCY_MISSING"
+}
+
+// Size returns the exact size of a format, or 0 if the source did not state it.
+func (m *VideoMetadata) Size(id string) int64 {
+	if f := m.format(id); f != nil {
+		return val(f.FileSize)
+	}
+	return 0
 }

@@ -200,12 +200,12 @@ try {
     const w = await lab.popup()
     const pick = async (suffix, match, want) => {
       const known = new Set((await lab.worker.jobs()).map(j => j.id)), item = `[data-asset$="${suffix}"]`
-      await w.waitForSelector(`${item} select, ${item} button`, { timeout: 8000 })
-      if (!await w.$(`${item} select`)) await w.click(`${item} button`)
-      await w.waitForSelector(`${item} select`, { timeout: 8000 })
-      const options = await w.$$eval(`${item} option`, os => os.map(o => [o.value, o.textContent]))
+      await w.waitForSelector(`${item} select[aria-label^="Choose"], ${item} button`, { timeout: 8000 })
+      if (!await w.$(`${item} select[aria-label^="Choose"]`)) await w.click(`${item} button`)
+      await w.waitForSelector(`${item} select[aria-label^="Choose"]`, { timeout: 8000 })
+      const options = await w.$$eval(`${item} select[aria-label^="Choose"] option`, os => os.map(o => [o.value, o.textContent]))
       const [id] = options.find(o => match.test(o[1]))
-      await w.select(`${item} select`, id)
+      await w.select(`${item} select[aria-label^="Choose"]`, id)
       const job = await until('job from popup', async () => (await lab.worker.jobs()).find(j => !known.has(j.id)))
       equal(job.formatId, id, 'format ID')
       later('AC-05', `Chosen in the popup: ${suffix}`, { jobId: job.id }, want)

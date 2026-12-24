@@ -53,6 +53,7 @@ type journal struct {
 	Next      int
 	Base      int64
 	Validator string
+	Size      int64 // of the whole track, 0 = unknown
 }
 
 type transfer struct {
@@ -74,15 +75,16 @@ func (d *Downloader) Fetch(ctx context.Context, r Request) error {
 	if d.Wrap != nil {
 		t.w = d.Wrap(f)
 	}
-	if b, err := os.ReadFile(r.Path + ".journal"); err != nil || json.Unmarshal(b, &t.j) != nil || t.j.FormatID != r.Track.FormatID || t.j.Parts != len(r.Track.Parts) {
-		t.j = journal{FormatID: r.Track.FormatID, Parts: len(r.Track.Parts)}
+	fresh := journal{FormatID: r.Track.FormatID, Parts: len(r.Track.Parts), Size: r.Track.Size}
+	if b, err := os.ReadFile(r.Path + ".journal"); err != nil || json.Unmarshal(b, &t.j) != nil || t.j.FormatID != fresh.FormatID || t.j.Parts != fresh.Parts || t.j.Size != fresh.Size {
+		t.j = fresh
 	}
 	st, err := f.Stat()
 	if err != nil {
 		return storage(err)
 	}
 	if t.size = st.Size(); t.size < t.j.Base {
-		t.j = journal{FormatID: r.Track.FormatID, Parts: len(r.Track.Parts)}
+		t.j = fresh
 	}
 	if t.j.Validator == "" {
 		t.size = t.j.Base
@@ -101,7 +103,7 @@ func (d *Downloader) Fetch(ctx context.Context, r Request) error {
 			if rerr != nil {
 				return rerr
 			}
-			if len(fresh.Parts) != t.j.Parts {
+			if len(fresh.Parts) != t.j.Parts || fresh.Size != t.j.Size {
 				return domain.Err("RESELECT_REQUIRED", "The source changed while downloading. Choose a format again")
 			}
 			if fresh.Parts[t.j.Next].URL == before {
@@ -237,7 +239,8 @@ func (t *transfer) attempt(parent context.Context) (retryAfter time.Duration, er
 	}
 	defer res.Body.Close()
 
-	want := int64(-1) // bytes this response must deliver
+	want := int64(-1)  // bytes this response must deliver
+	whole := int64(-1) // bytes that complete a part with a known length
 	switch {
 	case res.StatusCode == 206 && ranged:
 		var a, b int64
@@ -248,7 +251,9 @@ func (t *transfer) attempt(parent context.Context) (retryAfter time.Duration, er
 			t.j.Validator = ""
 			return time.Millisecond, network(nil, "The file changed on the server")
 		}
-		want = b - a + 1
+		if want = b - a + 1; p.Limit > 0 {
+			whole = p.Limit - have // a server may send less than was asked for
+		}
 	case res.StatusCode == 200:
 		if p.Limit > 0 {
 			return 0, domain.Err("RANGE_UNSUPPORTED", "The server does not support the byte ranges this playlist needs")
@@ -273,8 +278,8 @@ func (t *transfer) attempt(parent context.Context) (retryAfter time.Duration, er
 			return 0, err
 		}
 	}
-	total := int64(0)
-	if t.j.Parts == 1 && want >= 0 {
+	total := t.r.Track.Size
+	if total == 0 && t.j.Parts == 1 && want >= 0 {
 		total = t.size + want
 	}
 	got, buf := int64(0), make([]byte, 128<<10)
@@ -301,7 +306,7 @@ func (t *transfer) attempt(parent context.Context) (retryAfter time.Duration, er
 			return 0, context.Cause(parent)
 		}
 	}
-	if want >= 0 && got != want {
+	if want >= 0 && got != want || whole >= 0 && got != whole {
 		return 0, network(nil, "The server sent an incomplete file")
 	}
 	return 0, nil

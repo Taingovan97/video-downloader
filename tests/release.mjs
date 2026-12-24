@@ -1,9 +1,8 @@
-// Checks the release build itself, then probes one live provider for format discovery only (QD-05). Nothing is downloaded from the provider.
+// Checks the release build itself. The live provider is covered by live.mjs.
 import { readFileSync } from 'node:fs'
-import { Lab, ROOT, ensure, equal, path, run } from './lib.mjs'
+import { Lab, ROOT, ensure, equal, path } from './lib.mjs'
 
 const lab = await Lab.create('release', 'release')
-const VIDEO = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' // Big Buck Bunny, Blender Foundation, CC BY 3.0
 const extract = url => lab.worker.request('EXTRACT_VIDEO', { payload: { source: { url, kind: 'unknown' } } })
 try {
   lab.version = "not used"
@@ -27,12 +26,5 @@ try {
     const d = (await lab.worker.request('CHECK_DEPENDENCIES')).payload.dependencies
     ensure(d.every(x => x.ok), JSON.stringify(d))
     return d
-  })
-  await lab.test('QD-05 (discovery only)', 'Live YouTube formats match an independent yt-dlp listing', async () => {
-    const [mine, theirs] = await Promise.all([extract(VIDEO), run(path.join(ROOT, 'tools/yt-dlp.exe'), ['--ignore-config', '--no-warnings', '--js-runtimes', `node:${process.execPath}`, '--print', '%(formats.:.{format_id,height,vcodec})j', VIDEO], { maxBuffer: 1 << 26 })])
-    const set = a => [...new Set(a)].sort((x, y) => x - y)
-    const a = set(mine.payload.formats.filter(f => f.hasVideo).map(f => f.height)), b = set(JSON.parse(theirs.stdout).filter(f => f.vcodec && f.vcodec !== 'none' && f.height).map(f => f.height))
-    equal(a, b, 'heights'); ensure(a.length >= 4, 'too few formats to be meaningful')
-    return { title: mine.payload.title, heights: a, formats: mine.payload.formats.length, languages: [...new Set(mine.payload.formats.map(f => f.audioLanguage).filter(Boolean))] }
   })
 } catch (e) { lab.results.push({ id: 'SETUP', title: 'suite', result: 'FAIL', actual: e.stack }); console.log(e) } finally { await lab.finish() }

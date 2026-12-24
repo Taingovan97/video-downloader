@@ -1,0 +1,70 @@
+--- FAIL: TestProviderAddresses (0.00s)
+    provider_test.go:60: https://www.youtube.com/watch?v=aqz-KE-bpKQ -> "" false
+    provider_test.go:60: https://www.youtube.com/watch?list=PL1&v=aqz-KE-bpKQ&t=3 -> "" false
+    provider_test.go:60: https://m.youtube.com/watch?v=aqz-KE-bpKQ -> "" false
+    provider_test.go:60: https://youtu.be/aqz-KE-bpKQ?si=x -> "" false
+    provider_test.go:60: https://www.youtube.com/shorts/aqz-KE-bpKQ -> "" false
+    provider_test.go:60: https://www.youtube.com/embed/aqz-KE-bpKQ?rel=0 -> "" false
+    provider_test.go:60: https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ -> "" false
+    provider_test.go:69: https://www.youtube.com/: DEPENDENCY_MISSING: yt-dlp is not installed. Run scripts\setup-tools.ps1
+    provider_test.go:69: https://www.youtube.com/redirect?q=http://10.0.0.1/: DEPENDENCY_MISSING: yt-dlp is not installed. Run scripts\setup-tools.ps1
+    provider_test.go:69: https://www.youtube.com/playlist?list=PL1: DEPENDENCY_MISSING: yt-dlp is not installed. Run scripts\setup-tools.ps1
+    provider_test.go:69: https://www.youtube.com/watch?v=short: DEPENDENCY_MISSING: yt-dlp is not installed. Run scripts\setup-tools.ps1
+    provider_test.go:69: https://www.youtube.com/watch?v=aqz-KE-bpKQ%0a--exec: DEPENDENCY_MISSING: yt-dlp is not installed. Run scripts\setup-tools.ps1
+    provider_test.go:69: https://www.youtube.com/shorts/aqz-KE-bpKQ/x: DEPENDENCY_MISSING: yt-dlp is not installed. Run scripts\setup-tools.ps1
+    provider_test.go:69: https://www.youtube.com/@name: DEPENDENCY_MISSING: yt-dlp is not installed. Run scripts\setup-tools.ps1
+--- FAIL: TestProviderListsRealFormatsOnce (0.03s)
+    provider_test.go:80: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1
+--- FAIL: TestProviderDefaultSound (0.03s)
+    provider_test.go:106: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1
+--- FAIL: TestProviderPlanUsesExactDurations (0.02s)
+    provider_test.go:118: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1
+--- FAIL: TestProviderTracksAreRanges (0.02s)
+    provider_test.go:132: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1
+--- FAIL: TestProviderRefusals (0.17s)
+    provider_test.go:155: live: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1, want UNSUPPORTED_LIVE
+    provider_test.go:155: drm_: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1, want PROTECTED_CONTENT
+    provider_test.go:155: priv: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1, want PROVIDER_SIGN_IN
+    provider_test.go:155: aged: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1, want PROVIDER_SIGN_IN
+    provider_test.go:155: bots: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1, want PROVIDER_REFUSED
+    provider_test.go:155: gone: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1, want PROVIDER_UNAVAILABLE
+    provider_test.go:155: soon: PROVIDER_FAILED: The provider did not return this video. It may be private, restricted or removed, or yt-dlp may need an update: exit status 1, want UNSUPPORTED_LIVE
+FAIL
+FAIL	streamcatch/internal/extractor	0.284s
+FAIL
+--- FAIL: TestProviderDownloadsProduceExactlyTheSelection (0.00s)
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/short_1080x1920 (0.02s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/hls_only (0.02s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/progressive (0.02s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/60_fps (0.03s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/audio_only_vi (0.03s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/1080_default_sound (0.03s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/short_360x640 (0.03s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/webm (0.03s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+    --- FAIL: TestProviderDownloadsProduceExactlyTheSelection/360_vi (0.03s)
+        provider_test.go:62: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+--- FAIL: TestProviderExpiryRefreshesTheSameFormat (0.01s)
+    provider_test.go:105: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+--- FAIL: TestProviderNeverSubstitutes (0.01s)
+    provider_test.go:120: NOT_IMPLEMENTED: Downloading from this provider is not available yet
+FAIL
+FAIL	streamcatch/internal/worker	0.062s
+FAIL
+--- FAIL: TestRangesMustBeCompleteAndFromTheSameFile (0.04s)
+    downloader_test.go:323: content differs: 2500 bytes, want 3000
+FAIL
+FAIL	streamcatch/internal/downloader	0.058s
+--- FAIL: TestVerifyUsesTheLengthOfEachStream (0.97s)
+    media_test.go:123: {video:8 audio:12 slack:0 ok:true}: VERIFICATION_FAILED: The video stream lasts 8.00 s, expected 12.00 s
+    media_test.go:123: {video:7.2 audio:12 slack:0.5 ok:true}: VERIFICATION_FAILED: The video stream lasts 8.00 s, expected 12.00 s
+FAIL
+FAIL	streamcatch/internal/media	0.990s
+FAIL

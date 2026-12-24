@@ -9,7 +9,12 @@ foreach ($v in $(if ($Variant -eq 'all') { 'release','test' } else { $Variant })
   try {
     Invoke-Checked { go build @tags -trimpath -o "$out\streamcatch-host.exe" ./cmd/host }
     Invoke-Checked { go build @tags -trimpath -ldflags '-H=windowsgui' -o "$out\streamcatch-worker.exe" ./cmd/worker }
-    if ($v -eq 'test') { Invoke-Checked { go build -o "$out\mediacheck.exe" ./tests/mediacheck } }
+    if ($v -eq 'test') { Invoke-Checked { go build -o "$out\mediacheck.exe" ./tests/mediacheck }
+      # The provider suite uses a stand-in for yt-dlp next to the real ffmpeg and ffprobe.
+      New-Item -ItemType Directory -Force "$out\tools" | Out-Null
+      Invoke-Checked { go build -o "$out\tools\yt-dlp.exe" ./tests/fakeytdlp }
+      foreach ($t in 'ffmpeg.exe','ffprobe.exe') { if (-not (Test-Path "$out\tools\$t")) { New-Item -ItemType HardLink -Path "$out\tools\$t" -Target "$Root\tools\$t" | Out-Null } }
+    }
   } finally { Pop-Location }
   if ($v -eq 'test') { Push-Location "$Root\test-fixtures\server"; try { Invoke-Checked { go build -o "$out\fixture-server.exe" . } } finally { Pop-Location } }
   Push-Location "$Root\extension"

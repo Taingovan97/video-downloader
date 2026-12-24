@@ -1,0 +1,10 @@
+--- FAIL: TestProviderSoundIDsNameTheLanguage (0.00s)
+    provider_test.go:181: ytdlp-140-0 was en and became &{VideoFormatID: AudioFormatID:ytdlp-140-0 RequiresMerge:false OutputFormat:m4a Width:0 Height:0 FPS:0 VideoCodec: AudioCodec:aac ExpectedVideo:false ExpectedAudio:true AudioLanguage:vi ExpectedDuration:5 MetadataUnknown:false VideoDuration:0 AudioDuration:0 DurationSlack:1 KeepOriginal:false} <nil>
+    provider_test.go:181: ytdlp-140-1 was vi and became &{VideoFormatID: AudioFormatID:ytdlp-140-1 RequiresMerge:false OutputFormat:m4a Width:0 Height:0 FPS:0 VideoCodec: AudioCodec:aac ExpectedVideo:false ExpectedAudio:true AudioLanguage:en ExpectedDuration:5 MetadataUnknown:false VideoDuration:0 AudioDuration:0 DurationSlack:1 KeepOriginal:false} <nil>
+FAIL
+FAIL	streamcatch/internal/extractor	0.017s
+FAIL
+     × includes the sound that will be added in the size 3ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected '1080p · 30 fps · h264 · with sound · …' to contain 'with sound · 3.0 MB'
+      Tests  1 failed | 31 passed (32)

@@ -214,7 +214,7 @@ func TestYtDlpJSON(t *testing.T) { // QD-05 parsing only
 	if err != nil {
 		t.Fatal(err)
 	}
-	m, err := parseYtDlp(b, "src")
+	m, err := (&YtDlpExtractor{}).parse(b, "src")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestYtDlpJSON(t *testing.T) { // QD-05 parsing only
 	if !m.Formats[0].RequiresMerge || m.Formats[1].RequiresMerge || !m.Formats[1].HasAudio {
 		t.Errorf("%+v", m.Formats)
 	}
-	if _, err := parseYtDlp([]byte(`{"title":"x","formats":[{"format_id":"1","height":720,"width":1280,"vcodec":"avc1","acodec":"none","has_drm":true}]}`), "s"); code(err) != "PROTECTED_CONTENT" {
+	if _, err := (&YtDlpExtractor{}).parse([]byte(`{"title":"x","formats":[{"format_id":"1","height":720,"width":1280,"vcodec":"avc1","acodec":"none","has_drm":true}]}`), "s"); code(err) != "PROTECTED_CONTENT" {
 		t.Errorf("drm: %v", err)
 	}
 }

@@ -123,8 +123,8 @@ func (s *Service) Submit(ctx context.Context, r protocol.StartDownload) (*domain
 	if err := netguard.CheckURL(r.Source.URL); err != nil {
 		return nil, err
 	}
-	if extractor.IsProviderURL(r.Source.URL) {
-		return nil, domain.Err("NOT_IMPLEMENTED", "Downloading from this provider is not available yet")
+	if _, ok := extractor.CanonicalProviderURL(r.Source.URL); !ok && extractor.IsProviderURL(r.Source.URL) {
+		return nil, extractor.NotAVideo()
 	}
 	norm := r
 	norm.IdempotencyKey = ""
@@ -365,7 +365,11 @@ func (s *Service) run(ctx context.Context, id string) error {
 	if err := s.checkSpace(meta, plan); err != nil {
 		return err
 	}
-	if _, err := s.update(id, statusEvent, to(domain.Downloading, func(j *domain.Job) { j.Plan = *plan })); err != nil {
+	if _, err := s.update(id, statusEvent, to(domain.Downloading, func(j *domain.Job) {
+		if j.Plan = *plan; meta.Kind == domain.KindProvider && meta.Title != "" {
+			j.Source.Title = meta.Title // a page title carries the site's name and counters
+		}
+	})); err != nil {
 		return err
 	}
 
@@ -376,7 +380,15 @@ func (s *Service) run(ctx context.Context, id string) error {
 		}
 	}
 	paths := map[string]string{}
-	var base int64
+	var base, planned int64
+	for _, fid := range ids {
+		size := meta.Size(fid)
+		if size == 0 {
+			planned = 0
+			break
+		}
+		planned += size
+	}
 	var last time.Time
 	for i, fid := range ids {
 		track, err := meta.Track(ctx, fid)
@@ -404,7 +416,7 @@ func (s *Service) run(ctx context.Context, id string) error {
 				}
 				last = time.Now()
 				if len(ids) > 1 {
-					total = 0
+					total = planned
 				}
 				s.update(id, "DOWNLOAD_PROGRESS", func(j *domain.Job) error {
 					if j.State != domain.Downloading {
@@ -424,7 +436,7 @@ func (s *Service) run(ctx context.Context, id string) error {
 	}
 	final := paths[ids[0]]
 	setBytes := func(j *domain.Job) { j.BytesDone, j.BytesTotal = base, base }
-	if meta.Kind != domain.KindDirect {
+	if !plan.KeepOriginal {
 		if _, err := s.update(id, statusEvent, to(domain.Merging, setBytes)); err != nil {
 			return err
 		}
@@ -453,7 +465,7 @@ func (s *Service) checkSpace(m *extractor.VideoMetadata, p *domain.DownloadPlan)
 			}
 		}
 	}
-	if m.Kind != domain.KindDirect {
+	if !p.KeepOriginal {
 		need *= 2 // streams and combined file exist together until verification succeeds
 	}
 	free, err := s.cfg.FreeBytes(s.cfg.DownloadDir)
@@ -478,7 +490,9 @@ func fileSHA(path string) (sum string, size int64, err error) {
 
 func (s *Service) outputName(j *domain.Job, p *domain.DownloadPlan, n int) string {
 	label := "audio"
-	if p.ExpectedVideo && p.Height > 0 {
+	if p.ExpectedVideo && p.Width > 0 && p.Width < p.Height {
+		label = fmt.Sprintf("%dx%d", p.Width, p.Height)
+	} else if p.ExpectedVideo && p.Height > 0 {
 		label = fmt.Sprintf("%dp", p.Height)
 	} else if p.ExpectedVideo {
 		label = "video"

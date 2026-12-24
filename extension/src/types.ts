@@ -5,7 +5,7 @@ export interface VideoFormat {
   dynamicRange: string | null; hasVideo: boolean; hasAudio: boolean; requiresMerge: boolean; fileSize: number | null; estimatedFileSize: number | null
   protocol: string; available: boolean; audioFormatIds?: string[]
 }
-export interface Metadata { sourceId: string; kind: SourceKind; title: string; duration: number | null; formats: VideoFormat[]; relatedUrls: string[] }
+export interface Metadata { sourceId: string; kind: SourceKind; title: string; duration: number | null; formats: VideoFormat[]; relatedUrls: string[]; thumbnail?: string }
 export interface ProtocolError { code: string; message: string; retryable: boolean }
 export interface Envelope { v: 1; type: string; requestId: string; jobId?: string; revision?: number; payload?: Record<string, unknown>; error?: ProtocolError }
 export type JobState = 'PENDING' | 'EXTRACTING' | 'QUEUED' | 'DOWNLOADING' | 'PAUSED' | 'MERGING' | 'VERIFYING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
@@ -14,9 +14,10 @@ export interface Job {
   outputPath?: string; revision: number; createdAt: string; source: { title: string; pageUrl: string }; plan: { width: number; height: number; audioLanguage: string }
 }
 
-/** What a content script can say about one player. `mse` means a MediaSource object URL, `blob` a complete readable Blob. */
+/** What a content script can say about one player. `mse` means a MediaSource object URL, `blob` a complete readable Blob,
+ *  `provider` a video known by its ID, with its canonical address in `src`. */
 export interface Player {
-  kind: 'http' | 'blob' | 'mse' | 'none'; src: string; duration: number | null; encrypted: boolean; blobSize?: number
+  kind: 'http' | 'blob' | 'mse' | 'provider' | 'none'; src: string; duration: number | null; encrypted: boolean; blobSize?: number
   /** Wall-clock time at which this source was set. Compared with navigations and manifest requests. */
   startedAt: number
   visible: boolean; poster: string; label: string
@@ -30,7 +31,7 @@ export interface Doc {
   assets: Asset[]; players: Player[]; blockedFrames: string[]; navigations: { at: number; durations: number[]; used: string[] }[]; offered: Record<string, string[]>
 }
 /** One logical video on a page. */
-export interface PageItem { documentId: string; url: string; kind: 'direct' | 'hls' | 'dash' | 'blob'; title: string; duration: number | null; poster: string; meta?: Metadata; error?: ProtocolError }
+export interface PageItem { documentId: string; url: string; kind: 'direct' | 'hls' | 'dash' | 'blob' | 'provider'; title: string; duration: number | null; poster: string; meta?: Metadata; error?: ProtocolError }
 export type Resolution = { type: 'asset'; url: string; meta: Metadata } | { type: 'blob'; size: number | null } | { type: 'error'; error: ProtocolError }
 
 export type ContentRequest =

@@ -289,3 +289,54 @@ func TestSegmentsMustContainMedia(t *testing.T) { // HD-03: an error page served
 		s.Close()
 	}
 }
+
+func TestRangesMustBeCompleteAndFromTheSameFile(t *testing.T) { // CRITICAL-01: parts of two files must never be mixed
+	body := data(3000)
+	var short atomic.Bool
+	short.Store(true)
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/dead" {
+			w.WriteHeader(403)
+			return
+		}
+		if r.Header.Get("Range") == "bytes=1000-1999" && short.Swap(false) { // valid, but not all that was asked for
+			w.Header().Set("Content-Range", "bytes 1000-1499/3000")
+			w.WriteHeader(206)
+			w.Write(body[1000:1500])
+			return
+		}
+		http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
+	}))
+	defer s.Close()
+	track := func(path string, size int64) *extractor.Track {
+		tr := &extractor.Track{FormatID: "f", Size: size}
+		for o := int64(0); o < 3000; o += 1000 {
+			tr.Parts = append(tr.Parts, extractor.Part{URL: s.URL + path, Offset: o, Limit: 1000})
+		}
+		return tr
+	}
+	p := filepath.Join(t.TempDir(), "x")
+	var total int64
+	if err := run(t, p, track("/ok", 3000), func(_ *Downloader, r *Request) { r.Progress = func(_, n int64) { total = n } }); err != nil {
+		t.Fatal(err)
+	}
+	same(t, p, body)
+	if total != 3000 {
+		t.Errorf("total %d", total)
+	}
+	refresh := func(size int64) func(*Downloader, *Request) {
+		return func(_ *Downloader, r *Request) {
+			r.Refresh = func(context.Context) (*extractor.Track, error) { return track("/ok", size), nil }
+		}
+	}
+	if err := run(t, p+"2", track("/dead", 3000), refresh(2999)); code(err) != "RESELECT_REQUIRED" {
+		t.Errorf("another file after refresh: %v", err)
+	}
+	// A journal written for a file of another size must not be continued.
+	os.WriteFile(p+"3", bytes.Repeat([]byte{7}, 1000), 0o600)
+	os.WriteFile(p+"3.journal", []byte(`{"FormatID":"f","Parts":3,"Next":1,"Base":1000,"Size":2999}`), 0o600)
+	if err := run(t, p+"3", track("/ok", 3000), nil); err != nil {
+		t.Fatal(err)
+	}
+	same(t, p+"3", body)
+}

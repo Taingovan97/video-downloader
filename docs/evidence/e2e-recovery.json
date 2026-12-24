@@ -1,13 +1,13 @@
 {
   "suite": "recovery",
-  "started": "2026-12-23T19:31:51.292Z",
-  "finished": "2026-12-23T19:32:22.426Z",
+  "started": "2026-12-24T13:01:48.856Z",
+  "finished": "2026-12-24T13:02:22.479Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "not used",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "4e7b40f5b975dbdc"
+    "treeHash": "9a2240b60d726f74"
   },
   "results": [
     {
@@ -16,15 +16,15 @@
       "result": "PASS",
       "actual": {
         "workerPids": [
-          41936,
-          10640
+          28100,
+          29656
         ],
-        "bytesAtKill": 41648128,
-        "resumedWith": "bytes=37355520-",
-        "totalServed": 130186093,
+        "bytesAtKill": 41877504,
+        "resumedWith": "bytes=37257216-",
+        "totalServed": 130513773,
         "attempts": 2
       },
-      "ms": 13230
+      "ms": 15006
     },
     {
       "id": "LC-06",
@@ -32,7 +32,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "0add73cb1bbc1751af99e134",
+          "id": "d0e82eee601f13cb8af5b696",
           "state": "COMPLETED",
           "attempts": 2,
           "formatId": "hls-v-1920x1080-0-h264-9817345",
@@ -57,7 +57,7 @@
           "SyncOffset": 0.030000000000000027
         }
       },
-      "ms": 11315
+      "ms": 12156
     },
     {
       "id": "LC-07",
@@ -68,7 +68,7 @@
         "jobs": 1,
         "conflict": "IDEMPOTENCY_CONFLICT"
       },
-      "ms": 389
+      "ms": 376
     },
     {
       "id": "LC-08",
@@ -79,7 +79,7 @@
         "attempts": 1,
         "sameContent": true
       },
-      "ms": 1328
+      "ms": 1379
     },
     {
       "id": "LC-08",
@@ -90,24 +90,24 @@
         "attempts": 1,
         "sameContent": true
       },
-      "ms": 1412
+      "ms": 1465
     },
     {
       "id": "SETUP-01",
       "title": "Startup registration is reversible",
       "result": "PASS",
       "actual": {
-        "on": "Worker: running (PID 28368); starts at sign-in: True; host registered: True",
-        "off": "Worker: running (PID 28368); starts at sign-in: False; host registered: True"
+        "on": "Worker: running (PID 4088); starts at sign-in: True; host registered: True",
+        "off": "Worker: running (PID 4088); starts at sign-in: False; host registered: True"
       },
-      "ms": 1711
+      "ms": 1466
     },
     {
       "id": "LC-06",
       "title": "No staging remains",
       "result": "PASS",
       "actual": [],
-      "ms": 1
+      "ms": 0
     },
     {
       "id": "SETUP-02",
@@ -116,7 +116,7 @@
       "actual": {
         "downloadsKept": 5
       },
-      "ms": 593
+      "ms": 689
     }
   ]
 }

@@ -1,0 +1,339 @@
+
+ RUN  v5.1.2 D:/Code/video-downloader/extension
+
+ ❯ tests/provider.test.ts (31 tests | 21 failed) 15ms
+   ❯ QD-05 identity of a YouTube video (19)
+     × https://www.youtube.com/watch?v=aqz-KE-bpKQ 4ms
+     × https://www.youtube.com/watch?list=PL1&v=aqz-KE-bpKQ&t=30s 0ms
+     × https://m.youtube.com/watch?v=aqz-KE-bpKQ 0ms
+     × https://www.youtube.com/shorts/aqz-KE-bpKQ 0ms
+     × https://www.youtube.com/shorts/aqz-KE-bpKQ?feature=share 0ms
+     × https://www.youtube.com/embed/aqz-KE-bpKQ?autoplay=1 0ms
+     × https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ 0ms
+     × https://www.youtube.com/live/aqz-KE-bpKQ 0ms
+     × knows the site apart from the video 1ms
+     × removes counters and the site name from titles 1ms
+   ❯ QD-05 provider players on a page (4)
+     × lists one entry per video ID, whatever the player loads 2ms
+     × counts it, but never examines it without being asked 0ms
+     × replaces the entry and withdraws its formats when the address changes 1ms
+   ❯ format groups (4)
+     × has one group per resolution, highest first, and one per sound language 0ms
+     × loses no format 0ms
+     × recommends the best widely playable choice 0ms
+     × shows bitrates when they are known 0ms
+   ❯ AV-03 sound choice (4)
+     × offers each language of a provider once 0ms
+     × keeps every track of a manifest, because equal languages may be different recordings 0ms
+     × uses the track of the chosen language that suits the picture 0ms
+     × sends no sound choice for complete files or audio 0ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 21 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > https://www.youtube.com/watch?v=aqz-KE-bpKQ
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > https://www.youtube.com/watch?list=PL1&v=aqz-KE-bpKQ&t=30s
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > https://m.youtube.com/watch?v=aqz-KE-bpKQ
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > https://www.youtube.com/shorts/aqz-KE-bpKQ
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > https://www.youtube.com/shorts/aqz-KE-bpKQ?feature=share
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > https://www.youtube.com/embed/aqz-KE-bpKQ?autoplay=1
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > https://www.youtube.com/live/aqz-KE-bpKQ
+AssertionError: expected null to be 'https://www.youtube.com/watch?v=aqz-K…' // Object.is equality
+
+- Expected:
+"https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+
++ Received:
+null
+
+ ❯ tests/provider.test.ts:12:185
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/14]⎯
+
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > knows the site apart from the video
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ tests/provider.test.ts:16:56
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/14]⎯
+
+ FAIL  tests/provider.test.ts > QD-05 identity of a YouTube video > removes counters and the site name from titles
+AssertionError: expected '(12) Big Buck Bunny - YouTube' to be 'Big Buck Bunny' // Object.is equality
+
+Expected: "Big Buck Bunny"
+Received: "(12) Big Buck Bunny - YouTube"
+
+ ❯ tests/provider.test.ts:20:57
+     18|   })
+     19|   it('removes counters and the site name from titles', () => {
+     20|     expect(cleanTitle('(12) Big Buck Bunny - YouTube')).toBe('Big Buck…
+       |                                                         ^
+     21|     expect(cleanTitle('(500) Days - review')).toBe('Days - review')
+     22|     expect(cleanTitle('YouTube')).toBe('')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/14]⎯
+
+ FAIL  tests/provider.test.ts > QD-05 provider players on a page > lists one entry per video ID, whatever the player loads
+AssertionError: expected [] to match object [ { …(2) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "title": "T",
+-     "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+-   },
+- ]
++ []
+
+ ❯ tests/provider.test.ts:32:70
+     30|     observe(d, 'https://manifest.example/other.m3u8', 'hls', 1)
+     31|     d.players = [player(A), player(A, { duration: 15 })] // the second…
+     32|     expect(pageItems([['d', d]]).filter(i => i.kind === 'provider')).t…
+       |                                                                      ^
+     33|   })
+     34|   it('counts it, but never examines it without being asked', () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/14]⎯
+
+ FAIL  tests/provider.test.ts > QD-05 provider players on a page > counts it, but never examines it without being asked
+AssertionError: expected +0 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/provider.test.ts:37:47
+     35|     const d = newDoc(1, 0)
+     36|     d.players = [player(A)]
+     37|     expect(badgeCount(pageItems([['d', d]]))).toBe(1)
+       |                                               ^
+     38|     expect(wantsDiscovery(d)).toBe(false)
+     39|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/14]⎯
+
+ FAIL  tests/provider.test.ts > QD-05 provider players on a page > replaces the entry and withdraws its formats when the address changes
+AssertionError: expected {} to deeply equal { …(1) }
+
+- Expected
++ Received
+
+- {
+-   "https://www.youtube.com/watch?v=SkVqJ1SGeL0": [
+-     "y",
+-   ],
+- }
++ {}
+
+ ❯ tests/provider.test.ts:51:23
+     49|     d.offered = { [V(A)]: ['x'], [V(B)]: ['y'] }
+     50|     navigate(d, 10, [player(B)])
+     51|     expect(d.offered).toEqual({ [V(B)]: ['y'] })
+       |                       ^
+     52|     setPlayers(d, [player(B)], [])
+     53|     expect(pageItems([['d', d]]).map(i => i.url)).toEqual([V(B)])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/14]⎯
+
+ FAIL  tests/provider.test.ts > format groups > has one group per resolution, highest first, and one per sound language
+AssertionError: expected [] to deeply equal [ [ '2160p', [ '2160-vp9' ] ], …(4) ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     "2160p",
+-     [
+-       "2160-vp9",
+-     ],
+-   ],
+-   [
+-     "1080p",
+-     [
+-       "1080-60",
+-       "1080-av1",
+-       "1080-30",
+-       "1080-hdr",
+-     ],
+-   ],
+-   [
+-     "360p",
+-     [
+-       "360",
+-     ],
+-   ],
+-   [
+-     "Audio only · en",
+-     [
+-       "en-aac",
+-       "en-opus",
+-     ],
+-   ],
+-   [
+-     "Audio only · vi",
+-     [
+-       "vi-aac",
+-     ],
+-   ],
+- ]
++ []
+
+ ❯ tests/provider.test.ts:66:77
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/14]⎯
+
+ FAIL  tests/provider.test.ts > format groups > loses no format
+AssertionError: expected [] to have a length of 9 but got +0
+
+- Expected
++ Received
+
+- 9
++ 0
+
+ ❯ tests/provider.test.ts:67:81
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/14]⎯
+
+ FAIL  tests/provider.test.ts > format groups > recommends the best widely playable choice
+AssertionError: expected [] to deeply equal [ '1080p' ]
+
+- Expected
++ Received
+
+- [
+-   "1080p",
+- ]
++ []
+
+ ❯ tests/provider.test.ts:69:76
+     67|   it('loses no format', () => expect(groupFormats(all).flatMap(g => g.…
+     68|   it('recommends the best widely playable choice', () => {
+     69|     expect(groupFormats(all).filter(g => g.recommended).map(g => g.lab…
+       |                                                                            ^
+     70|     expect(groupFormats([f('a', { width: 1080, height: 1920 }), f('b',…
+     71|     expect(groupFormats([f('a', { width: 3840, height: 2160 })])[0]!.r…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/14]⎯
+
+ FAIL  tests/provider.test.ts > format groups > shows bitrates when they are known
+AssertionError: expected '1080p · 30 fps · h264 · with sound · …' to be '1080p · 30 fps · h264 · with sound · …' // Object.is equality
+
+Expected: "1080p · 30 fps · h264 · with sound · 3.6 Mbps · 10 MB"
+Received: "1080p · 30 fps · h264 · with sound · 10 MB"
+
+ ❯ tests/provider.test.ts:74:84
+     72|   })
+     73|   it('shows bitrates when they are known', () => {
+     74|     expect(formatLabel(f('x', { videoBitrate: 3_557_822, fileSize: 10_…
+       |                                                                                    ^
+     75|     expect(formatLabel({ ...audio('x', 'en', 'aac'), audioBitrate: 129…
+     76|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/14]⎯
+
+ FAIL  tests/provider.test.ts > AV-03 sound choice > offers each language of a provider once
+AssertionError: expected [] to deeply equal [ { id: 'en-aac', …(1) }, …(1) ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "id": "en-aac",
+-     "label": "English (en)",
+-   },
+-   {
+-     "id": "vi-aac",
+-     "label": "Vietnamese (vi)",
+-   },
+- ]
++ []
+
+ ❯ tests/provider.test.ts:80:93
+     78|
+     79| describe('AV-03 sound choice', () => {
+     80|   it('offers each language of a provider once', () => expect(soundtrac…
+       |                                                                                             ^
+     81|   it('keeps every track of a manifest, because equal languages may be …
+     82|   it('uses the track of the chosen language that suits the picture', (…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/14]⎯
+
+ FAIL  tests/provider.test.ts > AV-03 sound choice > keeps every track of a manifest, because equal languages may be different recordings
+AssertionError: expected [] to have a length of 3 but got +0
+
+- Expected
++ Received
+
+- 3
++ 0
+
+ ❯ tests/provider.test.ts:81:133
+     79| describe('AV-03 sound choice', () => {
+     80|   it('offers each language of a provider once', () => expect(soundtrac…
+     81|   it('keeps every track of a manifest, because equal languages may be …
+       |                                                                                                                                     ^
+     82|   it('uses the track of the chosen language that suits the picture', (…
+     83|     const webm = f('w', { audioFormatIds: ['en-opus', 'en-aac', 'vi-aa…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/14]⎯
+
+ FAIL  tests/provider.test.ts > AV-03 sound choice > uses the track of the chosen language that suits the picture
+AssertionError: expected '' to be 'en-opus' // Object.is equality
+
+- Expected
++ Received
+
+- en-opus
+
+ ❯ tests/provider.test.ts:84:56
+     82|   it('uses the track of the chosen language that suits the picture', (…
+     83|     const webm = f('w', { audioFormatIds: ['en-opus', 'en-aac', 'vi-aa…
+     84|     expect(soundFor(meta('provider'), webm, 'en-aac')).toBe('en-opus')
+       |                                                        ^
+     85|     expect(soundFor(meta('provider'), webm, 'vi-aac')).toBe('vi-aac')
+     86|     expect(soundFor(meta('hls'), webm, 'en-aac')).toBe('en-aac')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/14]⎯
+
+ FAIL  tests/provider.test.ts > AV-03 sound choice > sends no sound choice for complete files or audio
+AssertionError: expected '' to be undefined
+
+- Expected:
+undefined
+
++ Received:
+""
+
+ ❯ tests/provider.test.ts:89:127
+     87|   })
+     88|   it('sends no sound choice for complete files or audio', () => {
+     89|     expect(soundFor(meta('provider'), f('p', { hasAudio: true, require…
+       |                                                                                                                               ^
+     90|     expect(soundFor(meta('provider'), all.at(-1)!, 'en-aac')).toBeUnde…
+     91|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/14]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  21 failed | 10 passed (31)
+   Start at  19:51:33
+   Duration  1.01s (transform 79%, import 15%, worker 4%, tests 2%)
+

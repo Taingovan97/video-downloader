@@ -15,6 +15,8 @@ Rules:
 - Never delete, skip or loosen a test to hide a defect.
 - The native host never owns jobs, SQLite or media processes. The worker does.
 - Correlation rules live in `extension/src/detection/page.ts`. Change them with a failing unit test first; browser timing alone will not reproduce races reliably.
+- yt-dlp only resolves formats, and only for addresses built by `CanonicalProviderURL`. Never hand it a page address or use it to download.
+- Live tests use only videos with a Creative Commons licence, which the test checks.
 - Never pass a `blob:` URL to the worker. Never list segments as videos.
 - Loopback access exists only in binaries built with `-tags testfixtures`. Release builds must refuse it.
 - Browser tests use an isolated profile. Never terminate the user's Chrome; stop only PIDs the test started.

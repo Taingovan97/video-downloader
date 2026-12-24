@@ -1,0 +1,9 @@
+PASS [live] QD-05 Video: page, button and menu match an independent listing (6731 ms)
+PASS [live] QD-05 QD-02 Video: choose 1920x1080 (393 ms)
+PASS [live] QD-05 AV-02 Video: file has the chosen picture and the original sound (12239 ms)
+PASS [live] QD-05 Short: page, button and menu match an independent listing (7510 ms)
+PASS [live] QD-05 QD-02 Short: choose 1080x1920 (286 ms)
+PASS [live] QD-05 AV-02 Short: file has the chosen picture and the original sound (7736 ms)
+PASS [live] QD-05 AC-06 Moving to the next Short on the real site replaces the entry (4750 ms)
+PASS [live] SETUP-02 Uninstall removes the program and registration and keeps downloads (594 ms)
+[live] 8 passed, 0 failed

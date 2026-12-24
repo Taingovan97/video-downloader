@@ -1,26 +1,76 @@
 # Verification report
 
-Run: 2026-12-24 02:31 +07:00 (19:31 UTC on 2026-12-23), after phase 2. Source tree hash `4e7b40f5b975dbdc`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
+Run: 2026-12-24 20:01 +07:00 (13:01 UTC), after phase 3. Source tree hash `9a2240b60d726f74`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
 Windows 11 Pro 10.0.26100, Chrome 159.0.8154.113, Go 1.25.5, Node 24.6.0, ffmpeg 9.1, yt-dlp 2026.12.12.
-Command for every row: `scripts\test.ps1`. "Gates", "detection", "lifecycle", "recovery" and "release" refer to `docs/evidence/e2e-<name>.json`; "Go" to `go-fixture-build.log`; "unit" to `extension-unit.log`.
+Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e2e-<name>.json`; "Go" to `go-fixture-build.log`; "unit" to `extension-unit.log`.
 
 | Part | Result |
 | --- | --- |
 | Go tests (fixture and release builds), `go vet` | PASS |
-| Extension unit tests, type check, lint | PASS, 60 of 60 tests |
-| gates, detection, lifecycle, recovery, release | PASS, 31, 24, 7, 8 and 5 checks |
+| Extension unit tests, type check, lint | PASS, 92 of 92 tests |
+| gates, detection, provider, lifecycle, recovery, release | PASS, 31, 24, 17, 7, 8 and 4 checks |
+| live (real YouTube, release build) | PASS, 8 checks |
 
-**Verdict for phase 2: AC-01, AC-05, AC-06 and AC-10 are VERIFIED** on local fixtures with the fixture build in installed Chrome. No critical gate is certified by this phase; those rows are regression results.
-The detection suite also passed four consecutive times on this source before the final run.
+| Gate | State |
+| --- | --- |
+| CRITICAL-01 quality discovery | **VERIFIED**: fixtures, one real video and one real Short |
+| CRITICAL-02 picture and sound | **VERIFIED** on fixtures; merging also with both real videos |
+| CRITICAL-03 Blob and MediaSource | Not certified; tests pass as regression (phase 4) |
+| CRITICAL-04 HLS and DASH | Not certified; tests pass as regression (phase 4) |
+| CRITICAL-05 worker lifecycle | Not certified; tests pass as regression (phase 5) |
 
-## Phase 2: detection
+AC-02, AC-03, AC-04 and AC-11 are VERIFIED with this phase.
+
+## Phase 3: format selection and providers
+
+| Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CRITICAL-01 | QD-05 | Real watch page and Short, release build: open the menu | Resolutions equal a separate listing; every ID exists | 6 and 7 resolutions, equal | live | PASS | Both sides use yt-dlp. Two videos |
+| CRITICAL-01 | QD-05, QD-02 | Choose 1080p while 480p plays; 1080×1920 while 360×640 plays | Same ID in the worker, exact size on disk | 1920x1080 and 1080x1920 | live | PASS | |
+| CRITICAL-02 | QD-05, AV-02 | Compare both files with separate downloads | Same compressed picture and sound, exact length, full decode, not silent | Packet hashes equal; 150.14 s and 17.02 s | live | PASS | |
+| CRITICAL-01 | QD-05, AC-06 | Move to the next Short on the real site | Entry follows the address | As expected | live | PASS | |
+| CRITICAL-01 | QD-01 to QD-03 | Imitated page: 480p playback, choose 1080p and 360p | 4 qualities, no HLS copies, exact files | As expected | provider, Go | PASS | |
+| CRITICAL-01 | QD-04 | 720p in three variants; links that stop after 6 ranges | Exact variant; same format continues, no range twice | As expected | provider, Go | PASS | Expiry not observed on the real site |
+| CRITICAL-01 | QD-03, AC-11 | Ask for a format that the video does not have | `RESELECT_REQUIRED`, no file | As expected | Go | PASS | |
+| CRITICAL-02 | AV-01 | Complete provider file; sound only | File byte-identical; chosen language | As expected | Go | PASS | |
+| CRITICAL-02 | AV-03 | Vietnamese (880 Hz) or original (440 Hz) sound, in button and popup | Expected tone | As expected | provider, Go | PASS | No real video with several languages |
+| CRITICAL-02 | AV-03 | Track numbers change language between requests | Never the wrong language | As expected | Go | PASS | |
+| AC-06 | QD-05 | Move to a Short without reload | Menu closes and entry changes before the player does | As expected | provider | PASS | |
+| AC-05 | QD-05 | Hover preview; start page; embedded player | No button; no entry; own menu | As expected | provider | PASS | Not checked on the real site |
+| AC-08 | AC-08 | Private, live, protected, age-restricted, removed, refused | Clear message, no job | As expected | provider (3), Go (8) | PASS | Wording may change with yt-dlp |
+| Section 9 | none | Addresses of the site that are not a video | Refused before yt-dlp runs | As expected | Go, unit | PASS | |
+
+### Failures found and fixed in this phase
+
+| Defect | Evidence |
+| --- | --- |
+| A server that answered a range with fewer bytes than asked was accepted, leaving a hole. This existed before phase 3 for HLS byte ranges | `red-phase3-provider-go.txt` |
+| Picture and sound had to have the same length within 0.5 s, although streams may differ | `red-phase3-provider-go.txt` |
+| yt-dlp's track number could have selected another language after a refresh (found in review) | `red-phase3-review.txt` |
+| The size in the menu left out the sound (found in review) | `red-phase3-review.txt` |
+
+`red-phase3-provider-go.txt` and `red-phase3-extension.txt` hold the failing runs recorded before implementation. The browser suites were written after the code they test.
+
+Changes to existing tests: the popup test names the format list, because a sound list was added next to it; the popup helper focuses its window again when a parallel suite took the focus. Both had failed in the first full run.
+The live test asks for a second independent listing when an ID is unknown: the provider once left format 18 out of an answer that contained it in six of six repetitions. The discovery-only check moved from `release` to `live` and became stricter.
+
+### Not run
+
+| Check | Result | Reason |
+| --- | --- | --- |
+| Release extension with Chrome's permission prompt | NOT_RUN | A person must answer it. The live suite grants access in a copy of the manifest |
+| Real videos with several languages, HDR, 1440p or higher; real embedded players, previews and advertisements | NOT_RUN | Rules tested with fixtures or units only |
+| Link expiry on the real site | NOT_RUN | Takes hours |
+| MP3 conversion | Not implemented | Sound is saved in its original format |
+
+## Phase 2: detection (repeated in this run)
 
 | Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | AC-01 | AC-01 | Open file and HLS pages; shift the layout; scroll | Button at the top right corner without a click; badge 1 | Within 20 px throughout | detection | PASS | Fullscreen not automated |
 | AC-01 | AC-01 | Players added late, in open and closed shadow roots | Three buttons, badge 3 | As expected | detection | PASS | A plain element that gets its root long after insertion is missed |
 | AC-01 | AC-01 | HLS player 6000 px below the view | No worker request until visible | 0, then 1 request | detection | PASS | |
-| AC-01 | PERF-01 | Insert 50,000 elements and a player | Longest task under 1 s | 169 ms | detection | PASS | One machine |
+| AC-01 | PERF-01 | Insert 50,000 elements and a player | Longest task under 1 s | 196 ms | detection | PASS | One machine |
 | AC-05 | AC-05 | Same-site frame and inline frame | Own menu and correct file each | As expected; 2 files checked | detection | PASS | |
 | AC-05 | AC-05 | Choose a file and a stream in the popup | Same format ID in the worker, correct file | As expected; 2 files checked | detection | PASS | |
 | AC-05 | AC-05 | Frame from a site without permission | Named in the popup | `localhost` named | detection | PASS | "Allow access" prompt NOT_RUN |
@@ -56,10 +106,9 @@ in the same millisecond were measured to be indistinguishable (-0.4 to +0.3 ms).
 | Check | Result | Reason |
 | --- | --- | --- |
 | Release extension on a public site, with Chrome's permission prompt | NOT_RUN | A person must answer the prompt; steps in README |
-| Any real provider page | NOT_RUN | Phase 3 |
 | Fullscreen and theater placement, prerendered pages | NOT_RUN | Implemented, not automated |
 
-## Critical gates (regression)
+## Critical gates on fixtures (repeated in this run)
 
 | Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -67,7 +116,6 @@ in the same millisecond were measured to be indistinguishable (-0.4 to +0.3 ms).
 | CRITICAL-01 | QD-02 | Choose 1080p during 480p playback (HLS), 360p (DASH) | Same ID in worker, 1920x1080 file | As expected | gates | PASS | |
 | CRITICAL-01 | QD-03 | Choose 360p; open a 720p-only file | 640x360; one 720p entry | As expected | gates | PASS | |
 | CRITICAL-01 | QD-04 | 720p at 30/60 fps and VP9; links expiring after 40 uses | Exact variant; refresh to the same ID | As expected | gates, Go | PASS | Real CDNs may expire differently |
-| CRITICAL-01 | QD-05 | List formats of one CC BY video on YouTube | Same heights as a direct yt-dlp listing | 144 to 2160, equal | release | PASS (discovery only) | Both sides use yt-dlp. Short and download NOT_RUN |
 | CRITICAL-02 | AV-01 | Progressive MP4, extensionless MP4, audio-only | No merge, file byte-identical; correct tone | As expected | gates, Go | PASS | |
 | CRITICAL-02 | AV-02 | Merge 1080p and 2160p with sound | Size, duration, sync, full decode | As expected | gates (1080p), Go (2160p) | PASS | 2160p not run through the browser |
 | CRITICAL-02 | AV-03 | Choose Vietnamese (880 Hz) or English (440 Hz); silent source | Expected tone; silence disclosed | As expected | gates, Go | PASS | |

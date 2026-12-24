@@ -5,7 +5,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $ff = Join-Path $root 'tools\ffmpeg.exe'; $out = Join-Path $root 'test-fixtures\media'
 if (-not (Test-Path $ff)) { throw 'Run scripts\setup-tools.ps1 first' }
-if ((Test-Path "$out\.complete") -and -not $Force) { Write-Host 'Fixtures present (use -Force to rebuild)'; exit 0 }
+$version = '2'   # raise it when assets are added or changed
+if ((Test-Path "$out\.complete") -and (Get-Content "$out\.complete" -TotalCount 1) -eq $version -and -not $Force) { Write-Host 'Fixtures present (use -Force to rebuild)'; exit 0 }
 foreach ($d in 'src','hls','dash','variants','uhd') { New-Item -ItemType Directory -Force "$out\$d" | Out-Null }
 
 function Invoke-Batch([object[]]$jobs) {   # each: @{ N=name; A=argument string }
@@ -20,11 +21,11 @@ function Invoke-Batch([object[]]$jobs) {   # each: @{ N=name; A=argument string 
     $run = @($run | Where-Object { -not $_.P.HasExited }); Start-Sleep -Milliseconds 50
   }
 }
-function Get-VideoArgs($w, $h, $fps, $dur, $codec, $file) {
+function Get-VideoArgs($w, $h, $fps, $dur, $codec, $file, $dar = '16/9') {
   $end = $dur - 1
   $enc = if ($codec -eq 'vp9') { "-c:v libvpx-vp9 -deadline realtime -cpu-used 8 -row-mt 1 -b:v 1M -g $fps -keyint_min $fps" }
          else { "-c:v libx264 -threads 4 -preset ultrafast -crf 30 -g $fps -keyint_min $fps -sc_threshold 0" }
-  "-f lavfi -i testsrc2=s=${w}x${h}:r=${fps}:d=$dur -vf `"drawbox=c=red:t=fill:enable='lt(t,1)',drawbox=c=blue:t=fill:enable='gte(t,$end)',setdar=16/9,format=yuv420p`" $enc -fflags +bitexact $file"
+  "-f lavfi -i testsrc2=s=${w}x${h}:r=${fps}:d=$dur -vf `"drawbox=c=red:t=fill:enable='lt(t,1)',drawbox=c=blue:t=fill:enable='gte(t,$end)',setdar=$dar,format=yuv420p`" $enc -fflags +bitexact $file"
 }
 function Get-AudioArgs($hz, $dur, $lang, $codec, $file) {
   $mid = $dur - 2
@@ -37,6 +38,8 @@ $jobs += @{ N='p30'; A=(Get-VideoArgs 1280 720 30 8 h264 'src\s30.mp4') }
 $jobs += @{ N='p60'; A=(Get-VideoArgs 1280 720 60 8 h264 'src\s60.mp4') }
 $jobs += @{ N='vp9'; A=(Get-VideoArgs 1280 720 30 8 vp9 'src\svp9.webm') }
 $jobs += @{ N='prog'; A=(Get-VideoArgs 1280 720 30 12 h264 'src\p720.mp4') }
+$jobs += @{ N='t640'; A=(Get-VideoArgs 360 640 30 12 h264 'src\t640.mp4' '9/16') }
+$jobs += @{ N='t1920'; A=(Get-VideoArgs 1080 1920 30 12 h264 'src\t1920.mp4' '9/16') }
 $jobs += @{ N='progvp9'; A=(Get-VideoArgs 1280 720 30 12 vp9 'src\p720.webm') }
 foreach ($a in @(@('en',440,102),@('vi',880,102),@('en',440,8),@('en',440,12))) { $jobs += @{ N="a$($a[0])$($a[2])"; A=(Get-AudioArgs $a[1] $a[2] $a[0] aac "src\a_$($a[0])_$($a[2]).m4a") } }
 $jobs += @{ N='opus'; A=(Get-AudioArgs 440 12 en libopus 'src\a_en_12.webm') }
@@ -57,4 +60,4 @@ Invoke-Batch @(
   @{ N='progwebm'; A='-i src\p720.webm -i src\a_en_12.webm -map 0:v -map 1:a -c copy progressive.webm' },
   @{ N='silent'; A='-i src\p720.mp4 -c copy -movflags +faststart silent.mp4' },
   @{ N='slow'; A='-i src\v1080.mp4 -i src\a_en_102.m4a -map 0:v -map 1:a -c copy -movflags +faststart slow.mp4' })
-Set-Content "$out\.complete" (Get-Date -Format o)
+Set-Content "$out\.complete" $version
