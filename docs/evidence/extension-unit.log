@@ -4,6 +4,6 @@
 
  Test Files  6 passed (6)
       Tests  127 passed (127)
-   Start at  01:31:55
-   Duration  691ms (tests 51%, import 36%, transform 7%, worker 6%)
+   Start at  02:03:18
+   Duration  515ms (tests 52%, import 35%, transform 8%, worker 5%)
 

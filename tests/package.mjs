@@ -31,7 +31,7 @@ try {
     await pwsh(`Expand-Archive -LiteralPath '${file}' -DestinationPath '${unpacked}'`)
     root = path.join(unpacked, readdirSync(unpacked)[0])
     const files = list(root)
-    for (const f of ['README.md', 'SECURITY.md', 'TROUBLESHOOTING.md', 'COMPATIBILITY.md', 'THIRD_PARTY_LICENSES.txt', 'scripts/install.ps1', 'scripts/doctor.ps1', 'dist/release/extension/manifest.json', 'dist/release/streamcatch-worker.exe']) ensure(files.includes(f), `${f} is missing`)
+    for (const f of ['README.md', 'SECURITY.md', 'TROUBLESHOOTING.md', 'COMPATIBILITY.md', 'LICENSE', 'THIRD_PARTY_LICENSES.txt', 'scripts/install.ps1', 'scripts/doctor.ps1', 'dist/release/extension/manifest.json', 'dist/release/streamcatch-worker.exe']) ensure(files.includes(f), `${f} is missing`)
     equal(files.filter(f => /test|fixture|mediacheck|ffmpeg|yt-dlp|\.(pem|key|log|db|map|env)$/i.test(f)), [], 'files that do not belong there')
     const user = os.userInfo().username, licences = readFileSync(path.join(root, 'THIRD_PARTY_LICENSES.txt'), 'utf8')
     for (const f of files) { const b = readFileSync(path.join(root, f)); for (const s of [ROOT.replace(/\\$/, ''), ROOT.replaceAll('\\', '/').replace(/\/$/, ''), `Users\\${user}`]) ensure(!b.includes(s), `${f} names a folder of the build computer`) }

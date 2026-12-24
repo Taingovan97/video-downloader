@@ -21,7 +21,7 @@ $files = [ordered]@{ 'streamcatch-host.exe' = "$src\streamcatch-host.exe"; 'stre
 $ext = (Get-Item -LiteralPath "$src\extension").FullName
 Get-ChildItem -LiteralPath $ext -Recurse -File | ForEach-Object { $files['extension' + $_.FullName.Substring($ext.Length)] = $_.FullName }
 foreach ($f in 'common','doctor','uninstall','worker') { $files["scripts\$f.ps1"] = "$PSScriptRoot\$f.ps1" }
-if (Test-Path -LiteralPath "$Root\THIRD_PARTY_LICENSES.txt") { $files['THIRD_PARTY_LICENSES.txt'] = "$Root\THIRD_PARTY_LICENSES.txt" }
+foreach ($f in 'LICENSE','THIRD_PARTY_LICENSES.txt') { if (Test-Path -LiteralPath "$Root\$f") { $files[$f] = "$Root\$f" } }
 if ($own) { foreach ($f in $ToolNames + 'FFMPEG-LICENSE.txt') { if (Test-Path -LiteralPath "$from\$f") { $files["tools\$f"] = "$from\$f" } } }
 # Installations of early versions have no list; their few files keep their names.
 $old = @(); $before = if (Test-Path -LiteralPath "$InstallDir\install.json") { Read-Json "$InstallDir\install.json" }

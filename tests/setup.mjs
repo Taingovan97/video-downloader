@@ -70,7 +70,9 @@ try {
     return 'refused twice'
   })
   await lab.test('SETUP-06', 'Window: install, then cancel during the download; nothing remains', async () => {
-    const p = open(exe, args())
+    // A fast connection could finish before the button is pressed, so curl is slowed down through its settings file.
+    const slow = path.join(dir, 'curl'); mkdirSync(slow); writeFileSync(path.join(slow, '.curlrc'), 'limit-rate = 1M\n')
+    const p = open(exe, args(), { ...env, CURL_HOME: slow })
     const w = await shows(p.pid, /Install StreamCatch/)
     ensure(/sign in to Windows/.test(w.text) && /Administrator rights are not needed/.test(w.text), w.text)
     await shot(p.pid, 'setup-first')
@@ -94,7 +96,8 @@ try {
     const text = readFileSync(path.join(temp, 'StreamCatch-Setup.log'), 'utf8')
     ensure(/answers through the helper/.test(text) && /yt-dlp.exe: SHA-256 verified/.test(text) && !/PROBLEM/.test(text), text)
     equal([await present(), leftovers()], [[true, true, true, true], []], 'folder, registration, app entry, sign-in entry; unpacked files')
-    ensure(existsSync(path.join(app, 'THIRD_PARTY_LICENSES.txt')), 'licences are missing')
+    for (const f of ['LICENSE', 'THIRD_PARTY_LICENSES.txt']) ensure(existsSync(path.join(app, f)), `${f} is missing`)
+    ensure(/^MIT License/.test(readFileSync(path.join(app, 'LICENSE'), 'utf8')), 'the licence is not the MIT licence')
     const e = JSON.parse(await pwsh(`Get-ItemProperty '${KEYS.app}' | Select-Object DisplayName, DisplayVersion, InstallLocation, UninstallString | ConvertTo-Json -Compress`))
     equal(e.InstallLocation, app)
     return { version: e.DisplayVersion }

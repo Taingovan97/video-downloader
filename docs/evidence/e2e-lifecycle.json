@@ -1,13 +1,13 @@
 {
   "suite": "lifecycle",
-  "started": "2026-12-24T18:33:51.488Z",
-  "finished": "2026-12-24T18:34:33.372Z",
+  "started": "2026-12-24T19:05:10.683Z",
+  "finished": "2026-12-24T19:05:52.143Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "c367234ae1ba1bbe"
+    "treeHash": "7a192f40609084d6"
   },
   "results": [
     {
@@ -15,12 +15,12 @@
       "title": "Close the popup during transfer",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:33:54.442Z",
-        "workerPid": 47860,
+        "at": "2026-12-24T19:05:13.402Z",
+        "workerPid": 13384,
         "serverBytes": [
-          4489216,
-          5865472,
-          10190848
+          4390912,
+          5898240,
+          10223616
         ],
         "jobBytes": 5439488,
         "attempts": 1,
@@ -29,36 +29,36 @@
           "bytes": 3869
         }
       },
-      "ms": 1588
+      "ms": 1627
     },
     {
       "id": "LC-02",
       "title": "Close the source tab",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:33:56.030Z",
-        "workerPid": 47860,
+        "at": "2026-12-24T19:05:15.029Z",
+        "workerPid": 13384,
         "serverBytes": [
-          10190848,
-          10354688,
-          14680064
+          10223616,
+          10420224,
+          14745600
         ],
         "jobBytes": 9043968,
         "attempts": 1
       },
-      "ms": 1273
+      "ms": 1262
     },
     {
       "id": "LC-03",
       "title": "Terminate and wake the service worker",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:33:57.303Z",
-        "workerPid": 47860,
+        "at": "2026-12-24T19:05:16.291Z",
+        "workerPid": 13384,
         "serverBytes": [
           14745600,
-          15695872,
-          20021248
+          15761408,
+          20119552
         ],
         "jobBytes": 14450688,
         "attempts": 1,
@@ -67,46 +67,46 @@
           "bytes": 10846208
         }
       },
-      "ms": 1478
+      "ms": 1497
     },
     {
       "id": "LC-04",
       "title": "Terminate the native host, then reconnect",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:33:58.781Z",
-        "workerPid": 47860,
+        "at": "2026-12-24T19:05:17.789Z",
+        "workerPid": 13384,
         "serverBytes": [
-          20054016,
-          23592960,
-          27951104
+          20119552,
+          24313856,
+          28639232
         ],
         "jobBytes": 23494656,
         "attempts": 1,
         "killedHosts": [
-          25748
+          8588
         ],
         "newHosts": [
-          1900
+          10472
         ],
         "restored": {
           "state": "DOWNLOADING",
-          "bytes": 16252928
+          "bytes": 18087936
         }
       },
-      "ms": 2213
+      "ms": 2382
     },
     {
       "id": "LC-05",
       "title": "Exit Chrome completely, then reopen it",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:34:01.399Z",
-        "workerPid": 47860,
+        "at": "2026-12-24T19:05:20.597Z",
+        "workerPid": 13384,
         "serverBytes": [
-          29425664,
-          33619968,
-          40828928
+          30179328,
+          34701312,
+          41877504
         ],
         "jobBytes": 36110336,
         "attempts": 1,
@@ -115,7 +115,7 @@
         "hostProcessesDuring": 0,
         "shownAfterReopen": {
           "state": "DOWNLOADING",
-          "bytes": 37912576
+          "bytes": 39714816
         },
         "media": {
           "Width": 1920,
@@ -136,14 +136,14 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 31303
+      "ms": 30982
     },
     {
       "id": "AC-09",
       "title": "Stopped worker gives an actionable message",
       "result": "PASS",
       "actual": "The download worker is not running. Start it with scripts\\worker.ps1 -Action Start",
-      "ms": 245
+      "ms": 228
     },
     {
       "id": "SETUP-02",
@@ -152,7 +152,7 @@
       "actual": {
         "downloadsKept": 1
       },
-      "ms": 733
+      "ms": 670
     }
   ]
 }

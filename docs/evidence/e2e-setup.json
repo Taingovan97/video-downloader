@@ -1,11 +1,11 @@
 {
   "suite": "setup",
-  "started": "2026-12-24T18:34:52.748Z",
-  "finished": "2026-12-24T18:35:50.380Z",
+  "started": "2026-12-24T19:06:13.389Z",
+  "finished": "2026-12-24T19:07:20.710Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
-    "treeHash": "c367234ae1ba1bbe"
+    "treeHash": "7a192f40609084d6"
   },
   "results": [
     {
@@ -13,17 +13,17 @@
       "title": "One file with a checksum, a version and all parts; no paths of the build computer",
       "result": "PASS",
       "actual": {
-        "size": 14942428,
+        "size": 14943332,
         "program": 3076608
       },
-      "ms": 307
+      "ms": 300
     },
     {
       "id": "SETUP-06",
       "title": "Damaged, or without internet: says why and changes nothing",
       "result": "PASS",
       "actual": "refused twice",
-      "ms": 2933
+      "ms": 2956
     },
     {
       "id": "SETUP-06",
@@ -39,7 +39,7 @@
         "Install",
         "Cancel"
       ],
-      "ms": 5261
+      "ms": 5127
     },
     {
       "id": "SETUP-06 AC-09",
@@ -48,7 +48,7 @@
       "actual": {
         "version": "0.1.0"
       },
-      "ms": 19253
+      "ms": 30305
     },
     {
       "id": "SETUP-06 BL-02",
@@ -58,14 +58,14 @@
         "file": "Setup [360x640].mp4",
         "height": 640
       },
-      "ms": 9366
+      "ms": 7986
     },
     {
       "id": "SETUP-05",
       "title": "Update without a new download; history stays; start at sign-in is kept, or changed in the window",
       "result": "PASS",
       "actual": "three updates",
-      "ms": 13834
+      "ms": 14978
     },
     {
       "id": "SETUP-06",
@@ -74,14 +74,14 @@
       "actual": {
         "kept": 2
       },
-      "ms": 5848
+      "ms": 4799
     },
     {
       "id": "SETUP-06",
       "title": "An installation of the user is the same as before",
       "result": "PASS",
       "actual": "unchanged",
-      "ms": 358
+      "ms": 410
     }
   ]
 }

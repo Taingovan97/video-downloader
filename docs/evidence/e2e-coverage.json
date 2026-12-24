@@ -1,13 +1,13 @@
 {
   "suite": "coverage",
-  "started": "2026-12-24T18:34:52.718Z",
-  "finished": "2026-12-24T18:39:51.783Z",
+  "started": "2026-12-24T19:06:13.349Z",
+  "finished": "2026-12-24T19:11:00.567Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "c367234ae1ba1bbe"
+    "treeHash": "7a192f40609084d6"
   },
   "results": [
     {
@@ -24,7 +24,7 @@
         "sounds": [],
         "formats": 4
       },
-      "ms": 2955
+      "ms": 3019
     },
     {
       "id": "BL-02 QD-05",
@@ -42,7 +42,7 @@
         ],
         "formats": 4
       },
-      "ms": 4845
+      "ms": 4484
     },
     {
       "id": "BL-02 QD-05",
@@ -63,7 +63,7 @@
         "sounds": [],
         "formats": 11
       },
-      "ms": 2484
+      "ms": 2404
     },
     {
       "id": "BL-02 QD-05",
@@ -86,7 +86,7 @@
         "audio": "dash-a-et-ET-aac-130749-r17",
         "formats": 13
       },
-      "ms": 2717
+      "ms": 2718
     },
     {
       "id": "BL-02 HD-02 AV-03",
@@ -108,7 +108,7 @@
         ],
         "language": "und"
       },
-      "ms": 8702
+      "ms": 8066
     },
     {
       "id": "BL-02 HD-02 AV-03",
@@ -130,7 +130,7 @@
         ],
         "language": "und"
       },
-      "ms": 12782
+      "ms": 12229
     },
     {
       "id": "BL-02 HD-02 AV-03",
@@ -151,7 +151,7 @@
           "aac"
         ]
       },
-      "ms": 92342
+      "ms": 87185
     },
     {
       "id": "BL-02 HD-02 AV-03",
@@ -172,7 +172,7 @@
           "opus"
         ]
       },
-      "ms": 279615
+      "ms": 271514
     },
     {
       "id": "SETUP-02",
@@ -181,7 +181,7 @@
       "actual": {
         "downloadsKept": 4
       },
-      "ms": 2793
+      "ms": 928
     }
   ]
 }

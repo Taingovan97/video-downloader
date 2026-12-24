@@ -1,13 +1,13 @@
 {
   "suite": "ui",
-  "started": "2026-12-24T18:33:51.505Z",
-  "finished": "2026-12-24T18:34:52.144Z",
+  "started": "2026-12-24T19:05:10.712Z",
+  "finished": "2026-12-24T19:06:12.753Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "c367234ae1ba1bbe"
+    "treeHash": "7a192f40609084d6"
   },
   "results": [
     {
@@ -19,7 +19,7 @@
         "wrong": "The StreamCatch helper belongs to an extension with another ID. Run scripts\\install.ps1 -ExtensionId afkknmfopopbandaofdnpnplfemdgbdm",
         "gone": "The StreamCatch helper is not installed. Run scripts\\install.ps1."
       },
-      "ms": 1735
+      "ms": 1689
     },
     {
       "id": "AC-09",
@@ -29,7 +29,7 @@
         "missing": "✗ yt-dlp is missing: it lists the formats of YouTube videos. Run scripts\\setup-tools.ps1, then scripts\\install.ps1. Other sites work without it.",
         "menu": "ffprobe could not be started. Run scripts\\setup-tools.ps1 and check the worker's tool directory"
       },
-      "ms": 6377
+      "ms": 6388
     },
     {
       "id": "A11Y-02",
@@ -40,14 +40,14 @@
         "format": "direct-1280x720-mp4",
         "expanded": "true"
       },
-      "ms": 631
+      "ms": 624
     },
     {
       "id": "A11Y-03",
       "title": "The focus stays in place when a button disappears or a row is removed",
       "result": "PASS",
       "actual": "pause, cancel, remove",
-      "ms": 1163
+      "ms": 1049
     },
     {
       "id": "A11Y-01",
@@ -59,7 +59,7 @@
         "manager dark": "38 rules passed, undecided: color-contrast",
         "popup dark": "35 rules passed"
       },
-      "ms": 1906
+      "ms": 1650
     },
     {
       "id": "SET-01",
@@ -68,7 +68,7 @@
       "actual": {
         "distanceFromLeft": 8
       },
-      "ms": 1818
+      "ms": 1918
     },
     {
       "id": "SET-02 SET-03 SET-04",
@@ -80,14 +80,14 @@
         ],
         "first": "1080p · h264 · MKV · with sound · 9.8 Mbps · about 119 MB · joined"
       },
-      "ms": 1333
+      "ms": 1303
     },
     {
       "id": "SET-05",
       "title": "With confirmation, a choice starts nothing until it is confirmed",
       "result": "PASS",
       "actual": "360p · h264 · MP4 · with sound · 1.3 Mbps · about 16 MB · joined · Sound: English (en)",
-      "ms": 1175
+      "ms": 1140
     },
     {
       "id": "SET-06",
@@ -97,7 +97,7 @@
         "rounds": 8,
         "sites": 3
       },
-      "ms": 5591
+      "ms": 6162
     },
     {
       "id": "SITE-03",
@@ -108,14 +108,14 @@
           "http://127.0.0.1/*"
         ]
       },
-      "ms": 330
+      "ms": 351
     },
     {
       "id": "HI-03",
       "title": "The time to keep entries is a setting; files stay",
       "result": "PASS",
       "actual": "30 days",
-      "ms": 46
+      "ms": 49
     },
     {
       "id": "QD-01",
@@ -125,7 +125,7 @@
         "720p · 30 fps · vp9 · WEBM · with sound · 2.1 MBRecommended",
         "360p · 30 fps · h264 · MP4 · no sound · 1.5 MB"
       ],
-      "ms": 678
+      "ms": 676
     },
     {
       "id": "QD-01",
@@ -135,7 +135,7 @@
         "720p · 30 fps · vp9 · WEBM · with sound · 2.1 MBRecommended",
         "360p · 30 fps · h264 · MP4 · no sound · 1.5 MB"
       ],
-      "ms": 1004
+      "ms": 992
     },
     {
       "id": "AV-01",
@@ -145,7 +145,7 @@
         "Audio only · en · MP3 (converted)",
         "Audio only · vi · MP3 (converted)"
       ],
-      "ms": 587
+      "ms": 694
     },
     {
       "id": "AC-01",
@@ -157,7 +157,7 @@
           8
         ]
       },
-      "ms": 212
+      "ms": 319
     },
     {
       "id": "AC-01",
@@ -169,14 +169,14 @@
           8
         ]
       },
-      "ms": 202
+      "ms": 537
     },
     {
       "id": "AC-05",
       "title": "A player that is covered by another one has no button until it is visible again",
       "result": "PASS",
       "actual": "one button at a time",
-      "ms": 409
+      "ms": 846
     },
     {
       "id": "PERF-02",
@@ -184,34 +184,34 @@
       "result": "PASS",
       "actual": {
         "busyPagePercent": {
-          "withDetection": 5.8,
-          "without": 6.3,
-          "added": -0.5,
-          "noise": 0.1
+          "withDetection": 5,
+          "without": 4.7,
+          "added": 0.3,
+          "noise": 0.4
         },
         "rounds": [
           [
-            7.6,
-            5.7,
-            22.1,
-            6.7,
-            5.7,
-            5.8,
-            5.8
+            5.5,
+            4.6,
+            16.3,
+            5,
+            4.4,
+            5,
+            5
           ],
           [
-            6.4,
-            6.1,
-            21.5,
-            6.2,
-            6.2,
-            6.3,
-            6.5
+            4.7,
+            21,
+            4.7,
+            4.4,
+            5,
+            4.7,
+            4.8
           ]
         ],
-        "managerPercent": 0.6
+        "managerPercent": 0.5
       },
-      "ms": 31558
+      "ms": 31757
     },
     {
       "id": "QD-03",
@@ -219,7 +219,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "73fede3149a958f12f4fd0c9",
+          "id": "cf6435a48ffcf8c74263518b",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "direct-640x360-mp4",
@@ -245,7 +245,7 @@
           "EndSyncOffset": 0
         }
       },
-      "ms": 677
+      "ms": 625
     },
     {
       "id": "AV-01 AV-03",
@@ -253,7 +253,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "f7860bb03bc856317270b602",
+          "id": "2a211cb0def4dae104e70c0f",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "hls-a-group_aud-vi-audio_5",
@@ -279,75 +279,7 @@
           "EndSyncOffset": 0
         }
       },
-      "ms": 693
-    },
-    {
-      "id": "QD-02",
-      "title": "Verified file: The first file of a player",
-      "result": "PASS",
-      "actual": {
-        "job": {
-          "id": "35b489115021663389a162c4",
-          "state": "COMPLETED",
-          "attempts": 1,
-          "formatId": "direct-1280x720-webm",
-          "audioFormatId": "",
-          "file": "Declared sources [720p en].webm"
-        },
-        "media": {
-          "Width": 1280,
-          "Height": 720,
-          "FPS": 30,
-          "VideoCodec": "vp9",
-          "AudioCodec": "opus",
-          "Duration": 12.008,
-          "VideoDuration": 0,
-          "AudioDuration": 0,
-          "StartColor": "red",
-          "EndColor": "blue",
-          "StartTone": 1000,
-          "MidTone": 440,
-          "EndTone": 2000,
-          "ToneRatio": 734649.3677414882,
-          "SyncOffset": -0.020000000000000018,
-          "EndSyncOffset": 0.010000000000000009
-        }
-      },
-      "ms": 948
-    },
-    {
-      "id": "SET-05",
-      "title": "Verified file: Confirmed download",
-      "result": "PASS",
-      "actual": {
-        "job": {
-          "id": "e595e30a0dc484a4124ce5e2",
-          "state": "COMPLETED",
-          "attempts": 1,
-          "formatId": "hls-v-640x360-0-h264-1284357",
-          "audioFormatId": "hls-a-group_aud-en-audio_4",
-          "file": "Adaptive fixture [360p en].mp4"
-        },
-        "media": {
-          "Width": 640,
-          "Height": 360,
-          "FPS": 30,
-          "VideoCodec": "h264",
-          "AudioCodec": "aac",
-          "Duration": 102.016,
-          "VideoDuration": 102,
-          "AudioDuration": 102.016,
-          "StartColor": "red",
-          "EndColor": "blue",
-          "StartTone": 1000,
-          "MidTone": 440,
-          "EndTone": 2000,
-          "ToneRatio": 1366183638.8832428,
-          "SyncOffset": 0,
-          "EndSyncOffset": 0.010000000000000009
-        }
-      },
-      "ms": 952
+      "ms": 635
     },
     {
       "id": "A11Y-02",
@@ -355,7 +287,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "542f28e8dfd3c0a196c8e7f4",
+          "id": "31f76db692dc272d55864981",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "direct-1280x720-mp4",
@@ -381,7 +313,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 956
+      "ms": 908
     },
     {
       "id": "SET-03",
@@ -389,7 +321,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "a9a640d6d0c64d313a80d660",
+          "id": "4ed69f10ca373dd47c4c9614",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "direct-1280x720-mp4",
@@ -415,7 +347,75 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 959
+      "ms": 914
+    },
+    {
+      "id": "SET-05",
+      "title": "Verified file: Confirmed download",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "35041eacc86969fccbb2b04b",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-640x360-0-h264-1284357",
+          "audioFormatId": "hls-a-group_aud-en-audio_4",
+          "file": "Adaptive fixture [360p en].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102.016,
+          "VideoDuration": 102,
+          "AudioDuration": 102.016,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1366183638.8832428,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 918
+    },
+    {
+      "id": "QD-02",
+      "title": "Verified file: The first file of a player",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "419083f3741717b18bcb3ce1",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "direct-1280x720-webm",
+          "audioFormatId": "",
+          "file": "Declared sources [720p en].webm"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "vp9",
+          "AudioCodec": "opus",
+          "Duration": 12.008,
+          "VideoDuration": 0,
+          "AudioDuration": 0,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 734649.3677414882,
+          "SyncOffset": -0.020000000000000018,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 931
     },
     {
       "id": "SET-02 SET-03 SET-04",
@@ -423,7 +423,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "f84f0c2689b15c15e3919f70",
+          "id": "fddad0f5bb4ce800ec285900",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "hls-v-854x480-0-h264-2298392",
@@ -449,7 +449,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 961
+      "ms": 958
     },
     {
       "id": "SETUP-02",
@@ -458,7 +458,7 @@
       "actual": {
         "downloadsKept": 7
       },
-      "ms": 963
+      "ms": 976
     }
   ]
 }

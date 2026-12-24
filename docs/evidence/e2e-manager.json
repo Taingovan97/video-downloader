@@ -1,13 +1,13 @@
 {
   "suite": "manager",
-  "started": "2026-12-24T18:32:55.633Z",
-  "finished": "2026-12-24T18:33:50.911Z",
+  "started": "2026-12-24T19:04:16.884Z",
+  "finished": "2026-12-24T19:05:10.080Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "c367234ae1ba1bbe"
+    "treeHash": "7a192f40609084d6"
   },
   "results": [
     {
@@ -17,19 +17,19 @@
       "actual": {
         "status": "Downloading · 1080p · 1.5 MB of 118.1 MB · 3.0 MB/s · 00:39 left"
       },
-      "ms": 2054
+      "ms": 1889
     },
     {
       "id": "PR-01",
       "title": "Pause stops the transfer; Resume continues it, also after a crash of the worker and an exit of Chrome",
       "result": "PASS",
       "actual": {
-        "pausedAt": 6193152,
-        "continuedWith": "bytes=6258688-",
+        "pausedAt": 8978432,
+        "continuedWith": "bytes=9109504-",
         "served": 130120557,
         "size": 123796333
       },
-      "ms": 17664
+      "ms": 16073
     },
     {
       "id": "PR-03",
@@ -38,7 +38,7 @@
       "actual": {
         "reason": "This server cannot continue a partial file, so the download cannot be paused."
       },
-      "ms": 7331
+      "ms": 6894
     },
     {
       "id": "QU-01",
@@ -48,7 +48,7 @@
         "before": "DDQQQ",
         "raisedTo4": "DDDDQ"
       },
-      "ms": 4182
+      "ms": 4360
     },
     {
       "id": "QU-03",
@@ -58,7 +58,7 @@
         "measuredKBs": 957,
         "refused": "Enter the full path of a folder on this computer that can be written, for example D:\\Videos"
       },
-      "ms": 7795
+      "ms": 7629
     },
     {
       "id": "AC-12",
@@ -66,16 +66,16 @@
       "result": "PASS",
       "actual": {
         "error": "HTTP_503 The server answered HTTP 503",
-        "continuedWith": "bytes=7995392-"
+        "continuedWith": "bytes=6815744-"
       },
-      "ms": 8578
+      "ms": 8753
     },
     {
       "id": "OP-01",
       "title": "Open and Show in folder use the file of the job",
       "result": "PASS",
       "actual": "recorded by the fixture build, which starts no programs",
-      "ms": 358
+      "ms": 430
     },
     {
       "id": "HI-01",
@@ -85,7 +85,7 @@
         "removed": 4,
         "filesKept": 4
       },
-      "ms": 267
+      "ms": 291
     },
     {
       "id": "HI-02",
@@ -94,7 +94,7 @@
       "actual": {
         "total": 69
       },
-      "ms": 930
+      "ms": 911
     },
     {
       "id": "LT-02",
@@ -103,14 +103,14 @@
       "actual": {
         "newJobs": 1
       },
-      "ms": 3136
+      "ms": 3044
     },
     {
       "id": "LC-06",
       "title": "No unfinished data remains",
       "result": "PASS",
       "actual": "0",
-      "ms": 186
+      "ms": 174
     },
     {
       "id": "SETUP-02",
@@ -119,7 +119,7 @@
       "actual": {
         "downloadsKept": 5
       },
-      "ms": 701
+      "ms": 633
     }
   ]
 }

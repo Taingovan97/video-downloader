@@ -13,7 +13,7 @@ Copy-Item "$Root\dist\release\streamcatch-host.exe","$Root\dist\release\streamca
 Copy-Item "$Root\dist\release\extension" "$stage\dist\release\extension" -Recurse
 Copy-Item "$Root\extension\identity.json" "$stage\extension"
 foreach ($f in 'common','doctor','install','setup-tools','uninstall','worker') { Copy-Item "$PSScriptRoot\$f.ps1" "$stage\scripts" }
-foreach ($f in 'README.md','COMPATIBILITY.md','SECURITY.md','TROUBLESHOOTING.md') { Copy-Item "$Root\$f" $stage }
+foreach ($f in 'LICENSE','README.md','COMPATIBILITY.md','SECURITY.md','TROUBLESHOOTING.md') { Copy-Item "$Root\$f" $stage }
 
 # Licences of everything that is compiled or bundled into the package. A part without a licence text stops the build.
 $parts = @()

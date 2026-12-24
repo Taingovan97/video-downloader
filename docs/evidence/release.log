@@ -1,5 +1,5 @@
-PASS [release] SEC-01 Release worker refuses local and private destinations (22 ms)
-PASS [release] SEC-02 Release artifacts contain no fixture privileges (35 ms)
-PASS [release] AC-09 Dependency diagnostics (1851 ms)
-PASS [release] SETUP-02 Uninstall removes the program and registration and keeps downloads (1123 ms)
+PASS [release] SEC-01 Release worker refuses local and private destinations (24 ms)
+PASS [release] SEC-02 Release artifacts contain no fixture privileges (34 ms)
+PASS [release] AC-09 Dependency diagnostics (1786 ms)
+PASS [release] SETUP-02 Uninstall removes the program and registration and keeps downloads (1212 ms)
 [release] 4 passed, 0 failed

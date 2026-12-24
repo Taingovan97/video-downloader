@@ -9,7 +9,7 @@ Tested sources: `COMPATIBILITY.md`. Problems: `TROUBLESHOOTING.md`. Access and d
 
 Needs Windows 10/11 x64, Chrome 127 or newer and the internet. YouTube also needs Node.js 24.
 
-1. Run `StreamCatch-Setup.exe` and choose **Install**. It downloads ffmpeg and yt-dlp from their publishers and checks them, installs for the current user without administrator rights, and tests every part. The program is not signed: if Windows shows a blue warning, compare the file with its `.sha256`, then choose **More info** and **Run anyway**.
+1. Download `StreamCatch-Setup.exe` from the [releases](https://github.com/Taingovan97/video-downloader/releases), run it and choose **Install**. It downloads ffmpeg and yt-dlp from their publishers and checks them, installs for the current user without administrator rights, and tests every part. The program is not signed: if Windows shows a blue warning, compare the file with its `.sha256`, then choose **More info** and **Run anyway**.
 2. In its last window press **Open Chrome**, then Ctrl+V and Enter. Turn on **Developer mode**.
 3. Press **Copy the folder of the extension**, choose **Load unpacked** in Chrome, press Ctrl+V and choose **Select Folder**. Chrome does not let any program do this step.
 
@@ -70,4 +70,6 @@ scripts\test.ps1 -Suite unit       # without Chrome
 
 Browser suites open a separate Chrome window with a temporary profile and remove their registrations afterwards. The `package` suite installs to the real place and removes everything again; it refuses to run if StreamCatch is installed already. The `setup` suite tests the installer in a place of its own and leaves an installation alone.
 
-This project has no licence of its own yet. Licences of the parts it contains are in `THIRD_PARTY_LICENSES.txt` in the package.
+StreamCatch is under the [MIT licence](LICENSE). Licences of the parts it contains are in `THIRD_PARTY_LICENSES.txt` in the package. ffmpeg (GPL) and yt-dlp are not part of it; the installer downloads them from their publishers.
+
+Download only videos that you are allowed to save. StreamCatch does not get around DRM, paywalls or access controls.

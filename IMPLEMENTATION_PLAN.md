@@ -18,6 +18,6 @@ Living checklist. States: NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, BLOC
 ## Open
 
 - Needs a person or another machine: a fresh sign-in; Chrome's permission prompt; a really full disk; power loss; a screen reader; `go test -race` (needs a C compiler).
-- Needs a decision of the owner: a licence for the project, a private contact in `SECURITY.md`, code signing.
+- Needs a decision of the owner: a private contact in `SECURITY.md`, code signing.
 - Not supported: AES-128, live streams, DASH with xlink, sections of different picture size (refused only after the transfer).
 - Ideas: Windows notifications, several segments at a time for slow servers, more providers.

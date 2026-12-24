@@ -1,13 +1,13 @@
 {
   "suite": "live",
-  "started": "2026-12-24T18:34:52.707Z",
-  "finished": "2026-12-24T18:35:54.516Z",
+  "started": "2026-12-24T19:06:13.335Z",
+  "finished": "2026-12-24T19:07:21.400Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "c367234ae1ba1bbe"
+    "treeHash": "7a192f40609084d6"
   },
   "results": [
     {
@@ -16,7 +16,7 @@
       "result": "PASS",
       "actual": {
         "license": "Creative Commons Attribution license (reuse allowed)",
-        "menuMs": 4296,
+        "menuMs": 4467,
         "listings": 1,
         "playing": [
           "854x480"
@@ -58,7 +58,7 @@
         ],
         "buttons": 1
       },
-      "ms": 8348
+      "ms": 8217
     },
     {
       "id": "QD-05 QD-02",
@@ -69,9 +69,9 @@
           "854x480"
         ],
         "formatId": "ytdlp-137",
-        "jobId": "f1f72801a6fca284e97aba60"
+        "jobId": "40b25471f2d5804a57125d4a"
       },
-      "ms": 473
+      "ms": 435
     },
     {
       "id": "QD-05 AV-02",
@@ -108,7 +108,7 @@
           "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                              16, cabb50233fa5538a610abfe04caaa74502e99d0bbee694f437026906bf1f1568\n#software: Lavf63.16.100\n#tb 0: 1/44100\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 44100\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,     2402299, 818a86396e5b3929bd0a4d8e684aaf2a1d7aff950d5862a7b8ca7c8b9bab0646"
         }
       },
-      "ms": 14644
+      "ms": 14942
     },
     {
       "id": "QD-05",
@@ -116,11 +116,11 @@
       "result": "PASS",
       "actual": {
         "license": "Creative Commons Attribution license (reuse allowed)",
-        "menuMs": 3326,
+        "menuMs": 3512,
         "listings": 1,
         "playing": [
-          "360x640",
-          "0x0"
+          "0x0",
+          "360x640"
         ],
         "resolutions": [
           "1080×1920",
@@ -160,7 +160,7 @@
         ],
         "buttons": 1
       },
-      "ms": 7220
+      "ms": 7073
     },
     {
       "id": "QD-05 QD-02",
@@ -168,13 +168,13 @@
       "result": "PASS",
       "actual": {
         "playing": [
-          "360x640",
-          "0x0"
+          "0x0",
+          "360x640"
         ],
         "formatId": "ytdlp-137",
-        "jobId": "784e5a71fd2084a188e767f5"
+        "jobId": "c8647bf62d732420cc89dcc9"
       },
-      "ms": 286
+      "ms": 276
     },
     {
       "id": "QD-05 AV-02",
@@ -211,7 +211,7 @@
           "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                              16, cabb50233fa5538a610abfe04caaa74502e99d0bbee694f437026906bf1f1568\n#software: Lavf63.16.100\n#tb 0: 1/44100\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 44100\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,      272323, 60cb6375234e4295ddb73413172fd9c464d923b52b21250bb6203ce7874dc918"
         }
       },
-      "ms": 7310
+      "ms": 8309
     },
     {
       "id": "BL-02 HL-01",
@@ -226,7 +226,7 @@
           "360×640 · 30 fps · h264 · MP4 · with sound · 577 kbps · about 3.0 MB"
         ]
       },
-      "ms": 6506
+      "ms": 8622
     },
     {
       "id": "BL-02 HD-02",
@@ -241,7 +241,7 @@
           "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                               2, b65f22439176f7827a0d82a66b34477888f0287450985d8e3dc836d7e32ce79b\n#software: Lavf63.16.100\n#tb 0: 1/48000\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 48000\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,     1523715, 1f3f2f47bf7933d035a710b635811955fd5fa28da26ac63435abce8c3a9c83e0"
         }
       },
-      "ms": 11175
+      "ms": 14237
     },
     {
       "id": "QD-05 AC-06",
@@ -251,7 +251,7 @@
         "changed": true,
         "titled": true
       },
-      "ms": 2721
+      "ms": 2413
     },
     {
       "id": "SETUP-02",
@@ -260,7 +260,7 @@
       "actual": {
         "downloadsKept": 3
       },
-      "ms": 747
+      "ms": 876
     }
   ]
 }

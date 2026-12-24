@@ -1,13 +1,13 @@
 {
   "suite": "installed",
-  "started": "2026-12-24T18:34:52.704Z",
-  "finished": "2026-12-24T18:35:48.472Z",
+  "started": "2026-12-24T19:06:13.361Z",
+  "finished": "2026-12-24T19:06:57.964Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "c367234ae1ba1bbe"
+    "treeHash": "7a192f40609084d6"
   },
   "results": [
     {
@@ -15,95 +15,95 @@
       "title": "Close the popup during transfer",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:35:13.905Z",
-        "workerPid": 18500,
+        "at": "2026-12-24T19:06:24.601Z",
+        "workerPid": 49376,
         "bytesOnDisk": [
           1390,
-          9830,
-          449461
+          15870,
+          628317
         ],
         "popupShowed": 1390
       },
-      "ms": 2251
+      "ms": 2098
     },
     {
       "id": "LC-02",
       "title": "Close the source tab",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:35:16.156Z",
-        "workerPid": 18500,
+        "at": "2026-12-24T19:06:26.699Z",
+        "workerPid": 49376,
         "bytesOnDisk": [
-          449461,
-          449461,
-          1044802
+          628317,
+          628317,
+          1123587
         ]
       },
-      "ms": 1869
+      "ms": 1849
     },
     {
       "id": "LC-03",
       "title": "Terminate and wake the service worker",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:35:18.025Z",
-        "workerPid": 18500,
+        "at": "2026-12-24T19:06:28.548Z",
+        "workerPid": 49376,
         "bytesOnDisk": [
-          1044802,
-          1058675,
-          1684275
+          1123587,
+          1159539,
+          1812699
         ],
-        "restored": 1058675
+        "restored": 1123587
       },
-      "ms": 2151
+      "ms": 2126
     },
     {
       "id": "LC-04",
       "title": "Terminate the native host; the open manager reconnects by itself",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:35:20.177Z",
-        "workerPid": 18500,
+        "at": "2026-12-24T19:06:30.674Z",
+        "workerPid": 49376,
         "bytesOnDisk": [
-          1684275,
-          1946419,
-          2470707
+          1943771,
+          2861275,
+          3264305
         ],
         "killedHosts": [
-          48492
+          29472
         ],
         "newHosts": [
-          7376
+          3740
         ],
-        "restored": 1815347
+        "restored": 2336987
       },
-      "ms": 2750
+      "ms": 5026
     },
     {
       "id": "LC-05",
       "title": "Exit Chrome completely, then reopen it",
       "result": "PASS",
       "actual": {
-        "at": "2026-12-24T18:35:23.298Z",
-        "workerPid": 18500,
+        "at": "2026-12-24T19:06:36.193Z",
+        "workerPid": 49376,
         "bytesOnDisk": [
-          2601779,
-          2863923,
-          3479561
+          3274193,
+          3649225,
+          4566729
         ],
         "chromeProcessesBefore": 11,
-        "shownAfterReopen": 4098417
+        "shownAfterReopen": 5091017
       },
-      "ms": 5493
+      "ms": 5889
     },
     {
       "id": "PR-01",
       "title": "Pause and resume in the manager",
       "result": "PASS",
       "actual": {
-        "pausedAt": 4098417
+        "pausedAt": 5091017
       },
-      "ms": 5208
+      "ms": 4341
     },
     {
       "id": "LC-06",
@@ -111,15 +111,15 @@
       "result": "PASS",
       "actual": {
         "workerPids": [
-          18500,
-          31688
+          49376,
+          47748
         ],
-        "bytesAtKill": 4108305,
-        "afterRestart": 4114097,
+        "bytesAtKill": 5102353,
+        "afterRestart": 5108145,
         "attempts": 3,
         "size": 15505847
       },
-      "ms": 12676
+      "ms": 9987
     },
     {
       "id": "LC-07",
@@ -129,7 +129,7 @@
         "requests": 11,
         "jobs": 1
       },
-      "ms": 705
+      "ms": 1198
     },
     {
       "id": "SETUP-02",
@@ -138,7 +138,7 @@
       "actual": {
         "downloadsKept": 1
       },
-      "ms": 1252
+      "ms": 740
     }
   ]
 }
