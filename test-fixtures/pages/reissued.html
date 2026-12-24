@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>Signed links</title><style>body{margin:20px}video{width:640px;height:360px;background:#000;display:block}</style>
+<video id="v" muted controls></video><script src="/lib/hls.js"></script>
+<script>
+// Players of many sites ask for the playlist again with a new signature before the old one expires.
+const h = new Hls({ maxBufferLength: 5 }); h.loadSource('/media/hls/master.m3u8?token=first&Expires=100'); h.attachMedia(v)
+window.reissue = () => fetch('/media/hls/master.m3u8?token=second&Expires=200', { cache: 'no-store' }).then(r => r.text())
+</script>

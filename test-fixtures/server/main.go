@@ -118,6 +118,15 @@ func main() {
 		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 		fmt.Fprint(w, "#EXTM3U\n#EXT-X-VERSION:5\n#EXT-X-TARGETDURATION:1\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"skd://fixture\",KEYFORMAT=\"com.apple.streamingkeydelivery\",KEYFORMATVERSIONS=\"1\"\n#EXTINF:1,\n/media/hls/v360/seg_0000.ts\n#EXT-X-ENDLIST\n")
 	})
+	mux.HandleFunc("/stream/play", func(w http.ResponseWriter, r *http.Request) { // a playlist whose address does not reveal its type
+		b, err := os.ReadFile(filepath.Join(media, "hls", "master.m3u8"))
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+		fmt.Fprint(w, strings.ReplaceAll(uriLine.ReplaceAllString(string(b), "/media/hls/${1}"), `URI="`, `URI="/media/hls/`))
+	})
 	mux.HandleFunc("/opaque/{name}", func(w http.ResponseWriter, r *http.Request) { // DASH chunks without a manifest or a telling name
 		w.Header().Set("Content-Type", "application/octet-stream")
 		http.ServeFile(w, r, filepath.Join(media, "dash", "seg", filepath.Base(r.PathValue("name"))+".m4s"))
@@ -127,7 +136,9 @@ func main() {
 		http.ServeFile(w, r, filepath.Join(*root, "test-fixtures", "pages", filepath.Base(r.PathValue("page"))+".html"))
 	})
 	mux.HandleFunc("/lib/{name}", func(w http.ResponseWriter, r *http.Request) {
-		p := map[string]string{"hls.js": "hls.js/dist/hls.min.js", "dash.js": "dashjs/dist/modern/umd/dash.all.min.js"}[r.PathValue("name")]
+		p := map[string]string{"hls.js": "hls.js/dist/hls.min.js", "dash.js": "dashjs/dist/modern/umd/dash.all.min.js",
+			"video.js": "video.js/dist/video.min.js", "video-js.css": "video.js/dist/video-js.min.css", "plyr.js": "plyr/dist/plyr.min.js", "plyr.css": "plyr/dist/plyr.css",
+			"shaka.js": "shaka-player/dist/shaka-player.compiled.js"}[r.PathValue("name")]
 		http.ServeFile(w, r, filepath.Join(*root, "tests", "node_modules", filepath.FromSlash(p)))
 	})
 	mux.HandleFunc("/ctl/stats", func(w http.ResponseWriter, r *http.Request) {
@@ -152,6 +163,7 @@ func main() {
 			who = "browser "
 		}
 		key := who + r.URL.Path
+		w.Header().Set("Access-Control-Allow-Origin", "*") // the server also plays the part of a separate media host
 		mu.Lock()
 		if stats[key] == nil {
 			stats[key] = &counter{}

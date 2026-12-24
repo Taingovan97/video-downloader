@@ -104,6 +104,7 @@ function App() {
         <ul>{page.items.map(i => <Item key={i.documentId + i.url} item={i} report={report} />)}</ul>
         {page.notes.map(n => <p key={n} data-note className="muted">{n}</p>)}
         {page.blockedFrames.map(o => <p key={o} data-blocked={o}>Embedded content from {o.split('/')[2]} may contain videos. <button onClick={() => { grant([o]).catch(report) }}>Allow access</button></p>)}
+        {page.mediaHosts.map(o => <p key={o} data-media-host={o}>This page loads data from {o.split('/')[2]}, which StreamCatch can see only in part. If the video or some of its qualities are missing, choose <button onClick={() => { grant([o]).catch(report) }}>Allow access</button></p>)}
         {page.busy ? <p className="muted" role="status">Looking for videos…</p>
           : !page.items.length && !page.notes.length && <p className="muted">No videos found. If a video is playing, reload the page.</p>}
         <button data-sc="refresh" disabled={page.busy} onClick={() => { load(id, 'all').catch(report) }}>Refresh</button>

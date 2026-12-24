@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -23,6 +24,9 @@ var demuxers = map[string]string{"mp4": "mov", "m4a": "mov", "webm": "matroska",
 // DurationTolerance covers one frame, encoder priming and MPEG-TS start offsets.
 const DurationTolerance = 0.5
 
+// startTolerance is stricter, because a wrong start is heard as sound that does not fit the picture.
+const startTolerance = 0.1
+
 func fileDemuxer(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -37,37 +41,67 @@ func fileDemuxer(path string) (string, error) {
 	return "", domain.Err("MERGE_FAILED", "A downloaded stream is not valid media")
 }
 
-// Mux copies the selected streams into the output container. Either input may be empty, but not both.
+// demuxerNames is what the list reader may open. The type of each file has been checked before.
+const demuxerNames = "concat,mov,mp4,m4a,3gp,3g2,mj2,mpegts,matroska,webm,aac"
+
+// input returns the ffmpeg arguments that read a lane as one stream at its position in the output.
+func (l *Lane) input(name, dir string) ([]string, error) {
+	first := l.files[0]
+	args := []string{"-itsoffset", strconv.FormatFloat(first.at, 'f', 6, 64), "-protocol_whitelist", "file"}
+	if len(l.files) == 1 {
+		return append(args, "-f", first.demuxer, "-i", first.path), nil
+	}
+	var b strings.Builder
+	b.WriteString("ffconcat version 1.0\n")
+	for i, f := range l.files {
+		if filepath.Dir(f.path) != dir {
+			return nil, domain.Err("MERGE_FAILED", "The sections are not in one folder")
+		}
+		fmt.Fprintf(&b, "file %s\n", filepath.Base(f.path))
+		if i+1 < len(l.files) {
+			fmt.Fprintf(&b, "duration %.6f\n", l.files[i+1].at-f.at)
+		}
+		if f.cut > 0 {
+			fmt.Fprintf(&b, "outpoint %.6f\n", f.cut)
+		}
+	}
+	list := filepath.Join(dir, name+".ffconcat")
+	if err := os.WriteFile(list, []byte(b.String()), 0o600); err != nil {
+		return nil, &domain.Error{Code: "STORAGE_ERROR", Message: "The download folder cannot be written", Cause: err}
+	}
+	return append(args, "-format_whitelist", demuxerNames, "-f", "concat", "-safe", "1", "-i", list), nil
+}
+
+// Mux copies the arranged streams into the output container.
 // With no separate audio input, audio inside the video input is kept when the plan expects it.
-func (t Tools) Mux(ctx context.Context, video, audio string, p *domain.DownloadPlan, out string) error {
-	args := []string{"-hide_banner", "-nostdin", "-v", "error", "-xerror", "-y"}
+func (t Tools) Mux(ctx context.Context, in *Layout, p *domain.DownloadPlan, out string) error {
+	args := []string{"-hide_banner", "-nostdin", "-v", "error", "-y"}
 	var maps []string
-	n := 0
-	add := func(path string, m ...string) error {
-		d, err := fileDemuxer(path)
+	n, joined := 0, false
+	for _, x := range []struct {
+		lane *Lane
+		name string
+		maps []string
+	}{{in.Video, "video", []string{"v:0"}}, {in.Audio, "audio", []string{"a:0"}}} {
+		if x.lane == nil {
+			continue
+		}
+		more, err := x.lane.input(x.name, filepath.Dir(x.lane.files[0].path))
 		if err != nil {
 			return err
 		}
-		args = append(args, "-protocol_whitelist", "file", "-f", d, "-i", path)
-		for _, s := range m {
-			maps = append(maps, "-map", fmt.Sprintf("%d:%s", n, s))
+		args = append(args, more...)
+		if x.name == "video" && in.Audio == nil && p.ExpectedAudio {
+			x.maps = append(x.maps, "a:0")
 		}
+		for _, m := range x.maps {
+			maps = append(maps, "-map", fmt.Sprintf("%d:%s", n, m))
+		}
+		joined = joined || len(x.lane.files) > 1
 		n++
-		return nil
 	}
-	if video != "" {
-		m := []string{"v:0"}
-		if audio == "" && p.ExpectedAudio {
-			m = append(m, "a:0")
-		}
-		if err := add(video, m...); err != nil {
-			return err
-		}
-	}
-	if audio != "" {
-		if err := add(audio, "a:0"); err != nil {
-			return err
-		}
+	if !joined { // where sections meet, ffmpeg may have to move a decoding time by a tick and reports that as an error
+		args = append(args, "-xerror")
 	}
 	args = append(append(args, maps...), "-c", "copy", "-map_metadata", "-1")
 	if p.AudioLanguage != "" && p.ExpectedAudio {
@@ -144,18 +178,21 @@ func (t Tools) Verify(ctx context.Context, path string, p *domain.DownloadPlan) 
 	}
 	lengths := map[string]float64{} // of the streams that must decode completely
 	for _, x := range []struct {
-		m    string
-		s    *Stream
-		want float64
-	}{{"0:v:0", v, p.VideoDuration}, {"0:a:0", a, p.AudioDuration}} {
+		m           string
+		s           *Stream
+		want, start float64
+	}{{"0:v:0", v, p.VideoDuration, p.VideoStart}, {"0:a:0", a, p.AudioDuration, p.AudioStart}} {
 		if x.s == nil {
 			continue
 		}
 		if x.want == 0 {
 			x.want = want
 		}
-		if x.s.Duration > 0 && math.Abs(x.s.Duration-x.want) > tolerance {
-			return fail("The %s stream lasts %.2f s, expected %.2f s", x.s.Type, x.s.Duration, x.want)
+		if end := x.s.Start + x.s.Duration; x.s.Duration > 0 && math.Abs(end-x.want) > tolerance {
+			return fail("The %s stream ends at %.2f s, expected %.2f s", x.s.Type, end, x.want)
+		}
+		if p.Arranged && math.Abs(x.s.Start-x.start) > startTolerance {
+			return fail("The %s stream starts at %.2f s, expected %.2f s", x.s.Type, x.s.Start, x.start)
 		}
 		lengths[x.m] = x.want
 	}

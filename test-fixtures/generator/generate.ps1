@@ -5,9 +5,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $ff = Join-Path $root 'tools\ffmpeg.exe'; $out = Join-Path $root 'test-fixtures\media'
 if (-not (Test-Path $ff)) { throw 'Run scripts\setup-tools.ps1 first' }
-$version = '2'   # raise it when assets are added or changed
+$version = '3'   # raise it when assets are added or changed
 if ((Test-Path "$out\.complete") -and (Get-Content "$out\.complete" -TotalCount 1) -eq $version -and -not $Force) { Write-Host 'Fixtures present (use -Force to rebuild)'; exit 0 }
-foreach ($d in 'src','hls','dash','variants','uhd') { New-Item -ItemType Directory -Force "$out\$d" | Out-Null }
+foreach ($d in 'src','hls','dash','variants','uhd','disc\ts','disc\mp4','periods','late','refused') { New-Item -ItemType Directory -Force "$out\$d" | Out-Null }
 
 function Invoke-Batch([object[]]$jobs) {   # each: @{ N=name; A=argument string }
   $queue = [Collections.Queue]::new($jobs); $run = @()
@@ -38,10 +38,11 @@ $jobs += @{ N='p30'; A=(Get-VideoArgs 1280 720 30 8 h264 'src\s30.mp4') }
 $jobs += @{ N='p60'; A=(Get-VideoArgs 1280 720 60 8 h264 'src\s60.mp4') }
 $jobs += @{ N='vp9'; A=(Get-VideoArgs 1280 720 30 8 vp9 'src\svp9.webm') }
 $jobs += @{ N='prog'; A=(Get-VideoArgs 1280 720 30 12 h264 'src\p720.mp4') }
+$jobs += @{ N='p360'; A=(Get-VideoArgs 640 360 30 12 h264 'src\p360.mp4') }
 $jobs += @{ N='t640'; A=(Get-VideoArgs 360 640 30 12 h264 'src\t640.mp4' '9/16') }
 $jobs += @{ N='t1920'; A=(Get-VideoArgs 1080 1920 30 12 h264 'src\t1920.mp4' '9/16') }
 $jobs += @{ N='progvp9'; A=(Get-VideoArgs 1280 720 30 12 vp9 'src\p720.webm') }
-foreach ($a in @(@('en',440,102),@('vi',880,102),@('en',440,8),@('en',440,12))) { $jobs += @{ N="a$($a[0])$($a[2])"; A=(Get-AudioArgs $a[1] $a[2] $a[0] aac "src\a_$($a[0])_$($a[2]).m4a") } }
+foreach ($a in @(@('en',440,102),@('vi',880,102),@('en',440,8),@('en',440,12),@('vi',880,12))) { $jobs += @{ N="a$($a[0])$($a[2])"; A=(Get-AudioArgs $a[1] $a[2] $a[0] aac "src\a_$($a[0])_$($a[2]).m4a") } }
 $jobs += @{ N='opus'; A=(Get-AudioArgs 440 12 en libopus 'src\a_en_12.webm') }
 Invoke-Batch $jobs
 
@@ -60,4 +61,55 @@ Invoke-Batch @(
   @{ N='progwebm'; A='-i src\p720.webm -i src\a_en_12.webm -map 0:v -map 1:a -c copy progressive.webm' },
   @{ N='silent'; A='-i src\p720.mp4 -c copy -movflags +faststart silent.mp4' },
   @{ N='slow'; A='-i src\v1080.mp4 -i src\a_en_102.m4a -map 0:v -map 1:a -c copy -movflags +faststart slow.mp4' })
+
+# Three sections of 4 s, encoded separately, so that each starts its own timeline with its own decoder settings.
+$enc = "-preset ultrafast -crf 30", "-preset fast -profile:v high -bf 2 -refs 3 -crf 28", "-preset ultrafast -crf 26"
+$cut = @(); $pack = @(); $names = 'v360','v720','a_en','a_vi'
+foreach ($k in 0..2) {
+  $at = "-ss $(4 * $k) -t 4"
+  foreach ($h in 360,720) { $cut += @{ N="cut$h$k"; A="$at -i src\p$h.mp4 -an -c:v libx264 -threads 4 $($enc[$k]) -g 30 -keyint_min 30 -sc_threshold 0 -fflags +bitexact src\d_v${h}_$k.mp4" } }
+  foreach ($l in 'en','vi') { $cut += @{ N="cut$l$k"; A="$at -i src\a_${l}_12.m4a -c:a aac -b:a 128k -metadata:s:a:0 language=$l -fflags +bitexact src\d_a_${l}_$k.mp4" } }
+  foreach ($n in $names) {
+    $pack += @{ N="ts$n$k"; A="-i src\d_${n}_$k.mp4 -c copy -f hls -hls_time 1 -hls_playlist_type vod -hls_segment_filename disc/ts/${n}_${k}_%02d.ts disc/ts/part_${n}_$k.m3u8" }
+    $pack += @{ N="mp4$n$k"; A="-i src\d_${n}_$k.mp4 -c copy -f hls -hls_time 1 -hls_playlist_type vod -hls_segment_type fmp4 -hls_fmp4_init_filename ${n}_${k}_init.mp4 -hls_segment_filename disc/mp4/${n}_${k}_%02d.m4s disc/mp4/part_${n}_$k.m3u8" }
+  }
+  New-Item -ItemType Directory -Force "$out\periods\p$k" | Out-Null
+  $pack += @{ N="period$k"; A="-i src\d_v360_$k.mp4 -i src\d_v720_$k.mp4 -i src\d_a_en_$k.mp4 -i src\d_a_vi_$k.mp4 -map 0:v -map 1:v -map 2:a -map 3:a -c copy -metadata:s:a:0 language=en -metadata:s:a:1 language=vi -f dash -seg_duration 1 -use_timeline 1 -use_template 1 -init_seg_name init_`$RepresentationID`$.m4s -media_seg_name chunk_`$RepresentationID`$_`$Number%05d`$.m4s -adaptation_sets `"id=0,streams=0,1 id=1,streams=2 id=2,streams=3`" periods/p$k/part.mpd" }
+}
+Invoke-Batch $cut; Invoke-Batch $pack
+$utf8 = [Text.UTF8Encoding]::new($false)
+function Write-Fixture($file, $lines) { [IO.File]::WriteAllText("$out\$file", (($lines -join "`n") + "`n"), $utf8) }
+$master = @('#EXTM3U','#EXT-X-VERSION:7',
+  '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="English",DEFAULT=YES,LANGUAGE="en",CHANNELS="2",URI="a_en.m3u8"',
+  '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="Vietnamese",DEFAULT=NO,LANGUAGE="vi",CHANNELS="2",URI="a_vi.m3u8"',
+  '#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=640x360,FRAME-RATE=30.000,CODECS="avc1.64001f,mp4a.40.2",AUDIO="aud"','v360.m3u8',
+  '#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1280x720,FRAME-RATE=30.000,CODECS="avc1.64001f,mp4a.40.2",AUDIO="aud"','v720.m3u8')
+foreach ($c in 'ts','mp4') {
+  Write-Fixture "disc\$c\master.m3u8" $master
+  foreach ($n in $names) {
+    $lines = @('#EXTM3U','#EXT-X-VERSION:7','#EXT-X-TARGETDURATION:2','#EXT-X-PLAYLIST-TYPE:VOD')
+    foreach ($k in 0..2) {
+      if ($k) { $lines += '#EXT-X-DISCONTINUITY' }
+      $lines += Get-Content "$out\disc\$c\part_${n}_$k.m3u8" | Where-Object { $_ -match '^(#EXTINF|#EXT-X-MAP|[^#])' }
+    }
+    Write-Fixture "disc\$c\$n.m3u8" ($lines + '#EXT-X-ENDLIST')
+  }
+}
+$mpd = @('<?xml version="1.0" encoding="utf-8"?>','<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-live:2011" type="static" mediaPresentationDuration="PT12S" minBufferTime="PT2S">')
+foreach ($k in 0..2) {
+  $m = [regex]::Match([IO.File]::ReadAllText("$out\periods\p$k\part.mpd"), '(?s)<Period[^>]*>(.*)</Period>')
+  $mpd += "<Period id=`"p$k`" start=`"PT$(4 * $k)S`"><BaseURL>p$k/</BaseURL>$($m.Groups[1].Value)</Period>"
+}
+Write-Fixture 'periods\manifest.mpd' ($mpd + '</MPD>')
+# The sound of this video starts 2 s after the picture: the first two seconds of the sound rendition do not exist.
+$late = Get-Content "$out\hls\a_en\index.m3u8"; $first = [array]::IndexOf($late, 'seg_0002.ts') - 1
+Write-Fixture 'late\audio.m3u8' (@($late | Where-Object { $_ -match '^#EXT(M3U|-X-(VERSION|TARGET|PLAYLIST))' }) + ($late[$first..($late.Count - 1)] -replace '^seg_', '../hls/a_en/seg_'))
+Write-Fixture 'late\master.m3u8' @('#EXTM3U','#EXT-X-VERSION:6','#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="English",DEFAULT=YES,LANGUAGE="en",CHANNELS="2",URI="audio.m3u8"',
+  '#EXT-X-STREAM-INF:BANDWIDTH=1428800,RESOLUTION=640x360,CODECS="avc1.42c01e,mp4a.40.2",AUDIO="aud"','../hls/v360/index.m3u8')
+# Streams that must be refused.
+$head = '#EXTM3U','#EXT-X-VERSION:3','#EXT-X-TARGETDURATION:1'
+$segs = foreach ($i in 0..5) { '#EXTINF:1.0,'; "../hls/v360/seg_000$i.ts" }
+Write-Fixture 'refused\live.m3u8' ($head + $segs)
+[IO.File]::WriteAllBytes("$out\refused\key.bin", [byte[]](1..16))
+Write-Fixture 'refused\aes.m3u8' ($head + '#EXT-X-KEY:METHOD=AES-128,URI="key.bin"' + $segs + '#EXT-X-ENDLIST')
 Set-Content "$out\.complete" $version

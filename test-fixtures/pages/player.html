@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Player library</title><style>body{margin:20px;font-family:sans-serif}#box{width:640px;height:360px}video{width:640px;height:360px;background:#000;display:block}</style>
+<div id="box"><video id="v" muted controls playsinline></video></div>
+<script>
+// ?lib=videojs | plyr | shaka, ?src=manifest
+const q = new URLSearchParams(location.search), lib = q.get('lib'), src = q.get('src') || '/media/hls/master.m3u8'
+const js = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s) })
+const css = u => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = u; document.head.append(l) }
+;(async () => {
+  if (lib === 'videojs') {
+    css('/lib/video-js.css'); await js('/lib/video.js')
+    v.className = 'video-js'
+    videojs(v, { autoplay: true, muted: true, controls: true, width: 640, height: 360, html5: { vhs: { overrideNative: true } } }).src({ src, type: src.endsWith('.mpd') ? 'application/dash+xml' : 'application/x-mpegURL' })
+  } else if (lib === 'plyr') {
+    css('/lib/plyr.css'); await js('/lib/plyr.js'); await js('/lib/hls.js')
+    new Plyr(v, { iconUrl: '', blankVideo: '', muted: true })
+    const h = new Hls({ maxBufferLength: 5 }); h.loadSource(src); h.attachMedia(v)
+  } else {
+    await js('/lib/shaka.js')
+    const p = new shaka.Player(); await p.attach(v); await p.load(src); v.play()
+  }
+})()
+</script>

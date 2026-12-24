@@ -16,6 +16,13 @@ func tools() Tools { return Tools{testmedia.Tool("ffmpeg"), testmedia.Tool("ffpr
 func plan() *domain.DownloadPlan {
 	return &domain.DownloadPlan{Width: 1280, Height: 720, FPS: 30, VideoCodec: "h264", AudioCodec: "aac", ExpectedVideo: true, ExpectedAudio: true, OutputFormat: "mp4", ExpectedDuration: 12, AudioLanguage: "en", RequiresMerge: true}
 }
+func join(t Tools, ctx context.Context, video, audio string, p *domain.DownloadPlan, out string) error {
+	l, err := t.Arrange(ctx, []Section{{Path: video}}, []Section{{Path: audio}})
+	if err != nil {
+		return err
+	}
+	return t.Mux(ctx, l, p, out)
+}
 func code(err error) string {
 	var e *domain.Error
 	if errors.As(err, &e) {
@@ -29,7 +36,7 @@ func code(err error) string {
 
 func TestMuxKeepsPictureSoundAndSync(t *testing.T) { // AV-02
 	d, out := testmedia.Dir(t), filepath.Join(t.TempDir(), "o.mp4")
-	if err := tools().Mux(context.Background(), d+"/src/p720.mp4", d+"/src/a_en_12.m4a", plan(), out); err != nil {
+	if err := join(tools(), context.Background(), d+"/src/p720.mp4", d+"/src/a_en_12.m4a", plan(), out); err != nil {
 		t.Fatal(err)
 	}
 	if err := tools().Verify(context.Background(), out, plan()); err != nil {
@@ -89,18 +96,18 @@ func TestMuxFailures(t *testing.T) { // AV-04
 	junk := tmp + "/junk"
 	os.WriteFile(junk, []byte("junk junk junk junk"), 0o600)
 	ctx := context.Background()
-	if err := tools().Mux(ctx, junk, a, plan(), tmp+"/1.mp4"); code(err) != "MERGE_FAILED" {
+	if err := join(tools(), ctx, junk, a, plan(), tmp+"/1.mp4"); code(err) != "MERGE_FAILED" {
 		t.Errorf("corrupt input: %v", err)
 	}
-	if err := tools().Mux(ctx, v, a, plan(), tmp+"/no/such/dir/1.mp4"); code(err) != "MERGE_FAILED" {
+	if err := join(tools(), ctx, v, a, plan(), tmp+"/no/such/dir/1.mp4"); code(err) != "MERGE_FAILED" {
 		t.Errorf("nonzero exit: %v", err)
 	}
-	if err := (Tools{tmp + "/ffmpeg.exe", testmedia.Tool("ffprobe")}).Mux(ctx, v, a, plan(), tmp+"/2.mp4"); code(err) != "DEPENDENCY_MISSING" {
+	if err := join(Tools{tmp + "/ffmpeg.exe", testmedia.Tool("ffprobe")}, ctx, v, a, plan(), tmp+"/2.mp4"); code(err) != "DEPENDENCY_MISSING" {
 		t.Errorf("missing ffmpeg: %v", err)
 	}
 	cctx, cancel := context.WithTimeout(ctx, 30*time.Millisecond)
 	defer cancel()
-	if err := tools().Mux(cctx, d+"/src/v1080.mp4", d+"/src/a_en_102.m4a", plan(), tmp+"/3.mp4"); !errors.Is(err, context.DeadlineExceeded) {
+	if err := join(tools(), cctx, d+"/src/v1080.mp4", d+"/src/a_en_102.m4a", plan(), tmp+"/3.mp4"); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("cancel: %v", err)
 	}
 	if err := os.Remove(tmp + "/3.mp4"); err != nil && !os.IsNotExist(err) {
@@ -111,7 +118,7 @@ func TestMuxFailures(t *testing.T) { // AV-04
 func TestVerifyUsesTheLengthOfEachStream(t *testing.T) { // CRITICAL-02
 	d, out := testmedia.Dir(t), filepath.Join(t.TempDir(), "o.mp4")
 	p := plan() // 8 s of picture with 12 s of sound
-	if err := tools().Mux(context.Background(), d+"/src/s30.mp4", d+"/src/a_en_12.m4a", p, out); err != nil {
+	if err := join(tools(), context.Background(), d+"/src/s30.mp4", d+"/src/a_en_12.m4a", p, out); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {

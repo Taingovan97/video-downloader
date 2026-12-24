@@ -1,4 +1,4 @@
-import { manifestKind, matchPlayer } from '../detection/logic'
+import { incomplete, manifestKind, matchPlayer } from '../detection/logic'
 import { badgeCount, navigate, newDoc, observe, pageItems, relevant, resolve, setPlayers, wantsDiscovery, withoutAnchor } from '../detection/page'
 import { NativeClient, RequestError } from '../messaging/native'
 import { providerVideo } from '../providers/youtube'
@@ -157,7 +157,9 @@ async function resolvePlayer(documentId: string, m: Extract<ContentRequest, { ty
   if (p.kind !== 'mse' || p.encrypted) return matchPlayer(p, [])
   await examine(documentId, m.refresh ? 'all' : 'missing')
   const d = await read(documentId)
-  return d ? resolve(d, p) : matchPlayer(p, [])
+  if (!d) return matchPlayer(p, [])
+  const r = resolve(d, p)
+  return r.type === 'asset' && incomplete(r.url, r.meta, d.mediaHosts ?? []) ? { ...r, incomplete: true } : r
 }
 
 // --- site access ---
@@ -199,12 +201,15 @@ async function pageState(m: Extract<PopupRequest, { type: 'POPUP_STATE' }>): Pro
   if (m.examine) for (const [id] of active) void examine(id, m.examine).then(() => { changed(m.tabId) })
   const site = hostOf(tab?.url ?? '')
   const working = active.some(([id]) => busy.has(id))
-  const problems = working ? [] : active.flatMap(([, d]) => d.players.filter(p => p.kind === 'mse').map(p => resolve(d, p)))
+  const resolved = working ? [] : active.flatMap(([, d]) => d.players.filter(p => p.kind === 'mse').map(p => ({ d, r: resolve(d, p) })))
+  const problems = resolved.map(x => x.r)
+  const hidden = resolved.filter(({ d, r }) => r.type === 'error' ? ['UNRESOLVED_BLOB', 'AMBIGUOUS_PLAYER'].includes(r.error.code) : r.type === 'asset' && incomplete(r.url, r.meta, d.mediaHosts ?? []))
   const listed = new Set(['AMBIGUOUS_PLAYER', 'NOT_READY'])
   const items = pageItems(active.map(([id, d]) => [id, { ...d, title: tab?.title || d.title }]))
   return { enabled: !(await disabledSites()).includes(site), site, busy: working, items,
     notes: [...new Set(problems.flatMap(r => r.type === 'error' && !listed.has(r.error.code) && !items.some(i => i.error) ? r.error.message : []))],
-    blockedFrames: [...new Set(active.flatMap(([, d]) => d.blockedFrames))] }
+    blockedFrames: [...new Set(active.flatMap(([, d]) => d.blockedFrames))],
+    mediaHosts: [...new Set(hidden.flatMap(({ d }) => d.mediaHosts ?? []))] }
 }
 
 // --- messages ---
@@ -245,7 +250,16 @@ async function fromContent(m: ContentRequest, s: PageSender): Promise<unknown> {
     case 'PLAYERS': {
       const blocked: string[] = []
       for (const f of m.frames) if (!await mayAccess(f)) blocked.push(patternOf(f))
-      await change(id, d => { describe(d); setPlayers(d, m.players, [...new Set(blocked)]) })
+      // Requests to hosts within reach are observed directly, with their type and status.
+      const unseen: typeof m.manifests = [], hosts: string[] = []
+      for (const x of m.manifests) if (!await mayAccess(x.url)) unseen.push(x)
+      for (const o of m.mediaHosts) if (!await mayAccess(o)) hosts.push(patternOf(o))
+      await change(id, d => {
+        describe(d)
+        for (const x of unseen) { const kind = manifestKind(x.url, ''); if (kind) observe(d, x.url, kind, x.at) }
+        d.mediaHosts = [...new Set(hosts)]
+        setPlayers(d, m.players, [...new Set(blocked)])
+      })
       changed(tabId)
       void discover(id)
       return

@@ -57,6 +57,16 @@ YouTube is the only provider so far. The site is recognized by the address of th
 - **Default sound:** original language, then the codec that suits the container (AAC for MP4, Opus for WebM), stereo, bitrate.
 - **Refusals** become `PROVIDER_SIGN_IN`, `PROVIDER_REFUSED`, `PROVIDER_UNAVAILABLE` or `PROVIDER_FAILED`. Only the last is retried. Cookies are never used.
 
+## Sections and timing
+
+A stream is divided into sections where its timeline or decoder settings change: at an HLS discontinuity, at new initialization data and at every DASH period. Each section is a file of its own in staging, with its own journal, so finished sections survive a retry.
+
+- **Placement** (`internal/media/timeline.go`). After the transfer the worker reads the timestamps of all packets and places every section of picture and sound on one timeline. DASH states where a period starts. In HLS, picture and sound of a discontinuity share a clock, so their distance is kept. The overflow of the MPEG-TS clock is handled.
+- **Joining.** ffmpeg reads the sections through a generated list with the calculated positions. Only the container types that were checked before may be opened, and only files in the staging folder. Nothing is converted.
+- **Completeness.** Each section must have the length the manifest states (±0.5 s, plus rounding for playlists in whole seconds) and no hole above 0.25 s. Pictures at uneven intervals, such as slides, may pause for up to one segment longer.
+- **Refused:** `UNSUPPORTED_DISCONTINUITY` if size, codec or sound format change or if picture and sound are divided differently; `UNSUPPORTED_TIMELINE` if their clocks are unrelated.
+- **DASH periods.** A quality is offered only if every period has a representation of the same size, frame rate, codec, language and role. The same ID is preferred, then the nearest bitrate; without a clear match the quality is left out.
+
 ## States
 
 `PENDING -> QUEUED -> EXTRACTING -> DOWNLOADING -> [MERGING] -> VERIFYING -> COMPLETED`, with `PAUSED`, `FAILED`, `CANCELLED`. Transitions are checked in one place.
@@ -71,7 +81,7 @@ without overwrite; mark `COMPLETED`. After a crash, a matching file at the inten
 | --- | --- |
 | Completed | Removed |
 | Cancelled | Removed |
-| Failed | Kept so retry can resume; removed when the job is cancelled |
+| Failed | Kept so retry can resume; removed when the job is cancelled, or at once if the data cannot become a good file |
 
 ## Detection
 
@@ -82,7 +92,8 @@ The content script reports players, the service worker observes manifest request
 - **Prefetch.** Sites may request the next manifest up to 2 s before changing the address. Such a manifest is used only if a player of the new page has its length, and no video of the previous page used it or had the same length. Within 50 ms of the navigation the length rule is dropped, because Chrome was measured to stamp both events within 0.4 ms in either order.
 - **Surviving players** keep the manifests of the page on which they got their source.
 - **Replaced sources.** A manifest whose only player is gone is retired: no longer listed, but found again if a player reattaches without a new request.
-- **One entry per asset.** Variant playlists collapse into their master, and equal addresses merge across players and frames. Addresses that differ in a query parameter stay separate, because the parameter may identify the video. A site that reissues a signed *master* address can therefore show two entries.
+- **One entry per asset.** Variant playlists collapse into their master, and equal addresses merge across players and frames. Addresses that differ in a query parameter stay separate, because the parameter may identify the video. The exception are known signature parameters: such links merge if exact duration, all formats and the paths of the child playlists agree as well, and the latest link is used.
+- **Media hosts.** Chrome shows requests only for hosts that the extension may access. For other hosts the content script reads playlist addresses from the page's resource timing, which needs no further permission. A playlist without a telling address stays hidden there. The popup then names the host and offers access, and a lone quality is marked as possibly incomplete. Host names are kept in session storage only, and only while a page has a MediaSource player.
 - **Work ahead.** Manifests are examined without a click only when an unprotected player is in view, at most three at a time across all tabs. Failures are retried only when the user opens a menu or the popup.
 - **Shadow roots** are read with `chrome.dom.openOrClosedShadowRoot`. Custom elements that receive a root later are checked again after 0.5, 2 and 7 s.
 - **Site access.** Detection needs host permission for the frame and no exclusion for the site in the address bar (`disabledSites`, local storage). Both changes reach open pages at once.

@@ -17,6 +17,8 @@ Rules:
 - Correlation rules live in `extension/src/detection/page.ts`. Change them with a failing unit test first; browser timing alone will not reproduce races reliably.
 - yt-dlp only resolves formats, and only for addresses built by `CanonicalProviderURL`. Never hand it a page address or use it to download.
 - Live tests use only videos with a Creative Commons licence, which the test checks.
+- Timing across sections is decided in `native/internal/media/timeline.go` from measured timestamps. Never join sections by their nominal length alone.
+- Test pages must also cover media on another host than the page (`localhost` instead of `127.0.0.1`).
 - Never pass a `blob:` URL to the worker. Never list segments as videos.
 - Loopback access exists only in binaries built with `-tags testfixtures`. Release builds must refuse it.
 - Browser tests use an isolated profile. Never terminate the user's Chrome; stop only PIDs the test started.

@@ -50,6 +50,39 @@ type Track struct {
 	Size     int64 // 0 = unknown
 	// CheckParts asks the downloader to confirm that every part begins like a media segment.
 	CheckParts bool
+	// Sections divides the parts where the timeline or the decoder settings change. Empty = one section, timing unknown.
+	Sections []Section
+	Origin   *float64 // of a track without sections, see media.Timing
+}
+
+// Section starts at part First and ends before the next section.
+type Section struct {
+	First int
+	media.Timing
+}
+
+// Pieces counts the files a track is downloaded to.
+func (t *Track) Pieces() int { return max(1, len(t.Sections)) }
+
+// Piece returns one section as a track of its own.
+func (t *Track) Piece(i int) *Track {
+	if len(t.Sections) < 2 {
+		return t
+	}
+	p, end := *t, len(t.Parts)
+	if i+1 < len(t.Sections) {
+		end = t.Sections[i+1].First
+	}
+	p.Parts, p.Size, p.Sections = t.Parts[t.Sections[i].First:end], 0, t.Sections[i:i+1]
+	return &p
+}
+
+// Timing returns the timing of one section.
+func (t *Track) Timing(i int) media.Timing {
+	if len(t.Sections) == 0 {
+		return media.Timing{Origin: t.Origin}
+	}
+	return t.Sections[i].Timing
 }
 
 type Part struct {

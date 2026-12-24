@@ -1,13 +1,13 @@
 {
   "suite": "live",
-  "started": "2026-12-24T13:02:34.240Z",
-  "finished": "2026-12-24T13:03:16.532Z",
+  "started": "2026-12-24T13:37:17.023Z",
+  "finished": "2026-12-24T13:38:21.511Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "9a2240b60d726f74"
+    "treeHash": "1a2d0a991dc7df13"
   },
   "results": [
     {
@@ -16,7 +16,7 @@
       "result": "PASS",
       "actual": {
         "license": "Creative Commons Attribution license (reuse allowed)",
-        "menuMs": 2917,
+        "menuMs": 4722,
         "listings": 1,
         "playing": [
           "854x480"
@@ -40,6 +40,7 @@
           "480p · 24 fps · vp9 · with sound · 473 kbps · 11 MB",
           "480p · 24 fps · av1 · with sound · 368 kbps · 8.9 MB",
           "360p · 24 fps · h264 · with sound · 229 kbps · 6.4 MB",
+          "360p · 24 fps · h264 · with sound · about 6.4 MB",
           "360p · 24 fps · vp9 · with sound · 285 kbps · 7.4 MB",
           "360p · 24 fps · av1 · with sound · 225 kbps · 6.4 MB",
           "240p · 24 fps · h264 · with sound · 119 kbps · 4.4 MB",
@@ -57,7 +58,7 @@
         ],
         "buttons": 1
       },
-      "ms": 6731
+      "ms": 8835
     },
     {
       "id": "QD-05 QD-02",
@@ -68,9 +69,9 @@
           "854x480"
         ],
         "formatId": "ytdlp-137",
-        "jobId": "760532525e782a9004721de2"
+        "jobId": "995e5ba03d19b5e52db8d4e4"
       },
-      "ms": 393
+      "ms": 479
     },
     {
       "id": "QD-05 AV-02",
@@ -107,7 +108,7 @@
           "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                              16, cabb50233fa5538a610abfe04caaa74502e99d0bbee694f437026906bf1f1568\n#software: Lavf63.16.100\n#tb 0: 1/44100\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 44100\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,     2402299, 818a86396e5b3929bd0a4d8e684aaf2a1d7aff950d5862a7b8ca7c8b9bab0646"
         }
       },
-      "ms": 12239
+      "ms": 15547
     },
     {
       "id": "QD-05",
@@ -115,7 +116,7 @@
       "result": "PASS",
       "actual": {
         "license": "Creative Commons Attribution license (reuse allowed)",
-        "menuMs": 3619,
+        "menuMs": 3685,
         "listings": 1,
         "playing": [
           "360x640",
@@ -159,7 +160,7 @@
         ],
         "buttons": 1
       },
-      "ms": 7510
+      "ms": 7543
     },
     {
       "id": "QD-05 QD-02",
@@ -171,9 +172,9 @@
           "0x0"
         ],
         "formatId": "ytdlp-137",
-        "jobId": "a2f6ce53f09e43f910f5ca9f"
+        "jobId": "f4583bcafbda4b796399de59"
       },
-      "ms": 286
+      "ms": 264
     },
     {
       "id": "QD-05 AV-02",
@@ -210,7 +211,37 @@
           "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                              16, cabb50233fa5538a610abfe04caaa74502e99d0bbee694f437026906bf1f1568\n#software: Lavf63.16.100\n#tb 0: 1/44100\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 44100\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,      272323, 60cb6375234e4295ddb73413172fd9c464d923b52b21250bb6203ce7874dc918"
         }
       },
-      "ms": 7736
+      "ms": 9346
+    },
+    {
+      "id": "BL-02 HL-01",
+      "title": "PeerTube: an unknown site with an HLS player offers exactly its qualities",
+      "result": "PASS",
+      "actual": {
+        "licence": "CC BY 4.0",
+        "playing": 0,
+        "offered": [
+          "1080×1920 · 30 fps · h264 · with sound · 2.8 Mbps · about 15 MBRecommended",
+          "480×854 · 30 fps · h264 · with sound · 713 kbps · about 3.7 MB",
+          "360×640 · 30 fps · h264 · with sound · 577 kbps · about 3.0 MB"
+        ]
+      },
+      "ms": 7561
+    },
+    {
+      "id": "BL-02 HD-02",
+      "title": "PeerTube: the 1080p file is complete and unchanged",
+      "result": "PASS",
+      "actual": {
+        "file": "22 - Eberhard Wolff - PeerTube.TV [1080x1920].mp4",
+        "duration": "43.910533",
+        "siteDuration": 44,
+        "packetHashes": {
+          "v": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                              58, 18319ebf18ce5b282cbc5be23a2f5d51225807cf1923c6aade0a981defa28df0\n#software: Lavf63.16.100\n#tb 0: 1/30000\n#media_type 0: video\n#codec_id 0: h264\n#dimensions 0: 1080x1920\n#sar 0: 1/1\n#stream#, size, hash\n0,    13942800, 97a47eded11c68bb73def5b0fd9b2a42aadeb7f9a8f7b0733df8101eb0d5582f",
+          "a": "#format: stream checksums\n#version: 2\n#hash: SHA256\n#extradata 0,                               2, b65f22439176f7827a0d82a66b34477888f0287450985d8e3dc836d7e32ce79b\n#software: Lavf63.16.100\n#tb 0: 1/48000\n#media_type 0: audio\n#codec_id 0: aac\n#sample_rate 0: 48000\n#channel_layout_name 0: stereo\n#stream#, size, hash\n0,     1523715, 1f3f2f47bf7933d035a710b635811955fd5fa28da26ac63435abce8c3a9c83e0"
+        }
+      },
+      "ms": 9114
     },
     {
       "id": "QD-05 AC-06",
@@ -220,16 +251,16 @@
         "changed": true,
         "titled": true
       },
-      "ms": 4750
+      "ms": 3035
     },
     {
       "id": "SETUP-02",
       "title": "Uninstall removes the program and registration and keeps downloads",
       "result": "PASS",
       "actual": {
-        "downloadsKept": 2
+        "downloadsKept": 3
       },
-      "ms": 594
+      "ms": 567
     }
   ]
 }

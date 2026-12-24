@@ -1,0 +1,712 @@
+{
+  "suite": "adaptive",
+  "started": "2026-12-24T13:37:16.995Z",
+  "finished": "2026-12-24T13:37:49.970Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "chrome": "Chrome/159.0.8154.113",
+    "ffmpeg": "gyan.dev 9.1 essentials",
+    "treeHash": "1a2d0a991dc7df13"
+  },
+  "results": [
+    {
+      "id": "HL-01",
+      "title": "One asset, four qualities and no segment entries after 102 segment requests",
+      "result": "PASS",
+      "actual": {
+        "requested": 102,
+        "listed": [
+          "/media/hls/master.m3u8"
+        ],
+        "offered": [
+          "1080p · h264 · with sound · 9.8 Mbps · about 119 MBRecommended",
+          "720p · h264 · with sound · 4.8 Mbps · about 58 MB",
+          "480p · h264 · with sound · 2.3 Mbps · about 28 MB",
+          "360p · h264 · with sound · 1.3 Mbps · about 16 MB",
+          "Audio only · en · aac · size unknown",
+          "Audio only · vi · aac · size unknown"
+        ]
+      },
+      "ms": 1976
+    },
+    {
+      "id": "DS-01",
+      "title": "One asset, four qualities and no segment entries after 102 segment requests",
+      "result": "PASS",
+      "actual": {
+        "requested": 102,
+        "listed": [
+          "/media/dash/manifest.mpd"
+        ],
+        "offered": [
+          "1080p · 30 fps · h264 · with sound · 9.6 Mbps · about 118 MBRecommended",
+          "720p · 30 fps · h264 · with sound · 4.7 Mbps · about 58 MB",
+          "480p · 30 fps · h264 · with sound · 2.2 Mbps · about 28 MB",
+          "360p · 30 fps · h264 · with sound · 1.2 Mbps · about 16 MB",
+          "Audio only · en · aac · 127 kbps · about 1.5 MB",
+          "Audio only · vi · aac · 127 kbps · about 1.5 MB"
+        ]
+      },
+      "ms": 1020
+    },
+    {
+      "id": "HL-01 HD-02",
+      "title": "HLS with discontinuities, MPEG-TS: one asset with both qualities",
+      "result": "PASS",
+      "actual": [
+        "hls-v-1280x720-30-h264-5000000",
+        "hls-v-640x360-30-h264-1500000"
+      ],
+      "ms": 1595
+    },
+    {
+      "id": "HL-01 HD-02",
+      "title": "HLS with discontinuities and new initialization data, fMP4: one asset with both qualities",
+      "result": "PASS",
+      "actual": [
+        "hls-v-1280x720-30-h264-5000000"
+      ],
+      "ms": 1117
+    },
+    {
+      "id": "DS-01 HD-02",
+      "title": "DASH with three periods: one asset with both qualities",
+      "result": "PASS",
+      "actual": [
+        "dash-v-1280x720-30-h264-3404580-r1",
+        "dash-v-640x360-30-h264-902998-r0"
+      ],
+      "ms": 1556
+    },
+    {
+      "id": "BL-02",
+      "title": "videojs: the button finds the stream behind the player's blob address",
+      "result": "PASS",
+      "actual": [
+        "1080p · h264 · with sound · 9.8 Mbps · about 119 MBRecommended",
+        "720p · h264 · with sound · 4.8 Mbps · about 58 MB",
+        "480p · h264 · with sound · 2.3 Mbps · about 28 MB",
+        "360p · h264 · with sound · 1.3 Mbps · about 16 MB",
+        "Audio only · en · aac · size unknown",
+        "Audio only · vi · aac · size unknown"
+      ],
+      "ms": 553
+    },
+    {
+      "id": "BL-02",
+      "title": "plyr: the button finds the stream behind the player's blob address",
+      "result": "PASS",
+      "actual": [
+        "720p · 30 fps · h264 · with sound · 5.0 Mbps · about 7.2 MBRecommended",
+        "360p · 30 fps · h264 · with sound · 1.5 Mbps · about 2.1 MB",
+        "Audio only · en · aac · size unknown",
+        "Audio only · vi · aac · size unknown"
+      ],
+      "ms": 735
+    },
+    {
+      "id": "BL-02",
+      "title": "shaka: the button finds the stream behind the player's blob address",
+      "result": "PASS",
+      "actual": [
+        "1080p · 30 fps · h264 · with sound · 9.6 Mbps · about 118 MBRecommended",
+        "720p · 30 fps · h264 · with sound · 4.7 Mbps · about 58 MB",
+        "480p · 30 fps · h264 · with sound · 2.2 Mbps · about 28 MB",
+        "360p · 30 fps · h264 · with sound · 1.2 Mbps · about 16 MB",
+        "Audio only · en · aac · 127 kbps · about 1.5 MB",
+        "Audio only · vi · aac · 127 kbps · about 1.5 MB"
+      ],
+      "ms": 535
+    },
+    {
+      "id": "AC-05 BL-02",
+      "title": "A player library inside a frame",
+      "result": "PASS",
+      "actual": {
+        "buttons": 1
+      },
+      "ms": 620
+    },
+    {
+      "id": "QD-04 AC-10",
+      "title": "A playlist requested again with a new signature stays one entry and uses the fresh link",
+      "result": "PASS",
+      "actual": {
+        "formatId": "hls-v-640x360-0-h264-1284357"
+      },
+      "ms": 2048
+    },
+    {
+      "id": "BL-02 AC-01",
+      "title": "HLS from a media host without permission",
+      "result": "PASS",
+      "actual": [
+        "1080p · h264 · with sound · 9.8 Mbps · about 119 MBRecommended",
+        "720p · h264 · with sound · 4.8 Mbps · about 58 MB",
+        "480p · h264 · with sound · 2.3 Mbps · about 28 MB",
+        "360p · h264 · with sound · 1.3 Mbps · about 16 MB",
+        "Audio only · en · aac · size unknown",
+        "Audio only · vi · aac · size unknown"
+      ],
+      "ms": 1016
+    },
+    {
+      "id": "BL-02 AC-01",
+      "title": "DASH from a media host without permission",
+      "result": "PASS",
+      "actual": [
+        "1080p · 30 fps · h264 · with sound · 9.6 Mbps · about 118 MBRecommended",
+        "720p · 30 fps · h264 · with sound · 4.7 Mbps · about 58 MB",
+        "480p · 30 fps · h264 · with sound · 2.2 Mbps · about 28 MB",
+        "360p · 30 fps · h264 · with sound · 1.2 Mbps · about 16 MB",
+        "Audio only · en · aac · 127 kbps · about 1.5 MB",
+        "Audio only · vi · aac · 127 kbps · about 1.5 MB"
+      ],
+      "ms": 951
+    },
+    {
+      "id": "BL-04 AC-08",
+      "title": "The popup names the media host if its playlist cannot be recognized",
+      "result": "PASS",
+      "actual": "This page loads data from localhost, which StreamCatch can see only in part. If the video or some of its qualities are missing, choose Allow access",
+      "ms": 728
+    },
+    {
+      "id": "QD-01 AC-08",
+      "title": "A single visible quality is not presented as the complete choice",
+      "result": "PASS",
+      "actual": "Other qualities may exist. To see them, open StreamCatch in the toolbar and allow access to the media host.",
+      "ms": 737
+    },
+    {
+      "id": "BL-03 AC-05",
+      "title": "An entry that belongs to no player can be downloaded from the popup",
+      "result": "PASS",
+      "actual": "hls-v-1280x720-60-h264-5625220",
+      "ms": 1138
+    },
+    {
+      "id": "BL-04 AC-08",
+      "title": "UNSUPPORTED_ENCRYPTION: clear refusal without a job",
+      "result": "PASS",
+      "actual": "Encrypted HLS streams are not supported",
+      "ms": 524
+    },
+    {
+      "id": "BL-04 AC-08",
+      "title": "UNSUPPORTED_LIVE: clear refusal without a job",
+      "result": "PASS",
+      "actual": "Live streams are not supported yet",
+      "ms": 475
+    },
+    {
+      "id": "HL-01 HD-02",
+      "title": "Verified file: HLS with discontinuities, MPEG-TS, 360p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "e9c643ee6e8cf57e3bd835bb",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-640x360-30-h264-1500000",
+          "audioFormatId": "hls-a-aud-en-English",
+          "file": "Adaptive fixture [360p en].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12.032,
+          "VideoDuration": 12,
+          "AudioDuration": 12.032,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 115925495.00264406,
+          "SyncOffset": 0.030000000000000027,
+          "EndSyncOffset": 0.020000000000000018
+        }
+      },
+      "ms": 2614
+    },
+    {
+      "id": "AC-05 BL-02",
+      "title": "Verified file: Player in a frame, 360p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "f2e7940c2cf43343fceb92ae",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-640x360-30-h264-1500000",
+          "audioFormatId": "hls-a-aud-en-English",
+          "file": "Article with an embedded player [360p en].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12.032,
+          "VideoDuration": 12,
+          "AudioDuration": 12.032,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 115925495.00264406,
+          "SyncOffset": 0.030000000000000027,
+          "EndSyncOffset": 0.020000000000000018
+        }
+      },
+      "ms": 2633
+    },
+    {
+      "id": "DS-01 HD-02",
+      "title": "Verified file: DASH with three periods, 360p with sound vi",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "b861cce994a69cbf9cd611aa",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "dash-v-640x360-30-h264-902998-r0",
+          "audioFormatId": "dash-a-vi-aac-127724-r3",
+          "file": "Adaptive fixture [360p vi].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12.032,
+          "VideoDuration": 12,
+          "AudioDuration": 12.032,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 880,
+          "EndTone": 2000,
+          "ToneRatio": 115925495.00264406,
+          "SyncOffset": 0.030000000000000027,
+          "EndSyncOffset": 0.020000000000000018
+        }
+      },
+      "ms": 2682
+    },
+    {
+      "id": "QD-04 AC-10",
+      "title": "Verified file: Re-signed playlist, 360p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "7ac37d128440d25a67298512",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-640x360-0-h264-1284357",
+          "audioFormatId": "hls-a-group_aud-en-audio_4",
+          "file": "Signed links [360p en].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102.016,
+          "VideoDuration": 102,
+          "AudioDuration": 102.016,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1366183638.8832428,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 2771
+    },
+    {
+      "id": "BL-02",
+      "title": "Verified file: HLS from another host, 360p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "22f982c9e001ffaed91e7a32",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-640x360-0-h264-1284357",
+          "audioFormatId": "hls-a-group_aud-en-audio_4",
+          "file": "Adaptive fixture [360p en (2)].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102.016,
+          "VideoDuration": 102,
+          "AudioDuration": 102.016,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1366183638.8832428,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 2794
+    },
+    {
+      "id": "DS-01 HD-02",
+      "title": "Verified file: DASH with three periods, 720p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "07c79d2e797bbd6f711e8085",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "dash-v-1280x720-30-h264-3404580-r1",
+          "audioFormatId": "dash-a-en-aac-127418-r2",
+          "file": "Adaptive fixture [720p en (2)].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12.032,
+          "VideoDuration": 12,
+          "AudioDuration": 12.032,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 115925495.00264406,
+          "SyncOffset": 0.030000000000000027,
+          "EndSyncOffset": 0.020000000000000018
+        }
+      },
+      "ms": 2820
+    },
+    {
+      "id": "BL-02",
+      "title": "Verified file: plyr, 360p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "d1a330c05d9624518cebace6",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-640x360-30-h264-1500000",
+          "audioFormatId": "hls-a-aud-en-English",
+          "file": "Player library [360p en].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12.032,
+          "VideoDuration": 12,
+          "AudioDuration": 12.032,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 115925495.00264406,
+          "SyncOffset": 0.030000000000000027,
+          "EndSyncOffset": 0.020000000000000018
+        }
+      },
+      "ms": 2859
+    },
+    {
+      "id": "BL-02",
+      "title": "Verified file: DASH from another host, 360p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "19e86f2bc5f14af400dc8cf8",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "dash-v-640x360-30-h264-1223409-r0",
+          "audioFormatId": "dash-a-en-aac-127425-r4",
+          "file": "Adaptive fixture [360p en (3)].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102.016,
+          "VideoDuration": 102,
+          "AudioDuration": 102.016,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1366183638.8832428,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 2884
+    },
+    {
+      "id": "HL-01 HD-02",
+      "title": "Verified file: HLS with discontinuities and new initialization data, fMP4, 720p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "62f84075b350a8f6df2ce19a",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-1280x720-30-h264-5000000",
+          "audioFormatId": "hls-a-aud-en-English",
+          "file": "Adaptive fixture [720p en].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12.032,
+          "VideoDuration": 12,
+          "AudioDuration": 12.032,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 115925495.00264406,
+          "SyncOffset": 0.030000000000000027,
+          "EndSyncOffset": 0.020000000000000018
+        }
+      },
+      "ms": 2920
+    },
+    {
+      "id": "HL-01 HD-02",
+      "title": "Verified file: HLS with discontinuities, MPEG-TS, 720p with sound vi",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "1338e722fc5bdd6e072f72b3",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-1280x720-30-h264-5000000",
+          "audioFormatId": "hls-a-aud-vi-Vietnamese",
+          "file": "Adaptive fixture [720p vi].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 12.032,
+          "VideoDuration": 12,
+          "AudioDuration": 12.032,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 880,
+          "EndTone": 2000,
+          "ToneRatio": 115925495.00264406,
+          "SyncOffset": 0.030000000000000027,
+          "EndSyncOffset": 0.020000000000000018
+        }
+      },
+      "ms": 2951
+    },
+    {
+      "id": "BL-02",
+      "title": "Verified file: shaka, 360p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "3432266ec811f5ce27d63704",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "dash-v-640x360-30-h264-1223409-r0",
+          "audioFormatId": "dash-a-en-aac-127425-r4",
+          "file": "Player library [360p en (2)].mp4"
+        },
+        "media": {
+          "Width": 640,
+          "Height": 360,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102.016,
+          "VideoDuration": 102,
+          "AudioDuration": 102.016,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1366183638.8832428,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 2984
+    },
+    {
+      "id": "BL-02",
+      "title": "Verified file: videojs, 480p",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "b4ca3c56ea2864d3fa528e28",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-854x480-0-h264-2298392",
+          "audioFormatId": "hls-a-group_aud-en-audio_4",
+          "file": "Player library [480p en].mp4"
+        },
+        "media": {
+          "Width": 854,
+          "Height": 480,
+          "FPS": 30,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 102.016,
+          "VideoDuration": 102,
+          "AudioDuration": 102.016,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1366183638.8832428,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 3012
+    },
+    {
+      "id": "BL-03 AC-05",
+      "title": "Verified file: Unassigned entry, 720p at 60 fps",
+      "result": "PASS",
+      "actual": {
+        "job": {
+          "id": "2946f5624c8919725f9256bc",
+          "state": "COMPLETED",
+          "attempts": 1,
+          "formatId": "hls-v-1280x720-60-h264-5625220",
+          "audioFormatId": "",
+          "file": "Two similar players [720p en].mp4"
+        },
+        "media": {
+          "Width": 1280,
+          "Height": 720,
+          "FPS": 60,
+          "VideoCodec": "h264",
+          "AudioCodec": "aac",
+          "Duration": 8,
+          "VideoDuration": 8,
+          "AudioDuration": 7.999979,
+          "StartColor": "red",
+          "EndColor": "blue",
+          "StartTone": 1000,
+          "MidTone": 440,
+          "EndTone": 2000,
+          "ToneRatio": 1356907220.4578168,
+          "SyncOffset": 0,
+          "EndSyncOffset": 0.010000000000000009
+        }
+      },
+      "ms": 3038
+    },
+    {
+      "id": "HD-02",
+      "title": "Chrome plays the joined files across every section",
+      "result": "PASS",
+      "actual": {
+        "HLS with discontinuities, MPEG-TS, 720p with sound vi": {
+          "height": 720,
+          "duration": 12.032,
+          "framesAcrossJoints": [
+            33,
+            29
+          ]
+        },
+        "HLS with discontinuities, MPEG-TS, 360p": {
+          "height": 360,
+          "duration": 12.032,
+          "framesAcrossJoints": [
+            32,
+            29
+          ]
+        },
+        "HLS with discontinuities and new initialization data, fMP4, 720p": {
+          "height": 720,
+          "duration": 12.032,
+          "framesAcrossJoints": [
+            32,
+            29
+          ]
+        },
+        "DASH with three periods, 720p": {
+          "height": 720,
+          "duration": 12.032,
+          "framesAcrossJoints": [
+            33,
+            29
+          ]
+        },
+        "DASH with three periods, 360p with sound vi": {
+          "height": 360,
+          "duration": 12.032,
+          "framesAcrossJoints": [
+            29,
+            29
+          ]
+        }
+      },
+      "ms": 10240
+    },
+    {
+      "id": "BL-02",
+      "title": "Native requests contain no blob addresses",
+      "result": "PASS",
+      "actual": {
+        "distinctWorkerPaths": 728
+      },
+      "ms": 14
+    },
+    {
+      "id": "SETUP-02",
+      "title": "Uninstall removes the program and registration and keeps downloads",
+      "result": "PASS",
+      "actual": {
+        "downloadsKept": 13
+      },
+      "ms": 700
+    }
+  ]
+}

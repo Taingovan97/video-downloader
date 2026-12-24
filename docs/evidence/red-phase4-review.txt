@@ -1,0 +1,18 @@
+--- FAIL: TestExtraTracksDoNotMatter (0.11s)
+    timeline_test.go:101: <nil> UNSUPPORTED_DISCONTINUITY: The sound changes its format at section 2 and cannot be saved without conversion
+FAIL
+FAIL	streamcatch/internal/media	0.126s
+FAIL
+2026/12/24 20:35:48 WARN job failed job=687213ee2f070d02d836ce23 code=UNSUPPORTED_TIMELINE
+2026/12/24 20:35:48 WARN job failed job=90abb0c7d2faa6eb23a024ca code=UNSUPPORTED_DISCONTINUITY
+2026/12/24 20:35:48 WARN job failed job=b12c4f06acb49966b9cb92a2 code=UNSUPPORTED_DISCONTINUITY
+--- FAIL: TestSectionsThatCannotBeJoinedAreRejected (0.00s)
+    --- FAIL: TestSectionsThatCannotBeJoinedAreRejected/another_picture_size (0.12s)
+        adaptive_test.go:179: data that cannot be used was left behind
+    --- FAIL: TestSectionsThatCannotBeJoinedAreRejected/breaks_in_the_picture_only (0.12s)
+        adaptive_test.go:179: data that cannot be used was left behind
+    --- FAIL: TestSectionsThatCannotBeJoinedAreRejected/unrelated_clocks (0.12s)
+        adaptive_test.go:179: data that cannot be used was left behind
+FAIL
+FAIL	streamcatch/internal/worker	0.138s
+FAIL

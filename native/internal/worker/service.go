@@ -321,8 +321,9 @@ func (s *Service) execute(ctx context.Context, id string) {
 			d = &domain.Error{Code: "INTERNAL_ERROR", Message: "The download failed unexpectedly", Retryable: true, Cause: err}
 		}
 		slog.Warn("job failed", "job", id, "code", d.Code)
-		if d.Code == "VERIFICATION_FAILED" || d.Code == "MERGE_FAILED" {
-			os.RemoveAll(s.staging(id)) // a retry must not reuse data that produced a bad file
+		switch d.Code {
+		case "VERIFICATION_FAILED", "MERGE_FAILED", "UNSUPPORTED_DISCONTINUITY", "UNSUPPORTED_TIMELINE":
+			os.RemoveAll(s.staging(id)) // a retry must not reuse data that cannot become a good file
 		}
 		if _, err := s.update(id, statusEvent, to(domain.Failed, func(j *domain.Job) { j.ErrorCode, j.ErrorMessage, j.Retryable = d.Code, d.Message, d.Retryable })); err != nil && !errors.Is(err, errState) {
 			slog.Error("failure not recorded", "job", id, "error", err)
@@ -379,7 +380,7 @@ func (s *Service) run(ctx context.Context, id string) error {
 			ids = append(ids, f)
 		}
 	}
-	paths := map[string]string{}
+	lanes := map[string][]media.Section{}
 	var base, planned int64
 	for _, fid := range ids {
 		size := meta.Size(fid)
@@ -390,58 +391,82 @@ func (s *Service) run(ctx context.Context, id string) error {
 		planned += size
 	}
 	var last time.Time
-	for i, fid := range ids {
+	for _, fid := range ids {
 		track, err := meta.Track(ctx, fid)
 		if err != nil {
 			return err
 		}
-		path := filepath.Join(dir, []string{"video", "audio"}[i]+".part")
+		name := "video"
 		if fid == plan.AudioFormatID {
-			path = filepath.Join(dir, "audio.part")
+			name = "audio"
 		}
-		paths[fid] = path
-		var done int64
-		err = s.dl.Fetch(ctx, downloader.Request{Track: track, Path: path,
-			Refresh: func(ctx context.Context) (*extractor.Track, error) {
-				m, err := s.extractWithRetry(ctx, j.Source)
-				if err != nil {
-					return nil, err
-				}
-				return m.Track(ctx, fid)
-			},
-			Progress: func(n, total int64) {
-				done = n
-				if time.Since(last) < 500*time.Millisecond {
-					return
-				}
-				last = time.Now()
-				if len(ids) > 1 {
-					total = planned
-				}
-				s.update(id, "DOWNLOAD_PROGRESS", func(j *domain.Job) error {
-					if j.State != domain.Downloading {
-						return errState
+		for k := 0; k < track.Pieces(); k++ {
+			path := filepath.Join(dir, name+".part")
+			if track.Pieces() > 1 {
+				path = filepath.Join(dir, fmt.Sprintf("%s-%04d.part", name, k))
+			}
+			lanes[name] = append(lanes[name], media.Section{Path: path, Timing: track.Timing(k)})
+			var done int64
+			err = s.dl.Fetch(ctx, downloader.Request{Track: track.Piece(k), Path: path,
+				Refresh: func(ctx context.Context) (*extractor.Track, error) {
+					m, err := s.extractWithRetry(ctx, j.Source)
+					if err != nil {
+						return nil, err
 					}
-					j.BytesDone, j.BytesTotal = base+n, total
-					return nil
-				})
-			}})
-		if err != nil {
-			return err
+					fresh, err := m.Track(ctx, fid)
+					if err != nil {
+						return nil, err
+					}
+					if fresh.Pieces() != track.Pieces() {
+						return nil, domain.Err("RESELECT_REQUIRED", "The source changed while downloading. Choose a format again")
+					}
+					track = fresh // later sections use the new links as well
+					return fresh.Piece(k), nil
+				},
+				Progress: func(n, total int64) {
+					done = n
+					if time.Since(last) < 500*time.Millisecond {
+						return
+					}
+					last = time.Now()
+					if len(ids) > 1 {
+						total = planned
+					}
+					s.update(id, "DOWNLOAD_PROGRESS", func(j *domain.Job) error {
+						if j.State != domain.Downloading {
+							return errState
+						}
+						j.BytesDone, j.BytesTotal = base+n, total
+						return nil
+					})
+				}})
+			if err != nil {
+				return err
+			}
+			if st, err := os.Stat(path); err == nil {
+				done = st.Size()
+			}
+			base += done
 		}
-		if st, err := os.Stat(path); err == nil {
-			done = st.Size()
-		}
-		base += done
 	}
-	final := paths[ids[0]]
+	final := filepath.Join(dir, "video.part")
+	if plan.VideoFormatID == "" {
+		final = filepath.Join(dir, "audio.part")
+	}
 	setBytes := func(j *domain.Job) { j.BytesDone, j.BytesTotal = base, base }
 	if !plan.KeepOriginal {
 		if _, err := s.update(id, statusEvent, to(domain.Merging, setBytes)); err != nil {
 			return err
 		}
 		final = filepath.Join(dir, "final."+plan.OutputFormat)
-		if err := s.tools.Mux(ctx, paths[plan.VideoFormatID], paths[plan.AudioFormatID], plan, final); err != nil {
+		layout, err := s.tools.Arrange(ctx, lanes["video"], lanes["audio"])
+		if err != nil {
+			return err
+		}
+		if err := layout.Apply(plan, lanes["video"], lanes["audio"]); err != nil {
+			return err
+		}
+		if err := s.tools.Mux(ctx, layout, plan, final); err != nil {
 			return err
 		}
 	}

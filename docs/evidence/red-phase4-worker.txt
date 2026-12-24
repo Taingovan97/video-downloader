@@ -1,0 +1,47 @@
+--- FAIL: TestSectionsWithTheirOwnTimeline (0.00s)
+    --- FAIL: TestSectionsWithTheirOwnTimeline/time_jumps_forward (0.03s)
+        adaptive_test.go:96: UNSUPPORTED_DISCONTINUITY: Playlists with timeline breaks are not supported yet
+    --- FAIL: TestSectionsWithTheirOwnTimeline/hls_ts_720_en (0.07s)
+        adaptive_test.go:89: UNSUPPORTED_DISCONTINUITY: Playlists with timeline breaks are not supported yet
+    --- FAIL: TestSectionsWithTheirOwnTimeline/hls_ts_360_vi (0.07s)
+        adaptive_test.go:89: UNSUPPORTED_DISCONTINUITY: Playlists with timeline breaks are not supported yet
+    --- FAIL: TestSectionsWithTheirOwnTimeline/hls_mp4_360_en (0.07s)
+        adaptive_test.go:89: UNSUPPORTED_DISCONTINUITY: Playlists with timeline breaks are not supported yet
+    --- FAIL: TestSectionsWithTheirOwnTimeline/hls_mp4_720_vi (0.07s)
+        adaptive_test.go:89: UNSUPPORTED_DISCONTINUITY: Playlists with timeline breaks are not supported yet
+    --- FAIL: TestSectionsWithTheirOwnTimeline/dash_periods_720_en (0.07s)
+        adaptive_test.go:89: UNSUPPORTED_MANIFEST: Multi-period DASH is not supported yet
+    --- FAIL: TestSectionsWithTheirOwnTimeline/dash_periods_360_vi (0.07s)
+        adaptive_test.go:89: UNSUPPORTED_MANIFEST: Multi-period DASH is not supported yet
+2026/12/24 20:18:54 WARN job failed job=5382190763bd614ae58ed673 code=VERIFICATION_FAILED
+--- FAIL: TestSoundThatStartsLateStaysInPlace (2.88s)
+    adaptive_test.go:102: job ended FAILED (VERIFICATION_FAILED The audio stream lasts 100.03 s, expected 102.00 s), want COMPLETED
+2026/12/24 20:18:59 WARN job failed job=c45abcef7c8d16b653297045 code=HTTP_404
+2026/12/24 20:18:59 WARN job failed job=6ec8f0ac4e8fdbd6ef2da059 code=EXPIRED_OR_FORBIDDEN
+2026/12/24 20:19:01 WARN job failed job=00a9645fa531e7c858662f30 code=VERIFICATION_FAILED
+2026/12/24 20:19:02 WARN job failed job=d52bb680ce57f31ec918bca9 code=MERGE_FAILED
+2026/12/24 20:19:02 WARN job failed job=67c24e9770f11a3514640c00 code=MERGE_FAILED
+2026/12/24 20:19:02 WARN job failed job=0b695635b2c20b8614fb7654 code=MERGE_FAILED
+2026/12/24 20:19:02 WARN job failed job=813e0ede0cd705a701aeb02a code=VERIFICATION_FAILED
+--- FAIL: TestIncompleteAdaptiveSourcesAreRejected (0.00s)
+    --- FAIL: TestIncompleteAdaptiveSourcesAreRejected/dash:_missing_chunk_in_a_later_period (0.06s)
+        adaptive_test.go:147: UNSUPPORTED_MANIFEST: Multi-period DASH is not supported yet
+    --- FAIL: TestIncompleteAdaptiveSourcesAreRejected/dash:_a_chunk_repeats_the_previous_one (8.27s)
+        adaptive_test.go:151: code MERGE_FAILED (The streams could not be combined), want VERIFICATION_FAILED
+    --- FAIL: TestIncompleteAdaptiveSourcesAreRejected/hls:_half_a_picture_segment (8.27s)
+        adaptive_test.go:151: code MERGE_FAILED (The streams could not be combined), want VERIFICATION_FAILED
+    --- FAIL: TestIncompleteAdaptiveSourcesAreRejected/hls:_a_segment_repeats_the_previous_one (8.29s)
+        adaptive_test.go:151: code MERGE_FAILED (The streams could not be combined), want VERIFICATION_FAILED
+--- FAIL: TestSectionsThatCannotBeJoinedAreRejected (0.00s)
+    --- FAIL: TestSectionsThatCannotBeJoinedAreRejected/breaks_in_the_picture_only (0.02s)
+        adaptive_test.go:172: UNSUPPORTED_DISCONTINUITY: Playlists with timeline breaks are not supported yet
+    --- FAIL: TestSectionsThatCannotBeJoinedAreRejected/another_picture_size (0.02s)
+        adaptive_test.go:172: UNSUPPORTED_DISCONTINUITY: Playlists with timeline breaks are not supported yet
+    --- FAIL: TestSectionsThatCannotBeJoinedAreRejected/unrelated_clocks (0.25s)
+        adaptive_test.go:172: job ended COMPLETED ( ), want FAILED
+2026/12/24 20:19:03 WARN job failed job=064c6125c6bd148993b9d50c code=VERIFICATION_FAILED
+--- FAIL: TestSectionsResumeAfterFailure (0.01s)
+    adaptive_test.go:199: UNSUPPORTED_MANIFEST: Multi-period DASH is not supported yet
+FAIL
+FAIL	streamcatch/internal/worker	12.884s
+FAIL

@@ -40,6 +40,7 @@ type Report struct {
 	StartTone, MidTone, EndTone            int     // Hz
 	ToneRatio                              float64 // weakest dominance of the three
 	SyncOffset                             float64 // audio marker transition minus video marker transition
+	EndSyncOffset                          float64 // the same at the start of the end marker
 }
 
 func (r Report) String() string { b, _ := json.Marshal(r); return string(b) }
@@ -147,6 +148,9 @@ func Inspect(file string) (r Report, err error) {
 			hz *int
 		}{{0.25, &r.StartTone}, {r.Duration / 2, &r.MidTone}, {r.Duration - 0.7, &r.EndTone}} {
 			b, err := pcm(m.at, 0.4)
+			if err == nil && len(b) == 0 && m.hz == &r.StartTone { // the sound starts later: reported as tone 0
+				continue
+			}
 			if err != nil || len(b) < 30000 {
 				return r, fmt.Errorf("no audio at %.1f s: %v (%d bytes)", m.at, err, len(b))
 			}
@@ -167,6 +171,34 @@ func Inspect(file string) (r Report, err error) {
 				}
 			}
 		}
+	}
+	if r.VideoCodec != "" && r.AudioCodec != "" {
+		from := r.Duration - 1.6
+		frames, err := ffmpeg("-ss", sec(from), "-i", file, "-map", "0:v:0", "-vf", "fps=100,scale=1:1:flags=area", "-pix_fmt", "rgb24", "-f", "rawvideo", "-")
+		if err != nil {
+			return r, err
+		}
+		// aresample puts silence where the file has none, so positions count from the seek point.
+		b, err := ffmpeg("-ss", sec(from), "-i", file, "-map", "0:a:0", "-af", "aresample=async=1:first_pts=0", "-ac", "1", "-ar", "48000", "-f", "s16le", "-")
+		if err != nil {
+			return r, err
+		}
+		blue, high := -1.0, -1.0
+		for i := 0; i+2 < len(frames) && blue < 0; i += 3 {
+			if color(frames[i:]) == "blue" {
+				blue = float64(i/3) / 100
+			}
+		}
+		const win = 960 * 2
+		for i := 0; i+win <= len(b) && high < 0; i += win / 2 {
+			if energy(b[i:i+win], 2000) > energy(b[i:i+win], r.MidTone) {
+				high = float64(i/2+480) / 48000
+			}
+		}
+		if blue < 0 || high < 0 {
+			return r, fmt.Errorf("end marker not found: picture %.2f, sound %.2f", blue, high)
+		}
+		r.EndSyncOffset = high - blue
 	}
 	return r, nil
 }
@@ -208,6 +240,9 @@ func Problems(r Report, w Want) (p []string) {
 		}
 		if w.H > 0 && !near(r.SyncOffset, 0, .1) {
 			bad("sync offset %.3f", r.SyncOffset)
+		}
+		if w.H > 0 && !near(r.EndSyncOffset, 0, .1) {
+			bad("sync offset at the end %.3f", r.EndSyncOffset)
 		}
 	}
 	return

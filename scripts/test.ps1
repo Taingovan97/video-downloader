@@ -31,7 +31,7 @@ if ($Suite -ne 'e2e') {
 }
 if ($Suite -ne 'unit') {
   # Two groups, so that seven browsers do not compete and disturb time-critical checks. 'live' needs the internet.
-  foreach ($group in @('gates','detection','recovery','provider'), @('lifecycle','release','live')) {
+  foreach ($group in @('gates','detection','recovery','provider'), @('adaptive','lifecycle','release','live')) {
     Invoke-Parallel @($group | ForEach-Object { @{ N=$_; D='tests'; C="node $_.mjs" } })
   }
 }

@@ -1,0 +1,6 @@
+2026/12/24 20:33:46 WARN job failed job=8ea5a02d31a370f0ca30fa39 code=MERGE_FAILED
+--- FAIL: TestByteRangesInOneFile (0.09s)
+    adaptive_test.go:253: job ended FAILED (MERGE_FAILED A downloaded stream is not valid media), want COMPLETED
+FAIL
+FAIL	streamcatch/internal/worker	0.104s
+FAIL

@@ -1,27 +1,71 @@
 # Verification report
 
-Run: 2026-12-24 20:01 +07:00 (13:01 UTC), after phase 3. Source tree hash `9a2240b60d726f74`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
+Run: 2026-12-24 20:36 +07:00 (13:36 UTC), after phase 4. Source tree hash `1a2d0a991dc7df13`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
 Windows 11 Pro 10.0.26100, Chrome 159.0.8154.113, Go 1.25.5, Node 24.6.0, ffmpeg 9.1, yt-dlp 2026.12.12.
 Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e2e-<name>.json`; "Go" to `go-fixture-build.log`; "unit" to `extension-unit.log`.
 
 | Part | Result |
 | --- | --- |
 | Go tests (fixture and release builds), `go vet` | PASS |
-| Extension unit tests, type check, lint | PASS, 92 of 92 tests |
-| gates, detection, provider, lifecycle, recovery, release | PASS, 31, 24, 17, 7, 8 and 4 checks |
-| live (real YouTube, release build) | PASS, 8 checks |
+| Extension unit tests, type check, lint | PASS, 98 of 98 tests |
+| gates, detection, provider, adaptive, lifecycle, recovery, release | PASS, 31, 24, 17, 33, 7, 8 and 4 checks |
+| live (real YouTube and PeerTube, release build) | PASS, 10 checks |
 
 | Gate | State |
 | --- | --- |
 | CRITICAL-01 quality discovery | **VERIFIED**: fixtures, one real video and one real Short |
 | CRITICAL-02 picture and sound | **VERIFIED** on fixtures; merging also with both real videos |
-| CRITICAL-03 Blob and MediaSource | Not certified; tests pass as regression (phase 4) |
-| CRITICAL-04 HLS and DASH | Not certified; tests pass as regression (phase 4) |
+| CRITICAL-03 Blob and MediaSource | **VERIFIED** on fixtures with five player libraries; also one real HLS site |
+| CRITICAL-04 HLS and DASH | **VERIFIED** on fixtures; HLS also on one real site. No real DASH site was tested |
 | CRITICAL-05 worker lifecycle | Not certified; tests pass as regression (phase 5) |
 
-AC-02, AC-03, AC-04 and AC-11 are VERIFIED with this phase.
+AC-08 is VERIFIED with this phase.
 
-## Phase 3: format selection and providers
+## Phase 4: adaptive media
+
+| Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CRITICAL-04 | HL-01, DS-01 | Page requests 102 segments of one quality; open menu and popup | One asset, four qualities, no segment entries | As expected | adaptive | PASS | |
+| CRITICAL-04 | HL-01, HD-02 | HLS with two discontinuities; every section has its own clock and encoder settings; MPEG-TS and fMP4 | 360p and 720p complete, chosen language, 12 s | 12.03 s; sound within 0.03 s of the picture at start and end | adaptive, Go | PASS | |
+| CRITICAL-04 | DS-01, HD-02 | DASH with three periods | The same | The same | adaptive, Go | PASS | No real DASH site |
+| CRITICAL-04 | HD-02 | Play the joined files in Chrome over both joints | No error, frames keep coming | 5 files | adaptive | PASS | Other players not tested |
+| CRITICAL-04 | HL-01 | One file per quality with byte ranges; durations in whole seconds | Complete file | As expected | Go, live | PASS | |
+| CRITICAL-04 | DS-01 | Periods with different qualities; SegmentList; inherited addresses | Only qualities that last to the end are offered | As expected | Go | PASS | Lists checked by address, not downloaded |
+| CRITICAL-02 | AV-02 | Sound that starts 2 s after or before the picture; MPEG-TS clock overflow | Distance is kept | As expected | Go | PASS | |
+| CRITICAL-04 | HD-03 | Repeated, halved or missing segments; quality shorter than the video; unrelated clocks; sections of different size | Rejected, nothing published | As expected | Go | PASS | Holes under 0.25 s are accepted |
+| CRITICAL-04 | HD-03 | Failure in the second section, then retry | Finished sections are not fetched again | As expected | Go | PASS | |
+| CRITICAL-03 | BL-02 | Video.js, Plyr and Shaka; Video.js inside a frame | Stream behind the blob address found; correct file | As expected; 4 files | adaptive | PASS | JW Player not tested (licence) |
+| CRITICAL-03 | BL-02 | HLS and DASH from a media host without permission | Same menu and file | As expected | adaptive | PASS | |
+| CRITICAL-03 | BL-03 | Stream that belongs to no player, chosen in the popup | Correct file | 720p at 60 fps | adaptive | PASS | |
+| CRITICAL-03, CRITICAL-01 | BL-04, QD-01 | Playlist without a telling address on a host out of reach; only one quality visible | Host named in the popup; note that other qualities may exist | As expected | adaptive, unit | PASS | "Allow access" prompt NOT_RUN |
+| AC-08 | BL-04 | AES-128 and live HLS | Clear message, no job | As expected | adaptive | PASS | |
+| AC-10 | QD-04 | Playlist requested again with a new signature | One entry with the new link | As expected | adaptive, unit | PASS | Tokens inside the path give two entries |
+| CRITICAL-03, CRITICAL-04 | BL-02, HD-02 | PeerTube page (CC BY 4.0), release build, access to the page only | Qualities as stated by the site; packets equal a separate copy | 3 qualities; 1080x1920, 43.91 s, hashes equal | live | PASS | One video |
+
+### Failures found and fixed in this phase
+
+| Defect | Evidence |
+| --- | --- |
+| **Streams from another host than the page were not found**, because Chrome hides those requests from the extension. All fixtures used one host; PeerTube revealed it | `red-phase4-media-host.txt` |
+| **HLS with byte ranges in one file always failed.** The parser drops `EXT-X-MAP` with a quoted range without an error. Existed since phase 1; PeerTube revealed it | `red-phase4-byteranges.txt` |
+| Sound with an unrelated clock was combined with the picture and reported as completed | `red-phase4-worker.txt` |
+| Sound that starts later than the picture was moved to the beginning (then rejected by its length) | `red-phase4-worker.txt` |
+| A re-signed master playlist gave two entries | `red-phase4-extension.txt` |
+| Captions in only some sections blocked a download; unusable data stayed on disk (found in review) | `red-phase4-review.txt` |
+
+Changes to existing tests: `media_test.go` calls the new two-step interface with the same assertions. Sync is now also measured at the end marker of every file, which is stricter.
+A repeated or halved segment used to end in `MERGE_FAILED` and is now `VERIFICATION_FAILED` with the position of the gap.
+`adaptive.mjs` was written after the section code; its cases for other hosts were recorded failing first.
+
+### Not run
+
+| Check | Result | Reason |
+| --- | --- | --- |
+| Real DASH site; real stream with inserted advertisements | NOT_RUN | No suitable source with a checkable licence has been looked for yet |
+| HEVC, VP9 or AV1 across discontinuities | NOT_RUN | Only H.264 with AAC fixtures |
+| AES-128, live, DASH with xlink, sections of different size | Not supported | Refused with a message |
+
+## Phase 3: format selection and providers (repeated in this run)
 
 | Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -70,7 +114,7 @@ The live test asks for a second independent listing when an ID is unknown: the p
 | AC-01 | AC-01 | Open file and HLS pages; shift the layout; scroll | Button at the top right corner without a click; badge 1 | Within 20 px throughout | detection | PASS | Fullscreen not automated |
 | AC-01 | AC-01 | Players added late, in open and closed shadow roots | Three buttons, badge 3 | As expected | detection | PASS | A plain element that gets its root long after insertion is missed |
 | AC-01 | AC-01 | HLS player 6000 px below the view | No worker request until visible | 0, then 1 request | detection | PASS | |
-| AC-01 | PERF-01 | Insert 50,000 elements and a player | Longest task under 1 s | 196 ms | detection | PASS | One machine |
+| AC-01 | PERF-01 | Insert 50,000 elements and a player | Longest task under 1 s | 162 ms | detection | PASS | One machine |
 | AC-05 | AC-05 | Same-site frame and inline frame | Own menu and correct file each | As expected; 2 files checked | detection | PASS | |
 | AC-05 | AC-05 | Choose a file and a stream in the popup | Same format ID in the worker, correct file | As expected; 2 files checked | detection | PASS | |
 | AC-05 | AC-05 | Frame from a site without permission | Named in the popup | `localhost` named | detection | PASS | "Allow access" prompt NOT_RUN |
@@ -79,7 +123,7 @@ The live test asks for a second independent listing when an ID is unknown: the p
 | AC-06 | AC-06 | Back, forward, and return to a cached page | Entry of the shown page | As expected | detection | PASS | |
 | AC-06 | AC-06 | Old response arrives 1.3 s after navigation | Not listed | As expected | detection, unit | PASS | See "Limits" |
 | AC-06 | AC-06 | Player that stays open; replaced source; service worker killed | Entries follow the players | As expected | detection, unit | PASS | |
-| AC-10 | AC-10 | 4 players, 4 master requests, variant playlists, segments | 2 entries, badge 2 | As expected | detection, unit | PASS | Reissued signed master |
+| AC-10 | AC-10 | 4 players, 4 master requests, variant playlists, segments | 2 entries, badge 2 | As expected | detection, unit | PASS | |
 | Section 5 | SITE-01, SITE-02 | Switch site off and on; revoke and restore permission | Immediate, survives reload | As expected | detection | PASS | |
 
 ### Failures found and fixed in this phase
@@ -99,7 +143,6 @@ in the same millisecond were measured to be indistinguishable (-0.4 to +0.3 ms).
 ### Limits
 
 - A manifest requested in the same instant as a navigation is treated as belonging to the new page.
-- A site that reissues a signed master playlist address can show two entries. Merging by similarity was rejected because it could select the wrong video.
 
 ### Not run
 
@@ -126,7 +169,7 @@ in the same millisecond were measured to be indistinguishable (-0.4 to +0.3 ms).
 | CRITICAL-03 | BL-04 | Unresolvable stream; simulated protected stream | Clear message, no job | As expected | gates, unit | PASS | Protection simulated by manifest |
 | CRITICAL-04 | HL-01, DS-01 | 102-segment HLS and DASH, nested BaseURL, timeline | One asset, four qualities, no segments | As expected | gates, Go | PASS | |
 | CRITICAL-04 | HD-02 | 720p and 1080p from both protocols | Markers, 102 s, sound, decoding | As expected | gates, Go | PASS | HLS 720p in gates uses expiring links |
-| CRITICAL-04 | HD-03 | Malformed manifests, 404, 503, 403, bad and empty segments, interruption | Retry only transient; reject incomplete | As expected | Go, gates | PASS | Gap inside valid segments not detected |
+| CRITICAL-04 | HD-03 | Malformed manifests, 404, 503, 403, bad and empty segments, interruption | Retry only transient; reject incomplete | As expected | Go, gates | PASS | See phase 4 for gaps inside valid segments |
 | CRITICAL-05 | LC-01 to LC-04 | Close popup, tab; kill service worker, host | Bytes advance; same PID, job, transfer | As expected | lifecycle | PASS | |
 | CRITICAL-05 | LC-05 | Exit test Chrome fully, reopen | Bytes advance without Chrome; same job shown | 10 to 0 Chrome processes; completed in attempt 1 | lifecycle | PASS | User's own Chrome stayed open |
 | CRITICAL-05 | LC-06 | Kill worker in transfer and in merge | Range resume; no orphan ffmpeg | As expected | recovery | PASS | Power loss not tested |

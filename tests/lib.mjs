@@ -211,6 +211,7 @@ export async function inspect(file, w) {
   if (w.codec && r.VideoCodec !== w.codec) bad.push(`codec ${r.VideoCodec}`)
   if (w.tone ? r.MidTone !== w.tone || r.StartTone !== 1000 || r.EndTone !== 2000 || r.ToneRatio < 10 : r.AudioCodec !== '') bad.push(`tones ${r.StartTone}/${r.MidTone}/${r.EndTone} x${r.ToneRatio}`)
   if (w.h && w.tone && !near(r.SyncOffset, 0, .1)) bad.push(`sync ${r.SyncOffset}`)
+  if (w.h && w.tone && !near(r.EndSyncOffset, 0, .1)) bad.push(`sync at the end ${r.EndSyncOffset}`)
   if (bad.length) throw new Error(`output differs from expectation ${JSON.stringify(w)}: ${bad.join(', ')}`)
   return r
 }

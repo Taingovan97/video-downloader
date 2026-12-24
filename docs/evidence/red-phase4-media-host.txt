@@ -1,0 +1,48 @@
+PASS [adaptive] HL-01 One asset, four qualities and no segment entries after 102 segment requests (1657 ms)
+PASS [adaptive] DS-01 One asset, four qualities and no segment entries after 102 segment requests (912 ms)
+PASS [adaptive] HL-01 HD-02 HLS with discontinuities, MPEG-TS: one asset with both qualities (1531 ms)
+PASS [adaptive] HL-01 HD-02 HLS with discontinuities and new initialization data, fMP4: one asset with both qualities (1052 ms)
+PASS [adaptive] DS-01 HD-02 DASH with three periods: one asset with both qualities (1465 ms)
+PASS [adaptive] BL-02 videojs: the button finds the stream behind the player's blob address (558 ms)
+PASS [adaptive] BL-02 plyr: the button finds the stream behind the player's blob address (723 ms)
+PASS [adaptive] BL-02 shaka: the button finds the stream behind the player's blob address (632 ms)
+PASS [adaptive] AC-05 BL-02 A player library inside a frame (607 ms)
+PASS [adaptive] QD-04 AC-10 A playlist requested again with a new signature stays one entry and uses the fresh link (1935 ms)
+FAIL [adaptive] BL-02 AC-01 HLS from a media host without permission (277 ms)
+Error: value: got ["UNRESOLVED_BLOB"], want [null,1080,720,480,360]
+    at equal (file:///D:/Code/video-downloader/tests/lib.mjs:284:101)
+    at file:///D:/Code/video-downloader/tests/adaptive.mjs:95:7
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:155:52)
+    at async file:///D:/Code/video-downloader/tests/adaptive.mjs:92:5
+FAIL [adaptive] BL-02 AC-01 DASH from a media host without permission (333 ms)
+Error: value: got ["UNRESOLVED_BLOB"], want [null,1080,720,480,360]
+    at equal (file:///D:/Code/video-downloader/tests/lib.mjs:284:101)
+    at file:///D:/Code/video-downloader/tests/adaptive.mjs:95:7
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:155:52)
+    at async file:///D:/Code/video-downloader/tests/adaptive.mjs:92:5
+FAIL [adaptive] BL-04 AC-08 The popup names the media host if its playlist cannot be recognized (5334 ms)
+TimeoutError: Waiting for selector `[data-media-host]` failed
+    at CSSQueryHandler.waitFor (file:///D:/Code/video-downloader/tests/node_modules/puppeteer-core/lib/puppeteer/common/QueryHandler.js:211:46)
+    at async CdpFrame.waitForSelector (file:///D:/Code/video-downloader/tests/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:546:21)
+    at async CdpPage.waitForSelector (file:///D:/Code/video-downloader/tests/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:1462:16)
+    at async file:///D:/Code/video-downloader/tests/adaptive.mjs:106:18
+    at async Lab.test (file:///D:/Code/video-downloader/tests/lib.mjs:155:52)
+    at async file:///D:/Code/video-downloader/tests/adaptive.mjs:102:3
+PASS [adaptive] BL-03 AC-05 An entry that belongs to no player can be downloaded from the popup (784 ms)
+PASS [adaptive] BL-04 AC-08 UNSUPPORTED_ENCRYPTION: clear refusal without a job (279 ms)
+PASS [adaptive] BL-04 AC-08 UNSUPPORTED_LIVE: clear refusal without a job (269 ms)
+PASS [adaptive] DS-01 HD-02 Verified file: DASH with three periods, 360p with sound vi (1433 ms)
+PASS [adaptive] BL-02 Verified file: plyr, 360p (1466 ms)
+PASS [adaptive] HL-01 HD-02 Verified file: HLS with discontinuities, MPEG-TS, 360p (1477 ms)
+PASS [adaptive] AC-05 BL-02 Verified file: Player in a frame, 360p (1491 ms)
+PASS [adaptive] BL-02 Verified file: shaka, 360p (1514 ms)
+PASS [adaptive] HL-01 HD-02 Verified file: HLS with discontinuities and new initialization data, fMP4, 720p (1522 ms)
+PASS [adaptive] DS-01 HD-02 Verified file: DASH with three periods, 720p (1528 ms)
+PASS [adaptive] HL-01 HD-02 Verified file: HLS with discontinuities, MPEG-TS, 720p with sound vi (1533 ms)
+PASS [adaptive] BL-03 AC-05 Verified file: Unassigned entry, 720p at 60 fps (1537 ms)
+PASS [adaptive] QD-04 AC-10 Verified file: Re-signed playlist, 360p (1542 ms)
+PASS [adaptive] BL-02 Verified file: videojs, 480p (1600 ms)
+PASS [adaptive] HD-02 Chrome plays the joined files across every section (10034 ms)
+PASS [adaptive] BL-02 Native requests contain no blob addresses (14 ms)
+PASS [adaptive] SETUP-02 Uninstall removes the program and registration and keeps downloads (564 ms)
+[adaptive] 27 passed, 3 failed

@@ -1,0 +1,9 @@
+--- FAIL: TestPeriodsOfferOnlyWhatLastsToTheEnd (0.00s)
+    dash_test.go:65: UNSUPPORTED_MANIFEST: Multi-period DASH is not supported yet
+--- FAIL: TestPeriodsThatCannotBeJoined (0.00s)
+    dash_test.go:92: protected later on: UNSUPPORTED_MANIFEST: Multi-period DASH is not supported yet, want PROTECTED_CONTENT
+--- FAIL: TestSegmentList (0.00s)
+    dash_test.go:103: UNSUPPORTED_MANIFEST: DASH SegmentList is not supported yet
+FAIL
+FAIL	streamcatch/internal/extractor	0.022s
+FAIL

@@ -1,4 +1,4 @@
-import { groupFormats, labelIn, soundFor, soundtracks } from '../detection/logic'
+import { groupFormats, labelIn, manifestKind, soundFor, soundtracks } from '../detection/logic'
 import { pageKey } from '../detection/page'
 import { cleanTitle, isProviderPage, providerVideo } from '../providers/youtube'
 import type { ContentRequest, Player, ProtocolError, Resolution, SiteState, VideoFormat, Metadata } from '../types'
@@ -160,7 +160,8 @@ class Overlay {
     })
     const again = el('button', '↻ Refresh', { 'data-sc': 'refresh' })
     this.trusted(again, () => void this.show(true))
-    this.fill(...(tracks.length > 1 && r.meta.formats.some(f => f.requiresMerge) ? [select] : []), ...rows, again)
+    const note = el('p', 'Other qualities may exist. To see them, open StreamCatch in the toolbar and allow access to the media host.', { 'data-sc': 'incomplete' })
+    this.fill(...(r.incomplete ? [note] : []), ...(tracks.length > 1 && r.meta.formats.some(f => f.requiresMerge) ? [select] : []), ...rows, again)
   }
 
   private async start(url: string, meta: Metadata, f: VideoFormat, track: string) {
@@ -275,15 +276,36 @@ const foreignFrames = () => [...document.querySelectorAll('iframe')].flatMap(f =
   try { const u = new URL(f.src); return r.width >= 200 && r.height >= 100 && /^https?:$/.test(u.protocol) && u.origin !== location.origin ? u.origin : [] } catch { return [] }
 })
 
+// Chrome reports requests only for hosts that the extension may access, and most sites keep their media on another one.
+// The page's own resource timing names those requests as well, though without their type.
+let manifests: { url: string; at: number }[] = []
+const foreign = new Map<string, number>()
+function noteRequests(entries: PerformanceEntryList) {
+  if (onProvider) return // videos are known by the address there
+  for (const e of entries as PerformanceResourceTiming[]) {
+    if (e.initiatorType !== 'xmlhttprequest' && e.initiatorType !== 'fetch' || e.responseStatus >= 400 || !/^https?:/.test(e.name)) continue
+    const { origin } = new URL(e.name)
+    if (origin === location.origin) continue
+    foreign.set(origin, (foreign.get(origin) ?? 0) + 1)
+    if (manifestKind(e.name, '')) { manifests = [...manifests, { url: e.name, at: performance.timeOrigin + e.startTime }].slice(-50); report() }
+  }
+}
+const requests = new PerformanceObserver(l => { noteRequests(l.getEntries()) })
+/** Origins that the page streams from: several requests, the busiest first. */
+const mediaHosts = () => [...foreign].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([o]) => o)
+
 let last = '', timer = 0
 async function flush() {
   if (!enabled) return
+  noteRequests(requests.takeRecords())
+  const sent = manifests
+  manifests = []
   const players = await Promise.all([...overlays.keys()].filter(v => v.isConnected).map(describe))
-  const message: ContentRequest = { type: 'PLAYERS', players: players.filter(p => p.kind !== 'none'), frames: [...new Set(foreignFrames())] }
+  const message: ContentRequest = { type: 'PLAYERS', players: players.filter(p => p.kind !== 'none'), frames: [...new Set(foreignFrames())], manifests: sent, mediaHosts: players.some(p => p.kind === 'mse') ? mediaHosts() : [] }
   const text = JSON.stringify(message)
   if (text === last) return
   last = text
-  try { await send(message) } catch { last = '' }
+  try { await send(message) } catch { last = ''; manifests = [...sent, ...manifests] }
 }
 function report() { if (enabled) timer ||= setTimeout(() => { timer = 0; void ordered(flush) }, 120) as unknown as number }
 /** Sends what is still waiting and resolves once it was received. */
@@ -323,6 +345,6 @@ addEventListener('pagehide', e => { void send({ type: 'DOCUMENT_HIDDEN', persist
 addEventListener('pageshow', e => { if (e.persisted) void start() })
 for (const t of ['resize', 'fullscreenchange']) addEventListener(t, placeAll, { capture: true, passive: true })
 
-const begin = () => { watch(document); void start() }
+const begin = () => { watch(document); requests.observe({ type: 'resource', buffered: true }); void start() }
 if ((document as Document & { prerendering?: boolean }).prerendering) document.addEventListener('prerenderingchange', begin, { once: true })
 else begin()

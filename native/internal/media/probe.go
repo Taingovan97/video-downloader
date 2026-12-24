@@ -20,6 +20,7 @@ type Stream struct {
 	Codec         string
 	Width, Height int
 	FPS, Duration float64
+	Start         float64
 	Language      string
 }
 type Info struct {
@@ -101,6 +102,7 @@ func Probe(ctx context.Context, ffprobe, demuxer, path string, input io.Reader) 
 			Avg       string            `json:"avg_frame_rate"`
 			Real      string            `json:"r_frame_rate"`
 			Duration  string            `json:"duration"`
+			Start     string            `json:"start_time"`
 			Tags      map[string]string `json:"tags"`
 		} `json:"streams"`
 		Format struct {
@@ -117,6 +119,7 @@ func Probe(ctx context.Context, ffprobe, demuxer, path string, input io.Reader) 
 		if x.FPS == 0 {
 			x.FPS = Rate(s.Real)
 		}
+		x.Start, _ = strconv.ParseFloat(s.Start, 64)
 		if x.Duration, _ = strconv.ParseFloat(s.Duration, 64); x.Duration == 0 {
 			x.Duration = clock(s.Tags["DURATION"])
 		}

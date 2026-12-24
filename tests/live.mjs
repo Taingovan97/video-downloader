@@ -1,10 +1,10 @@
 // QD-05 with the real provider: release extension, host and worker, real pages of two videos under a Creative Commons
 // Attribution licence. Expected values come from separate yt-dlp and ffprobe runs, not from the software under test.
 // Results depend on the network and the provider and are reported apart from local results. No address is written to the log.
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { Lab, PageView, ROOT, ensure, equal, path, run, sleep, until } from './lib.mjs'
 
-const lab = await Lab.create('live', 'release', { extension: 'release', sites: ['https://www.youtube.com/*'] })
+const lab = await Lab.create('live', 'release', { extension: 'release', sites: ['https://www.youtube.com/*', 'https://peertube.tv/*'] })
 const tool = n => path.join(ROOT, 'tools', `${n}.exe`)
 const ytdlp = (...a) => run(tool('yt-dlp'), ['--ignore-config', '--no-warnings', '--js-runtimes', `node:${process.execPath}`, ...a], { maxBuffer: 1 << 26 })
 const watch = id => `https://www.youtube.com/watch?v=${id}`
@@ -80,10 +80,50 @@ async function check(v) {
   })
 }
 
+async function generic({ host, id }) {
+  let q, d, truth
+  await lab.test('BL-02 HL-01', 'PeerTube: an unknown site with an HLS player offers exactly its qualities', async () => {
+    truth = await (await fetch(`${host}/api/v1/videos/${id}`)).json()
+    ensure(/^CC BY( |$)|^Attribution$/.test(truth.licence?.label ?? ''), `licence is ${truth.licence?.label}`)
+    const p = await lab.browser.newPage()
+    await p.goto(`${host}/w/${id}`, { waitUntil: 'domcontentloaded' })
+    q = new PageView(p)
+    await p.waitForFunction(() => document.querySelector('video')?.duration > 0, { timeout: 30_000 }).catch(() => {})
+    const kind = await p.evaluate(() => document.querySelector('video')?.currentSrc.split(':')[0])
+    equal(kind, 'blob', 'source of the player')
+    const m = await until('menu with formats', async () => { const x = await q.menu(); return x.state !== 'loading' && x }, 45_000)
+    ensure(m.formats.length, `${m.state}: ${m.text}`)
+    const want = truth.streamingPlaylists[0].files.filter(f => f.hasVideo).map(f => f.resolution.id).sort((a, b) => b - a)
+    const lines = m.formats.map(f => /^(\d+)×\d+|^(\d+)p/.exec(f.label)).filter(Boolean).map(x => Number(x[1] ?? x[2])) // the site names portrait videos by their width
+    equal(lines, want, 'qualities')
+    if (process.env.LIVE_SHOTS) await p.screenshot({ path: path.join(process.env.LIVE_SHOTS, 'PeerTube.png') })
+    return { licence: truth.licence.label, playing: await p.evaluate(() => document.querySelector('video').videoHeight), offered: m.formats.map(f => f.label) }
+  })
+  await lab.test('BL-02 HD-02', 'PeerTube: the 1080p file is complete and unchanged', async () => {
+    // The site also states the size of the picture and the length. The reference is a separate copy of the original file.
+    const file = truth.streamingPlaylists[0].files.find(f => f.resolution.id === 1080), ref = path.join(lab.dir, 'reference.mp4')
+    const reference = fetch(file.fileUrl).then(async r => { ensure(r.ok, `reference: HTTP ${r.status}`); writeFileSync(ref, Buffer.from(await r.arrayBuffer())) })
+    reference.catch(() => {}) // reported below
+    d = await q.download(/^1080(p|×)/)
+    await q.page.close()
+    const j = await lab.worker.finished(d.jobId)
+    equal(j.state, 'COMPLETED', `${j.errorCode} ${j.errorMessage}`)
+    const [info] = await Promise.all([probe(j.outputPath), run(tool('ffmpeg'), ['-v', 'error', '-xerror', '-i', j.outputPath, '-f', 'null', '-']), reference])
+    const video = info.streams.find(s => s.codec_type === 'video')
+    equal([video.width, video.height], [file.width, file.height], 'picture size')
+    ensure(Math.abs(info.format.duration - truth.duration) <= 1, `duration ${info.format.duration}, want ${truth.duration}`)
+    const same = {}
+    for (const kind of ['v', 'a']) same[kind] = equal(await packets(j.outputPath, kind), await packets(ref, kind), `packets of stream ${kind}`)
+    return { file: path.basename(j.outputPath), duration: info.format.duration, siteDuration: truth.duration, packetHashes: same }
+  })
+}
+
 try {
   await lab.chrome()
   lab.version = await lab.browser.version()
   for (const v of [{ ...VIDEO, name: 'Video' }, { ...SHORT, name: 'Short' }]) { await check(v); await sleep(200) }
+  // A site that StreamCatch knows nothing about: its own player loads HLS with byte ranges in fMP4 through MediaSource.
+  await generic({ host: 'https://peertube.tv', id: 'f8bb2a22-8fe3-4a36-8459-4504fd01ac2a' })
   // Nothing is requested for the second Short, because its licence is unknown. Only the page's own address is compared.
   await lab.test('QD-05 AC-06', 'Moving to the next Short on the real site replaces the entry', async () => {
     const p = await lab.browser.newPage(), id = () => p.evaluate(() => /^\/shorts\/([\w-]{11})$/.exec(location.pathname)?.[1])

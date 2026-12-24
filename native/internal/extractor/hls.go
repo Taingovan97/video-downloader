@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -11,6 +12,7 @@ import (
 	"github.com/Eyevinn/hls-m3u8/m3u8"
 
 	"streamcatch/internal/domain"
+	"streamcatch/internal/media"
 )
 
 type HLSExtractor struct{ r *Registry }
@@ -31,12 +33,26 @@ func checkKeys(keys []m3u8.Key) error {
 	return nil
 }
 
+var mapRange = regexp.MustCompile(`(?m)^(#EXT-X-MAP:.*BYTERANGE=)"(\d+)(@\d+)?"`)
+
+// plainRanges removes the quotes around the byte range of EXT-X-MAP. The standard demands them, but the parser
+// cannot read them and drops the whole tag without an error.
+func plainRanges(body []byte) []byte {
+	return mapRange.ReplaceAllFunc(body, func(b []byte) []byte {
+		g := mapRange.FindSubmatch(b)
+		if len(g[3]) == 0 {
+			g[3] = []byte("@0")
+		}
+		return slices.Concat(g[1], g[2], g[3])
+	})
+}
+
 func (e *HLSExtractor) playlist(ctx context.Context, url string) (m3u8.Playlist, *document, error) {
 	d, err := e.r.manifest(ctx, url)
 	if err != nil {
 		return nil, nil, err
 	}
-	p, _, err := m3u8.DecodeFrom(bytes.NewReader(d.body), false)
+	p, _, err := m3u8.DecodeFrom(bytes.NewReader(plainRanges(d.body)), false)
 	if err != nil {
 		return nil, nil, malformed("The HLS playlist cannot be read")
 	}
@@ -55,18 +71,26 @@ func (e *HLSExtractor) track(ctx context.Context, url string) (*Track, error) {
 	return mediaTrack(mp, d)
 }
 
+var exactDurations = regexp.MustCompile(`(?m)^#EXTINF:\s*\d*\.\d`)
+
 func mediaTrack(p *m3u8.MediaPlaylist, d *document) (*Track, error) {
 	if err := checkKeys(p.Keys); err != nil {
 		return nil, err
 	}
 	t := &Track{CheckParts: true}
-	var last *m3u8.Map
+	// Without decimals the durations are rounded to whole seconds.
+	slack := 0.5
+	if exactDurations.Match(d.body) {
+		slack = 0
+	}
+	var current *m3u8.Map
 	offsets := map[string]int64{}
 	add := func(uri string, offset, limit int64) error {
 		s, _, err := resolveURL(d.base, uri)
 		t.Parts = append(t.Parts, Part{URL: s, Offset: offset, Limit: limit})
 		return err
 	}
+	group := 0
 	for i, s := range p.Segments {
 		if s == nil {
 			continue
@@ -77,20 +101,23 @@ func mediaTrack(p *m3u8.MediaPlaylist, d *document) (*Track, error) {
 		if s.Gap {
 			return nil, domain.Err("INCOMPLETE_SOURCE", "The playlist declares missing segments")
 		}
-		if i > 0 && s.Discontinuity {
-			return nil, domain.Err("UNSUPPORTED_DISCONTINUITY", "Playlists with timeline breaks are not supported yet")
-		}
 		m := s.Map
 		if m == nil && i == 0 {
 			m = p.Map
 		}
-		if m != nil && (last == nil || !m.Equal(last)) {
-			if last != nil {
-				return nil, domain.Err("UNSUPPORTED_DISCONTINUITY", "Playlists that change initialization data are not supported yet")
-			}
-			last = m
-			if err := add(m.URI, m.Offset, m.Limit); err != nil {
-				return nil, err
+		if m == nil { // initialization data stays valid until it is replaced
+			m = current
+		}
+		if s.Discontinuity && len(t.Sections) > 0 {
+			group++
+		}
+		changed := m != nil && (current == nil || !m.Equal(current))
+		if len(t.Sections) == 0 || changed || t.Sections[len(t.Sections)-1].Group != group {
+			t.Sections = append(t.Sections, Section{First: len(t.Parts), Timing: media.Timing{Group: group}})
+			if current = m; m != nil {
+				if err := add(m.URI, m.Offset, m.Limit); err != nil {
+					return nil, err
+				}
 			}
 		}
 		off := s.Offset
@@ -103,7 +130,12 @@ func mediaTrack(p *m3u8.MediaPlaylist, d *document) (*Track, error) {
 		if err := add(s.URI, off, s.Limit); err != nil {
 			return nil, err
 		}
+		x := &t.Sections[len(t.Sections)-1]
+		x.Declared, x.Slack, x.Segment = x.Declared+s.Duration, x.Slack+slack, max(x.Segment, s.Duration)
 		t.Duration += s.Duration
+	}
+	if current == nil && bytes.Contains(d.body, []byte("\n#EXT-X-MAP:")) {
+		return nil, malformed("The playlist describes its initialization data in an unknown way")
 	}
 	if !p.Closed {
 		return nil, live()

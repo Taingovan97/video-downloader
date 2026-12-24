@@ -59,11 +59,14 @@ type DownloadPlan struct {
 	AudioLanguage    string  `json:"audioLanguage"`
 	ExpectedDuration float64 `json:"expectedDuration"`
 	MetadataUnknown  bool    `json:"metadataUnknown,omitempty"` // the source did not reveal its streams before download
-	// The provider may state the exact length of each stream. 0 = same as ExpectedDuration.
+	// Where each stream ends. The provider may state it, otherwise it is measured. 0 = same as ExpectedDuration.
 	VideoDuration float64 `json:"videoDuration,omitempty"`
 	AudioDuration float64 `json:"audioDuration,omitempty"`
 	DurationSlack float64 `json:"durationSlack,omitempty"` // added to the tolerance when only a rounded length is known
 	KeepOriginal  bool    `json:"keepOriginal,omitempty"`  // one complete file, saved without repackaging
+	// Measured after the transfer: where each stream starts in the output. Not stored.
+	Arranged               bool    `json:"-"`
+	VideoStart, AudioStart float64 `json:"-"`
 }
 
 type JobState string

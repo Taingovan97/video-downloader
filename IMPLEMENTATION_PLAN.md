@@ -8,17 +8,16 @@ Living checklist. States: NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, BLOC
 | 1. Foundation and feasibility | Done | `FEASIBILITY_REPORT.md`; not a certification of any gate |
 | 2. Detection | VERIFIED | AC-01, AC-05, AC-06 and AC-10 on local fixtures; see `VERIFICATION_REPORT.md` for what was not run |
 | 3. Format selection and providers | VERIFIED | CRITICAL-01 and CRITICAL-02, AC-02, AC-03, AC-04, AC-11; YouTube with two real videos. See `VERIFICATION_REPORT.md` for what was not run |
-| 4. Adaptive media | NOT_STARTED | Next |
-| 5. Durable manager | NOT_STARTED | Depends on 1 |
+| 4. Adaptive media | VERIFIED | CRITICAL-03 and CRITICAL-04, AC-08; one real HLS site. See `VERIFICATION_REPORT.md` for what was not run |
+| 5. Durable manager | NOT_STARTED | Next |
 | 6. UI and coverage | NOT_STARTED | |
 | 7. Release | NOT_STARTED | |
 
-**Next executable step (phase 4):** write failing fixtures and tests for HLS discontinuities, audio and video with different start times, and a gap inside valid segments.
-Then multi-period DASH, and execute CRITICAL-03 and CRITICAL-04 in full.
+**Next executable step (phase 5):** write failing tests for pause and resume, removing history without deleting files, and the refresh limit on long transfers.
+Then the manager page, and repeat CRITICAL-05 against installed binaries.
 
 ## Carried forward
 
-- Phase 4: A/V start offsets, HLS discontinuities, multi-period DASH, timestamp gap check, expiry and reissue of a signed *master* playlist (can show two entries today).
 - Phase 5: refresh limit (5 per stream) that resets after progress, for very long transfers with short-lived links; pause and resume, open file and folder, settings changes, history removal, full manager page, retry intent that survives a service worker restart.
-- Phase 6: Tailwind and shared components, missing-host diagnostics test, accessibility review, overlay for fullscreen players inside shadow roots, exclusion list in settings, preferred quality, language and container, MP3 conversion (labelled), a real video with several sound languages.
+- Phase 6: Tailwind and shared components, missing-host diagnostics test, accessibility review, overlay for fullscreen players inside shadow roots, exclusion list in settings, preferred quality, language and container, MP3 conversion (labelled), a real video with several sound languages, a real DASH site, sections of different picture size (refused only after the transfer today).
 - Requests that answer `NOT_IMPLEMENTED` today: PAUSE_DOWNLOAD, RESUME_DOWNLOAD, UPDATE_SETTINGS, OPEN_FILE and OPEN_FOLDER.

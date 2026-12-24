@@ -16,6 +16,29 @@ export function manifestKind(url: string, mime: string): SourceKind | null {
 
 const withoutQuery = (url: string) => url.split(/[?#]/, 1)[0]!
 
+/** Parameters that only authorize a request. Anything else may identify the video. */
+const SIGNATURE = /^(token|access_?token|auth_?key|sig|signature|hmac|expires?|expiry|policy|key-pair-id|hdn(ts|ea|tl)|x-(amz|goog)-.+)$/i
+const identity = (url: string) => {
+  try {
+    const u = new URL(url)
+    return JSON.stringify([u.origin, u.pathname, [...u.searchParams].filter(([k]) => !SIGNATURE.test(k)).sort()])
+  } catch { return url }
+}
+/** Equal for the same video behind links that differ only in their signature. A token may also select the video, so the
+ *  examined content has to agree as well: the exact duration, all formats and the paths of the child playlists. */
+export const sameVideo = (url: string, m: Metadata | undefined): string =>
+  m ? JSON.stringify([identity(url), m.duration, m.formats.map(f => f.id), m.relatedUrls.map(withoutQuery)]) : url
+
+/** Of links to the same video, only the latest is kept, because older ones may have expired. */
+function latest(assets: Asset[]): Asset[] {
+  const best = new Map<string, Asset>()
+  for (const a of assets) {
+    const k = sameVideo(a.url, a.meta), b = best.get(k)
+    if (!b || a.seenAt >= b.seenAt) best.set(k, a)
+  }
+  return assets.filter(a => best.get(sameVideo(a.url, a.meta)) === a)
+}
+
 /** One entry per logical asset: removes repeated URLs and playlists that belong to a known master. */
 export function withoutChildren(assets: Asset[]): Asset[] {
   const children = new Set(assets.flatMap(a => a.meta?.relatedUrls ?? []))
@@ -26,7 +49,7 @@ export function withoutChildren(assets: Asset[]): Asset[] {
     return related.filter(p => p !== withoutQuery(a.url) && related.indexOf(p) === related.lastIndexOf(p))
   }))
   const seen = new Set<string>()
-  return assets.filter(a => !children.has(a.url) && !paths.has(withoutQuery(a.url)) && !seen.has(a.url) && seen.add(a.url))
+  return latest(assets.filter(a => !children.has(a.url) && !paths.has(withoutQuery(a.url)) && !seen.has(a.url) && seen.add(a.url)))
 }
 
 const fail = (code: string, message: string): Resolution => ({ type: 'error', error: { code, message, retryable: false } })
@@ -45,6 +68,13 @@ export function matchPlayer(p: Player, all: Asset[]): Resolution {
   if (errors.length === 1 && assets.length === 1) return { type: 'error', error: errors[0]! }
   if (p.kind === 'none' || p.duration === null) return fail('NOT_READY', 'The video has not loaded yet. Start playback, then try again.')
   return fail('UNRESOLVED_BLOB', 'The source of this video could not be identified, so it cannot be downloaded.')
+}
+
+/** Whether a found playlist may be only one quality of a video whose master playlist could not be seen.
+ *  `hosts` are match patterns of hosts that the page loads data from and that are out of reach. */
+export function incomplete(url: string, m: Metadata, hosts: string[]): boolean {
+  if (m.kind !== 'hls' || m.relatedUrls.length || !hosts.length) return false
+  try { const u = new URL(url); return hosts.includes(`${u.protocol}//${u.hostname}/*`) } catch { return false }
 }
 
 /** Size of the file, including the sound that will be added. It is an estimate as soon as one part is. */

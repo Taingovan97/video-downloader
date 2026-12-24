@@ -1,5 +1,5 @@
 import type { Asset, Doc, PageItem, Player, Resolution, SourceKind } from '../types'
-import { matchPlayer, withoutChildren } from './logic'
+import { matchPlayer, sameVideo, withoutChildren } from './logic'
 
 const MAX_ASSETS = 60
 /** Sites may fetch the next manifest shortly before they change the address. */
@@ -82,7 +82,7 @@ export const resolve = (d: Doc, p: Player): Resolution => matchPlayer(p, candida
 /** The videos of a tab, one entry per logical asset across all its frames. */
 export function pageItems(docs: [string, Doc][]): PageItem[] {
   const items = new Map<string, PageItem>()
-  const add = (i: PageItem) => { if (!items.has(i.url)) items.set(i.url, i) }
+  const add = (i: PageItem) => { const k = sameVideo(i.url, i.meta); if (!items.has(k)) items.set(k, i) }
   for (const [documentId, d] of docs) {
     if (!d.active) continue
     for (const a of relevant(d)) {

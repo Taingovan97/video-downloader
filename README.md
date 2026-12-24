@@ -2,7 +2,7 @@
 
 A Windows video downloader: a Chrome extension, a small Native Messaging host and an independent download worker. Download only media you are allowed to save.
 
-**Status: phase 3 of 7 (format selection) is complete.** YouTube videos and Shorts, direct MP4/WebM and unencrypted HLS/DASH can be downloaded in the quality and sound language you choose.
+**Status: phase 4 of 7 (adaptive media) is complete.** YouTube videos and Shorts, direct MP4/WebM and unencrypted HLS/DASH can be downloaded in the quality and sound language you choose, also from streams with inserted sections.
 Tested sources: `COMPATIBILITY.md`. Open work: `IMPLEMENTATION_PLAN.md`.
 
 ## Build and test
@@ -13,7 +13,7 @@ Needs Windows 10/11 x64, Go 1.25+, Node 24 and Chrome.
 scripts\setup-tools.ps1                      # pinned ffmpeg, ffprobe, yt-dlp, checked by SHA-256
 npm ci --prefix extension; npm ci --prefix tests
 scripts\build.ps1                            # dist\release and dist\test
-scripts\test.ps1                             # everything, about two minutes; the live suite needs internet and downloads about 90 MB
+scripts\test.ps1                             # everything, about two and a half minutes; the live suite needs internet and downloads about 120 MB
 scripts\test.ps1 -Suite unit                 # without Chrome
 ```
 

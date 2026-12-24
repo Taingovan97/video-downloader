@@ -171,7 +171,7 @@ const maxChunk = 10 << 20
 
 // track splits a stream into ranges. The provider slows down requests for a whole stream to about playback speed.
 func (f *ytFormat) track() *Track {
-	t := &Track{Duration: f.seconds()}
+	t := &Track{Duration: f.seconds(), Origin: new(float64)} // files of one video share a clock that starts at 0
 	if val(f.Size) <= 0 {
 		t.Parts = []Part{{URL: f.URL}}
 		return t

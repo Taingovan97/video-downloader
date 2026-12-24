@@ -11,7 +11,7 @@ generator's inputs, never from downloaded output.
 | FPS | ±0.01 | |
 | Duration (container and each stream) | ±0.25 s | One 1/30 s frame, AAC priming (~0.046 s), TS start offset, with margin |
 | Tone | expected frequency at least 10x the energy of every other fixture tone | Separates wrong track and silence |
-| A/V sync | ±0.10 s between the video and audio start-marker transitions | |
+| A/V sync | ±0.10 s between the video and audio transitions of the start marker and of the end marker | The end shows errors that add up over sections |
 
 ## Media design
 
@@ -28,7 +28,8 @@ language tone: `en` 440 Hz, `vi` 880 Hz. A missing beginning, end, track or lang
 | Detection in real Chrome | AC-01, AC-05, AC-06, AC-10, site access (SITE), scan cost (PERF) |
 | Lifecycle in real Chrome | LC-01 to LC-08 with registered host |
 | Provider in real Chrome | QD-05 rules without the provider: a page like YouTube's served under youtube.com addresses, a stand-in for yt-dlp, fixture media |
-| Live | QD-05 against YouTube with the release build; needs the internet and is recorded separately from local results |
+| Adaptive in real Chrome | HL, DS, HD, BL with sectioned media, Video.js, Plyr, Shaka, frames, other media hosts, refusals |
+| Live | QD-05 against YouTube and BL-02, HD-02 against PeerTube with the release build; needs the internet and is recorded separately from local results |
 
 ## Phase 2 tests
 
@@ -55,6 +56,19 @@ language tone: `en` 440 Hz, `vi` 880 Hz. A missing beginning, end, track or lang
 
 The live suite checks the licence first and stops if it is no longer Creative Commons. The next Short is only compared by address; no request is made for it.
 
+## Phase 4 tests
+
+| ID | Fixture | Pass condition |
+| --- | --- | --- |
+| HL-01, HD-02 | `disc/ts`, `disc/mp4` | Three sections of 4 s with separate clocks and encoder settings give one asset and one complete file; Chrome plays it over both joints |
+| DS-01, HD-02 | `periods` | The same with three DASH periods |
+| AV-02 | `late` | Sound that starts 2 s late keeps its place |
+| HD-03 | HLS and DASH with one altered segment | Repeated, halved, missing or foreign segments never give a file |
+| BL-02 | `player`, `embedded` | Video.js, Plyr and Shaka, also in a frame; media from `localhost`, for which the extension has no permission |
+| BL-04 | `refused`, `/stream/play` | AES-128 and live are refused; a playlist that cannot be recognized leads to a named host |
+| QD-04, AC-10 | `reissued` | One entry with the newest signature |
+| BL-02 (live) | PeerTube video `f8bb2a22`, CC BY | The site's own list of qualities; packets equal a separate copy |
+
 ## Prerequisites
 
 Windows 10/11 x64, Go 1.25+, Node 24, Chrome, and `scripts/setup-tools.ps1` for pinned ffmpeg, ffprobe and yt-dlp.
@@ -66,7 +80,7 @@ Windows 10/11 x64, Go 1.25+, Node 24, Chrome, and `scripts/setup-tools.ps1` for 
 | Everything, in parallel | `scripts\test.ps1` |
 | Go, types, lint, extension units | `scripts\test.ps1 -Suite unit` |
 | Real Windows and Chrome suites | `scripts\test.ps1 -Suite e2e` |
-| One suite | `node tests\gates.mjs`, `detection.mjs`, `provider.mjs`, `live.mjs`, `lifecycle.mjs`, `recovery.mjs` or `release.mjs` after `scripts\build.ps1` |
+| One suite | `node tests\gates.mjs`, `detection.mjs`, `provider.mjs`, `adaptive.mjs`, `live.mjs`, `lifecycle.mjs`, `recovery.mjs` or `release.mjs` after `scripts\build.ps1` |
 | Regenerate media | `test-fixtures\generator\generate.ps1 -Force` |
 
 Each browser suite uses its own folder (with spaces and non-ASCII letters), pipe, host name and Chrome profile, so suites can run together.
