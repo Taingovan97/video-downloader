@@ -43,7 +43,7 @@ Permissions of the extension:
 - StreamCatch does not bypass DRM, paywalls or other access controls and has no option for it.
 - Another program that runs as your user can talk to the worker or change its files. Windows does not separate programs of one user.
 - yt-dlp makes its own requests to YouTube, which the address check of the worker does not cover.
-- The programs are not signed. Windows may warn about them. Compare the package with its `.sha256` file.
+- The programs are not signed. Windows may warn about them. Compare the installer or the package with its `.sha256` file.
 - ffmpeg reads untrusted media. Update it when a security release appears: change address and hash in `setup-tools.ps1` together.
 
 ## Reporting a problem

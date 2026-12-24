@@ -33,6 +33,7 @@ language tone: `en` 440 Hz, `vi` 880 Hz. A missing beginning, end, track or lang
 | UI in real Chrome | AC-09, settings (SET), accessibility (A11Y), several files per player, MP3, fullscreen, cost on a changing page (PERF-02) |
 | Coverage | BL-02, QD-05, HD-02, AV-03 on real pages without special rules; needs the internet |
 | Package | Clean install, update, sign-in entry and uninstall of the release package at the real place; needs the internet |
+| Setup | `StreamCatch-Setup.exe` and its windows, in a place of its own beside an existing installation; needs the internet |
 | Installed | LC-01 to LC-07 and PR-01 with the installed release build on a real PeerTube video; needs the internet |
 | Live | QD-05 against YouTube and BL-02, HD-02 against PeerTube with the release build; needs the internet and is recorded separately from local results |
 
@@ -112,6 +113,7 @@ The live suite checks the licence first and stops if it is no longer Creative Co
 | SETUP-01 to SETUP-03 | The package holds licences and no development files; it installs at the default place, works after the extracted folder is gone, and leaves nothing but downloads |
 | SETUP-04 | Without tools or with a wrong ID nothing is changed |
 | SETUP-05 | Update with Chrome open keeps history, settings and sign-in entry; files that are no longer needed go |
+| SETUP-06 | One file installs, updates and removes through its windows or without them; cancelled, offline or damaged it changes nothing; the choice about the start at sign-in is kept; an installation at the default place is not touched |
 | LC-09 | The registered sign-in command starts the worker from Windows' own folder |
 
 ## Prerequisites
@@ -125,7 +127,7 @@ Windows 10/11 x64, Go 1.25+, Node 24, Chrome, and `scripts/setup-tools.ps1` for 
 | Everything, in parallel | `scripts\test.ps1` |
 | Go, types, lint, extension units | `scripts\test.ps1 -Suite unit` |
 | Real Windows and Chrome suites | `scripts\test.ps1 -Suite e2e` |
-| One suite | `node tests\gates.mjs`, `detection.mjs`, `provider.mjs`, `adaptive.mjs`, `manager.mjs`, `installed.mjs`, `live.mjs`, `lifecycle.mjs`, `recovery.mjs`, `release.mjs`, `ui.mjs`, `coverage.mjs` or `package.mjs` (after `scripts\package.ps1`) after `scripts\build.ps1` |
+| One suite | `node tests\gates.mjs`, `detection.mjs`, `provider.mjs`, `adaptive.mjs`, `manager.mjs`, `installed.mjs`, `live.mjs`, `lifecycle.mjs`, `recovery.mjs`, `release.mjs`, `ui.mjs`, `coverage.mjs`, `package.mjs` or `setup.mjs` (the last two after `scripts\package.ps1`) after `scripts\build.ps1` |
 | Regenerate media | `test-fixtures\generator\generate.ps1 -Force` |
 
 Each browser suite uses its own folder (with spaces and non-ASCII letters), pipe, host name and Chrome profile, so suites can run together.

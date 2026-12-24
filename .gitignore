@@ -4,3 +4,4 @@ tools/
 test-fixtures/media/
 *.log
 !docs/evidence/*.log
+*.syso

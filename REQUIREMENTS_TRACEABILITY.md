@@ -23,6 +23,6 @@ Feature states follow section 14 of the specification. Phase 2 verified AC-01, A
 | Section 6, settings | `src/preferences.ts`, `src/downloads/Settings.tsx`, `worker/settings.go` | SET-01 to SET-06, SITE-03, HI-03, unit | pass | VERIFIED (fixtures) | 6 |
 | Section 6, accessibility | `src/content`, `src/downloads`, `src/popup` | A11Y-01 to A11Y-03 | pass | VERIFIED (automatic rules and keyboard; no screen reader) | 6 |
 | Section 5, performance | `src/content` | PERF-01, PERF-02 | pass | VERIFIED (one machine) | 6 |
-| Section 16 | `scripts` | SETUP-01 to SETUP-05, LC-09 | pass | VERIFIED (sign-in NOT_RUN) | 7 |
+| Section 16 | `scripts`, `native/cmd/setup` | SETUP-01 to SETUP-06, LC-09 | pass | VERIFIED (sign-in NOT_RUN) | 7 |
 
 Commands and evidence paths: `VERIFICATION_REPORT.md`.

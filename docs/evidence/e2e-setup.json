@@ -1,0 +1,87 @@
+{
+  "suite": "setup",
+  "started": "2026-12-24T18:34:52.748Z",
+  "finished": "2026-12-24T18:35:50.380Z",
+  "versions": {
+    "node": "v24.6.0",
+    "os": "Windows 11 Pro 10.0.26100",
+    "treeHash": "c367234ae1ba1bbe"
+  },
+  "results": [
+    {
+      "id": "SETUP-06",
+      "title": "One file with a checksum, a version and all parts; no paths of the build computer",
+      "result": "PASS",
+      "actual": {
+        "size": 14942428,
+        "program": 3076608
+      },
+      "ms": 307
+    },
+    {
+      "id": "SETUP-06",
+      "title": "Damaged, or without internet: says why and changes nothing",
+      "result": "PASS",
+      "actual": "refused twice",
+      "ms": 2933
+    },
+    {
+      "id": "SETUP-06",
+      "title": "Window: install, then cancel during the download; nothing remains",
+      "result": "PASS",
+      "actual": [
+        "MainInstructionIcon",
+        "Install StreamCatch",
+        "StreamCatch downloads videos that you are allowed to save, from the page you are watching.",
+        "",
+        "The installer also downloads ffmpeg and yt-dlp from their publishers. Administrator rights are not needed.",
+        "Start StreamCatch when I sign in to Windows",
+        "Install",
+        "Cancel"
+      ],
+      "ms": 5261
+    },
+    {
+      "id": "SETUP-06 AC-09",
+      "title": "Window: a new installation; tools checked, everything answers, listed in Windows",
+      "result": "PASS",
+      "actual": {
+        "version": "0.1.0"
+      },
+      "ms": 19253
+    },
+    {
+      "id": "SETUP-06 BL-02",
+      "title": "The installed worker downloads a real video",
+      "result": "PASS",
+      "actual": {
+        "file": "Setup [360x640].mp4",
+        "height": 640
+      },
+      "ms": 9366
+    },
+    {
+      "id": "SETUP-05",
+      "title": "Update without a new download; history stays; start at sign-in is kept, or changed in the window",
+      "result": "PASS",
+      "actual": "three updates",
+      "ms": 13834
+    },
+    {
+      "id": "SETUP-06",
+      "title": "Removed through the entry in Windows: asks first; only the downloads remain",
+      "result": "PASS",
+      "actual": {
+        "kept": 2
+      },
+      "ms": 5848
+    },
+    {
+      "id": "SETUP-06",
+      "title": "An installation of the user is the same as before",
+      "result": "PASS",
+      "actual": "unchanged",
+      "ms": 358
+    }
+  ]
+}

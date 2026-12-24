@@ -1,13 +1,13 @@
 {
   "suite": "release",
-  "started": "2026-12-24T17:45:58.789Z",
-  "finished": "2026-12-24T17:46:02.638Z",
+  "started": "2026-12-24T18:33:51.497Z",
+  "finished": "2026-12-24T18:33:55.834Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "not used",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "48e6c748c377e57c"
+    "treeHash": "c367234ae1ba1bbe"
   },
   "results": [
     {
@@ -22,7 +22,7 @@
         "http://[::1]/x": "BLOCKED_DESTINATION",
         "http://2130706433/x": "BLOCKED_DESTINATION"
       },
-      "ms": 19
+      "ms": 22
     },
     {
       "id": "SEC-02",
@@ -41,7 +41,7 @@
           "https://*/*"
         ]
       },
-      "ms": 30
+      "ms": 35
     },
     {
       "id": "AC-09",
@@ -69,7 +69,7 @@
           "version": "v24.6.0"
         }
       ],
-      "ms": 1616
+      "ms": 1851
     },
     {
       "id": "SETUP-02",
@@ -78,7 +78,7 @@
       "actual": {
         "downloadsKept": 0
       },
-      "ms": 1024
+      "ms": 1123
     }
   ]
 }

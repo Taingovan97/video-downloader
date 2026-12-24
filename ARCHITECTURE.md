@@ -145,7 +145,10 @@ yt-dlp makes its own requests, which boundary 5 cannot police. It therefore only
 
 ## Installation
 
-`install.ps1` puts host, worker, extension, tools and the scripts for later use into one folder and records every file in `install.json`. Updating and uninstalling touch only recorded files. The package keeps the folder layout of the project, so one set of scripts serves both.
+`StreamCatch-Setup.exe` (`native/cmd/setup`) is a small program with the release package behind it in the same file. It unpacks the package to a temporary folder and runs the package's own scripts there: tools, `install.ps1`, `doctor.ps1`. Nothing is changed before the tools are complete, so it can be cancelled until then. Its windows are Windows' task dialogs. Tools of an existing installation are used again if their SHA-256 is right.
+Chrome opens an empty tab if a program asks for `chrome://extensions`, and it accepts unpacked extensions only by hand. The last window therefore copies the address and the folder.
+
+`install.ps1` puts host, worker, extension, tools and the scripts for later use into one folder and records every file in `install.json`. Updating and uninstalling touch only recorded files. It also adds the entry in Windows' list of installed apps, which runs `uninstall.ps1 -Ask`. The package keeps the folder layout of the project, so one set of scripts serves both.
 ffmpeg and yt-dlp are not in the package. `setup-tools.ps1` downloads them from their publishers: ffmpeg is under the GPL, which obliges whoever passes it on to offer its source.
 The log keeps only the host of any address (`worker.LogHandler`).
 

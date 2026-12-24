@@ -11,7 +11,7 @@ Living checklist. States: NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, BLOC
 | 4. Adaptive media | VERIFIED | CRITICAL-03 and CRITICAL-04, AC-08; one real HLS site. See `VERIFICATION_REPORT.md` for what was not run |
 | 5. Durable manager | VERIFIED | CRITICAL-05, AC-07, AC-12; also with the installed release build. See `VERIFICATION_REPORT.md` for what was not run |
 | 6. UI and coverage | VERIFIED | AC-09; settings, accessibility, themes, performance; four more real sources |
-| 7. Release | VERIFIED, with open items | Clean install, update and uninstall of the package at the real place. Open: see below |
+| 7. Release | VERIFIED, with open items | Clean install, update and uninstall of the package at the real place; `StreamCatch-Setup.exe`. Open: see below |
 
 **Next executable step:** on a machine where signing out is no problem, run `install.ps1 -RegisterStartup`, sign out and in, then `doctor.ps1`. This is the only part of CRITICAL-05 that no run has covered.
 

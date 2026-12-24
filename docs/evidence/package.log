@@ -1,12 +1,1 @@
-PASS [package] SETUP-03 The package contains what a user needs, licences, and nothing from development (696 ms)
-PASS [package] SETUP-04 AC-09 Installing without the tools, or with a wrong ID, changes nothing and names the remedy (1642 ms)
-PASS [package] SETUP-01 setup-tools.ps1 downloads the tools from their publishers and checks them (7785 ms)
-PASS [package] SETUP-01 Clean install to the default place; the extracted package can then be moved away (3573 ms)
-PASS [package] AC-09 doctor.ps1 finds a wrong ID, a missing program and a stopped worker (10258 ms)
-PASS [package] SETUP-02 AC-09 The installed extension, unchanged, has the expected ID and reaches every part (1662 ms)
-PASS [package] BL-02 QD-05 A video of a real page is downloaded to the chosen folder (14458 ms)
-PASS [package] SETUP-05 An update while Chrome is open replaces the programs and keeps history, settings and the sign-in entry (2851 ms)
-PASS [package] SETUP-05 An installation of an early version, which has no list of files, is updated and renamed (2489 ms)
-PASS [package] LC-09 The exact command of the sign-in entry starts the worker with its history (866 ms)
-PASS [package] SETUP-02 Uninstall with the installed script while Chrome is open: nothing remains except the downloads (707 ms)
-[package] 11 passed, 0 failed
+[package] BLOCKED: StreamCatch is installed for this account. Nothing was changed.

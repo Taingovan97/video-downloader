@@ -23,6 +23,7 @@ Rules:
 - Removing history must never delete a finished file.
 - Preferences change order and recommendation. They never hide a format or replace a chosen one.
 - `install.ps1` must record every file it places; update and uninstall touch only recorded files.
+- `StreamCatch-Setup.exe` only runs the scripts of the package. Put new installation steps into the scripts, so both ways stay the same.
 - The `package` suite uses the real installation place. Never weaken its check for an existing installation.
 - Never pass a `blob:` URL to the worker. Never list segments as videos.
 - Loopback access exists only in binaries built with `-tags testfixtures`. Release builds must refuse it.

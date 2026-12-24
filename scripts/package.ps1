@@ -1,5 +1,5 @@
 <# Builds dist\package\StreamCatch-<version>-windows-x64.zip with a SHA-256 file next to it. The package keeps the folder layout
-   of the project, so the same scripts install it. ffmpeg and yt-dlp are not included: setup-tools.ps1 downloads them from their
+   of the project, so the same scripts install it. StreamCatch-Setup.exe is a small program (native\cmd\setup) with this package behind it. ffmpeg and yt-dlp are not included: setup-tools.ps1 downloads them from their
    publishers, because ffmpeg is under the GPL and would oblige whoever passes it on to offer its source. #>
 [CmdletBinding()] param([switch]$SkipBuild)
 . "$PSScriptRoot\common.ps1"
@@ -19,7 +19,7 @@ foreach ($f in 'README.md','COMPATIBILITY.md','SECURITY.md','TROUBLESHOOTING.md'
 $parts = @()
 Push-Location "$Root\native"
 try {
-  $mods = go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}|{{.Version}}|{{.Dir}}{{end}}{{end}}' ./cmd/host ./cmd/worker; if ($LASTEXITCODE) { throw 'go list failed' }
+  $mods = go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}}|{{.Version}}|{{.Dir}}{{end}}{{end}}' ./cmd/host ./cmd/worker ./cmd/setup; if ($LASTEXITCODE) { throw 'go list failed' }
   $parts += @{ Name = "Go standard library and runtime $(go env GOVERSION)"; Dir = go env GOROOT }
 } finally { Pop-Location }
 $parts += $mods | Where-Object { $_ } | Sort-Object -Unique | ForEach-Object { $n, $v, $d = $_ -split '\|'; @{ Name = "$n $v"; Dir = $d } }
@@ -34,5 +34,18 @@ Write-Utf8 "$stage\THIRD_PARTY_LICENSES.txt" (("StreamCatch contains the followi
 $zip = "$out\$name.zip"; if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
 [IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, 'Optimal', $true, [Text.Encoding]::UTF8)
 Remove-Item -LiteralPath $stage -Recurse -Force
-$sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(); Write-Utf8 "$zip.sha256" "$sha  $name.zip`n"
-Write-Host "$zip ($([math]::Round((Get-Item $zip).Length / 1MB, 1)) MB, $($parts.Count) third-party parts)"; Write-Host "SHA-256 $sha"
+
+# The installer: the program, then the package. The resource file gives it an icon, a version and the modern look of windows.
+$setup = "$out\StreamCatch-Setup.exe"
+if (Test-Path -LiteralPath $setup) { Remove-Item -LiteralPath $setup } # go build would keep it, and the package would be added once more
+Push-Location "$Root\native\cmd\setup"
+try {
+  go run github.com/tc-hib/go-winres@v0.3.3 make --in winres.json --arch amd64 --product-version $version --file-version $version; if ($LASTEXITCODE) { throw 'go-winres failed' }
+  go build -trimpath -ldflags '-H=windowsgui -s -w' -o $setup .; if ($LASTEXITCODE) { throw 'Building the installer failed' }
+} finally { Remove-Item *.syso -ErrorAction SilentlyContinue; Pop-Location }
+$to = [IO.File]::Open($setup, 'Append'); try { $from = [IO.File]::OpenRead($zip); try { $from.CopyTo($to) } finally { $from.Dispose() } } finally { $to.Dispose() }
+foreach ($f in $zip, $setup) {
+  $sha = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower(); Write-Utf8 "$f.sha256" "$sha  $(Split-Path $f -Leaf)`n"
+  Write-Host "$f ($([math]::Round((Get-Item $f).Length / 1MB, 1)) MB)"; Write-Host "SHA-256 $sha"
+}
+Write-Host "$($parts.Count) third-party parts"

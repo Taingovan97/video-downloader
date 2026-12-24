@@ -1,13 +1,13 @@
 {
   "suite": "provider",
-  "started": "2026-12-24T17:45:04.339Z",
-  "finished": "2026-12-24T17:45:24.217Z",
+  "started": "2026-12-24T18:32:55.621Z",
+  "finished": "2026-12-24T18:33:18.253Z",
   "versions": {
     "node": "v24.6.0",
     "os": "Windows 11 Pro 10.0.26100",
     "chrome": "Chrome/159.0.8154.113",
     "ffmpeg": "gyan.dev 9.1 essentials",
-    "treeHash": "48e6c748c377e57c"
+    "treeHash": "c367234ae1ba1bbe"
   },
   "results": [
     {
@@ -22,7 +22,7 @@
         "Audio only · en · aac · M4A · 129 kbps · 1.6 MB",
         "Audio only · vi · aac · M4A · 129 kbps · 1.6 MB"
       ],
-      "ms": 753
+      "ms": 890
     },
     {
       "id": "QD-05 QD-02 AV-03",
@@ -30,10 +30,10 @@
       "result": "PASS",
       "actual": {
         "formatId": "ytdlp-137",
-        "jobId": "6a73d47986f70bab946efcba",
+        "jobId": "e4d109eccc0b21dcd856c56e",
         "audio": "ytdlp-140-vi"
       },
-      "ms": 217
+      "ms": 249
     },
     {
       "id": "QD-05 AC-06",
@@ -41,20 +41,20 @@
       "result": "PASS",
       "actual": {
         "entry": {
-          "url": "https://www.youtube.com/watch?v=tall_63543_",
+          "url": "https://www.youtube.com/watch?v=tall_63233_",
           "kind": "provider",
           "title": "Second title"
         },
         "formatId": "ytdlp-137",
-        "jobId": "30343c38728a1962222674e2"
+        "jobId": "69dca30db3c75287aa153cfc"
       },
-      "ms": 1597
+      "ms": 1648
     },
     {
       "id": "QD-05",
       "title": "Start page: previews get no button and no entry",
       "result": "PASS",
-      "ms": 1139
+      "ms": 1074
     },
     {
       "id": "QD-04",
@@ -66,7 +66,7 @@
         "720p · 30 fps · vp9 · MP4 · with sound · 2.2 Mbps · 1.4 MB · joined",
         "Audio only · en · aac · M4A · 129 kbps · 0.1 MB"
       ],
-      "ms": 908
+      "ms": 930
     },
     {
       "id": "QD-05 AC-05",
@@ -80,7 +80,7 @@
         "Audio only · en",
         "Audio only · vi"
       ],
-      "ms": 725
+      "ms": 835
     },
     {
       "id": "QD-05 AC-05",
@@ -88,30 +88,30 @@
       "result": "PASS",
       "actual": {
         "formatId": "ytdlp-134",
-        "jobId": "6635b106b176b2d812358721"
+        "jobId": "2707522debae778a3cf8fb39"
       },
-      "ms": 549
+      "ms": 629
     },
     {
       "id": "AC-08",
       "title": "Refused video (PROVIDER_SIGN_IN): clear message, no job",
       "result": "PASS",
       "actual": "This video needs an account. StreamCatch does not use your sign-in, so it cannot download it",
-      "ms": 967
+      "ms": 366
     },
     {
       "id": "AC-08",
       "title": "Refused video (UNSUPPORTED_LIVE): clear message, no job",
       "result": "PASS",
       "actual": "Live streams are not supported yet",
-      "ms": 787
+      "ms": 735
     },
     {
       "id": "AC-08",
       "title": "Refused video (PROTECTED_CONTENT): clear message, no job",
       "result": "PASS",
       "actual": "This video is protected by DRM and cannot be downloaded",
-      "ms": 399
+      "ms": 790
     },
     {
       "id": "QD-03",
@@ -119,7 +119,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "6635b106b176b2d812358721",
+          "id": "2707522debae778a3cf8fb39",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "ytdlp-134",
@@ -145,7 +145,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 2505
+      "ms": 3280
     },
     {
       "id": "QD-04",
@@ -153,7 +153,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "72c9b62d6afb69b9a140a0c0",
+          "id": "11526ff56ac8ba4eafa1bf54",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "ytdlp-247",
@@ -179,7 +179,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 2605
+      "ms": 3406
     },
     {
       "id": "QD-03 AV-03",
@@ -187,7 +187,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "6ae5806d1baea65a6244caa7",
+          "id": "190c0b82a2a5bd908a1223fa",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "ytdlp-134",
@@ -213,7 +213,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 2889
+      "ms": 3607
     },
     {
       "id": "QD-05 QD-02",
@@ -221,7 +221,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "30343c38728a1962222674e2",
+          "id": "69dca30db3c75287aa153cfc",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "ytdlp-137",
@@ -247,7 +247,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 3064
+      "ms": 4257
     },
     {
       "id": "QD-02 AV-02 AV-03",
@@ -255,7 +255,7 @@
       "result": "PASS",
       "actual": {
         "job": {
-          "id": "6a73d47986f70bab946efcba",
+          "id": "e4d109eccc0b21dcd856c56e",
           "state": "COMPLETED",
           "attempts": 1,
           "formatId": "ytdlp-137",
@@ -281,7 +281,7 @@
           "EndSyncOffset": 0.010000000000000009
         }
       },
-      "ms": 5520
+      "ms": 6765
     },
     {
       "id": "SETUP-03",
@@ -291,7 +291,7 @@
         "blocked": [
           "www.youtube.com/favicon.ico",
           "i.ytimg.com/vi/x/hq720.jpg",
-          "127.0.0.1:63543/favicon.ico"
+          "127.0.0.1:63233/favicon.ico"
         ]
       },
       "ms": 1
@@ -303,7 +303,7 @@
       "actual": {
         "downloadsKept": 5
       },
-      "ms": 3153
+      "ms": 3950
     }
   ]
 }

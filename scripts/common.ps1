@@ -48,6 +48,19 @@ function Stop-Hosts([string]$InstallDir) {
   $exe = Join-Path $InstallDir 'streamcatch-host.exe'
   Get-CimInstance Win32_Process -Filter "Name='streamcatch-host.exe'" | Where-Object { $_.ExecutablePath -eq $exe } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
+# The entry in Windows' list of installed apps.
+function Get-AppKey([string]$HostName) { "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$HostName" }
+function Add-AppEntry([string]$InstallDir, [string]$HostName) {
+  $run = "`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$InstallDir\scripts\uninstall.ps1`""
+  $values = @{ DisplayName = $(if ($HostName -eq $Identity.hostName) { 'StreamCatch' } else { "StreamCatch ($HostName)" }); DisplayVersion = (Read-Json "$InstallDir\extension\manifest.json").version
+    Publisher = 'StreamCatch'; InstallLocation = $InstallDir; UninstallString = "$run -Ask"; QuietUninstallString = $run; NoModify = 1; NoRepair = 1 }
+  $key = Get-AppKey $HostName; New-Item -Force $key | Out-Null
+  foreach ($v in $values.Keys) { Set-ItemProperty $key -Name $v -Value $values[$v] }
+}
+function Remove-AppEntry([string]$InstallDir, [string]$HostName) {
+  $key = Get-AppKey $HostName
+  if ((Test-Path $key) -and (Get-Item $key).GetValue('InstallLocation') -eq $InstallDir) { Remove-Item $key }
+}
 function Remove-Registration([string]$InstallDir, [string]$HostName) {
   $key = Get-HostKey $HostName
   if ((Test-Path $key) -and (Get-Item $key).GetValue('') -eq "$InstallDir\$HostName.json") { Remove-Item $key }

@@ -1,6 +1,6 @@
 # Verification report
 
-Run: 2026-12-25 00:51 +07:00, after phase 7. Source tree hash `48e6c748c377e57c`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
+Run: 2026-12-25 01:39 +07:00, after adding the installer. Source tree hash `c367234ae1ba1bbe`, computed by `tests/lib.mjs` over working-copy bytes, so a checkout with other line endings gives another value.
 Windows 11 Pro 10.0.26100, Chrome 159.0.8154.113, Go 1.25.5, Node 24.6.0, ffmpeg 9.1, yt-dlp 2026.12.12.
 Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e2e-<name>.json`; "Go" to `go-fixture-build.log`; "unit" to `extension-unit.log`.
 
@@ -9,7 +9,8 @@ Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e
 | Go tests (fixture and release builds), `go vet` | PASS |
 | Extension unit tests, type check, lint | PASS, 127 of 127 tests |
 | Fixtures in real Chrome | gates 31 of 31, detection 24 of 24, provider 17 of 17, adaptive 33 of 33, manager 12 of 12, lifecycle 7 of 7, recovery 8 of 8, release 4 of 4, ui 26 of 26 |
-| Real sites, release build; need the internet | live 10 of 10, installed 9 of 9, coverage 9 of 9, package 11 of 11 |
+| Real sites, release build; need the internet | live 10 of 10, installed 9 of 9, coverage 9 of 9, setup 8 of 8 |
+| Package at the real place | **BLOCKED in this run**: the owner now uses StreamCatch on this computer, and the suite refuses to touch that. Its last run was 11 of 11 with tree `48e6c748c377e57c`, before `install.ps1`, `uninstall.ps1` and `setup-tools.ps1` were changed for the installer. The `setup` suite runs the changed scripts at another place |
 
 | Gate | State |
 | --- | --- |
@@ -21,7 +22,32 @@ Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e
 
 AC-01 to AC-12 are VERIFIED; the suites that show it are in `REQUIREMENTS_TRACEABILITY.md`.
 
+## Installer: StreamCatch-Setup.exe
+
+All rows: SETUP-05 and SETUP-06 in `e2e-setup.json`, plus unit tests in `native/cmd/setup`. The suite presses the real buttons of the windows.
+
+| Steps | Expected and observed | Result | Remaining risk |
+| --- | --- | --- | --- |
+| New installation in the window | Tools downloaded and checked, every part answers, entry in Windows' list of apps, unpacked files removed; the worker downloads a real video | PASS | Not at the default place |
+| Update, with and without a window | Tools used again, history kept, choice about the start at sign-in kept or changed | PASS | |
+| Cancel during the download; no internet; damaged file | Reason shown, nothing changed, no running download left | PASS | |
+| Remove through the entry in Windows | Asks first; only the downloads remain | PASS | |
+| An installation at the default place beside it | Same files, registration and process as before | PASS | |
+| Copying to the clipboard | Exact text, tested in a separate clipboard | PASS | |
+| **Open Chrome** in the last window | Finding Chrome is tested. The button was not pressed, because it opens the user's own Chrome | NOT_RUN | |
+| Loading the extension from the last window | Chrome allows it only by hand | NOT_RUN | |
+| Windows SmartScreen for a downloaded copy | The file is not signed, so a warning is expected | NOT_RUN | |
+
+| Defect found and fixed | Evidence |
+| --- | --- |
+| The checkbox for the start at sign-in could not be used, and an update ignored it | Seen in a picture of the window, which was not kept; SETUP-05 now checks both |
+| Every build added the package to the installer once more | `red-setup.txt` |
+
+In the run before this one, two checks failed that this change does not concern. A11Y-01 read the colours before the page had received the new setting; it now waits for the same colours. `TestPauseStopsTheTransferAndResumeContinuesIt` found 0.2 MB more on disk than shown: some data still arrives while a pause takes effect, more on a loaded computer. Resuming uses the data on disk. The test is unchanged; it passed 40 of 40 times alone and in this run.
+
 ## Phase 7: release
+
+These rows are from the last run of the `package` suite, see above.
 
 | Requirement | Test ID | Steps | Expected | Actual | Evidence | Result | Remaining risk |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -51,7 +77,7 @@ AC-01 to AC-12 are VERIFIED; the suites that show it are in `REQUIREMENTS_TRACEA
 | Section 6 | SITE-03, HI-03 | Exclude sites; limit the age of entries | As chosen; files stay | As expected | ui, Go | PASS | |
 | Section 6 | A11Y-01 | axe on popup and manager, light and dark; 360 px | No violation | None. Contrast of a few elements in the manager could not be decided automatically | ui | PASS | No screen reader was used; the menu on pages was not checked with axe |
 | Section 6 | A11Y-02, A11Y-03 | Keyboard only; buttons and rows that disappear | Focus stays in a sensible place; page gets no key | As expected | ui | PASS | |
-| Section 5 | PERF-02 | 50 elements replaced per frame; 8 downloads | Below 5 % and 10 % of a core | 0.3 % (noise 0.4 %) and 0.5 % | ui | PASS | One machine |
+| Section 5 | PERF-02 | 50 elements replaced per frame; 8 downloads | Below 5 % and 10 % of a core | -0.5 % (noise 0.1 %) and 0.6 % | ui | PASS | One machine |
 | CRITICAL-01 | QD-01 to QD-03 | Several files stated for one player | One list before playback; the chosen file is fetched | As expected | ui, unit | PASS | |
 | CRITICAL-02 | AV-01 | MP3 with Vietnamese sound | 880 Hz, labelled as converted | As expected | ui, Go | PASS | |
 | AC-01, AC-05 | AC-01, AC-05 | Fullscreen inside a shadow root; a player in front of another | Button visible; only the front player has one | As expected | ui | PASS | |

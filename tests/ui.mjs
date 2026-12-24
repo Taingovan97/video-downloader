@@ -144,7 +144,8 @@ try {
     await ui.waitForSelector('[data-state="FAILED"]', { timeout: 10_000 })
     for (const theme of ['light', 'dark']) {
       await prefer('theme', theme)
-      equal(await ui.evaluate(() => { const c = getComputedStyle(document.body); return [document.documentElement.style.colorScheme, c.backgroundColor] }), [theme, theme === 'dark' ? 'rgb(22, 24, 29)' : 'rgb(255, 255, 255)'], 'colours')
+      // The page learns of the stored choice through an event, so it can follow a moment later.
+      await until('colours', async () => equal(await ui.evaluate(() => { const c = getComputedStyle(document.body); return [document.documentElement.style.colorScheme, c.backgroundColor] }), [theme, theme === 'dark' ? 'rgb(22, 24, 29)' : 'rgb(255, 255, 255)'], 'colours'), 3000)
       out[`manager ${theme}`] = await audit(ui, `manager ${theme}`)
       if (process.env.SHOTS) await ui.screenshot({ path: path.join(process.env.SHOTS, `manager-${theme}.png`), fullPage: true })
       const p = await lab.open('multi-quality'), w = await lab.popup()

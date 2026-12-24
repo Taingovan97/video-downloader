@@ -21,6 +21,7 @@ $files = [ordered]@{ 'streamcatch-host.exe' = "$src\streamcatch-host.exe"; 'stre
 $ext = (Get-Item -LiteralPath "$src\extension").FullName
 Get-ChildItem -LiteralPath $ext -Recurse -File | ForEach-Object { $files['extension' + $_.FullName.Substring($ext.Length)] = $_.FullName }
 foreach ($f in 'common','doctor','uninstall','worker') { $files["scripts\$f.ps1"] = "$PSScriptRoot\$f.ps1" }
+if (Test-Path -LiteralPath "$Root\THIRD_PARTY_LICENSES.txt") { $files['THIRD_PARTY_LICENSES.txt'] = "$Root\THIRD_PARTY_LICENSES.txt" }
 if ($own) { foreach ($f in $ToolNames + 'FFMPEG-LICENSE.txt') { if (Test-Path -LiteralPath "$from\$f") { $files["tools\$f"] = "$from\$f" } } }
 # Installations of early versions have no list; their few files keep their names.
 $old = @(); $before = if (Test-Path -LiteralPath "$InstallDir\install.json") { Read-Json "$InstallDir\install.json" }
@@ -29,7 +30,7 @@ foreach ($f in $files.Keys) { if ($old -notcontains $f -and $f -notmatch '^strea
 
 if ($before) {
   Remove-Registration $InstallDir $before.hostName # otherwise Chrome could start the old helper again during the update
-  if ($before.hostName -ne $HostName) { & "$PSScriptRoot\worker.ps1" -Action Unregister -InstallDir $InstallDir }
+  if ($before.hostName -ne $HostName) { Remove-AppEntry $InstallDir $before.hostName; & "$PSScriptRoot\worker.ps1" -Action Unregister -InstallDir $InstallDir }
 }
 Stop-Hosts $InstallDir
 Stop-Worker $InstallDir
@@ -50,6 +51,7 @@ Write-Utf8 "$InstallDir\$HostName.json" (@{ name = $HostName; description = 'Str
 Write-Utf8 "$InstallDir\install.json" (@{ hostName = $HostName; extensionId = $ExtensionId; files = @(@($files.Keys) + $configs) } | ConvertTo-Json)
 New-Item -Force (Get-HostKey $HostName) | Out-Null
 Set-Item (Get-HostKey $HostName) "$InstallDir\$HostName.json"
+Add-AppEntry $InstallDir $HostName
 if ($RegisterStartup) { & "$PSScriptRoot\worker.ps1" -Action Register -InstallDir $InstallDir }
 if (-not $NoStart) { $id = Start-Worker $InstallDir; Write-Host "Worker running (PID $id)" }
 Write-Host "Installed to $InstallDir"

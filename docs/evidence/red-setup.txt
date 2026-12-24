@@ -1,0 +1,13 @@
+FAIL [setup] SETUP-06 AC-09 Window: a new installation; tools checked, everything answers, listed in Windows (9920 ms)
+Error: One step is left, in Chrome
+1. Open Chrome with the first button and go to the extensions page.
+--
+FAIL [setup] SETUP-05 Update without a new download; history stays; start at sign-in is kept, or changed in the window (227 ms)
+Error: update without a window: exit code, reused tools, sign-in entry: got [1,0,true], want [0,2,true]
+    at equal (file:///D:/Code/video-downloader/tests/lib.mjs:305:101)
+--
+[setup] 6 passed, 2 failed
+FAIL [setup] SETUP-06 One file with a checksum, a version and all parts; no paths of the build computer (1283 ms)
+Error: not one program and one package: 26807861 bytes, package 11865820
+--
+[setup] 7 passed, 1 failed
