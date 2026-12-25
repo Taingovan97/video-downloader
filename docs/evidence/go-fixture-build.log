@@ -1,22 +1,18 @@
 ?   	streamcatch/cmd/host	[no test files]
---- FAIL: TestCopyText (0.00s)
-    window_test.go:28: nothing was copied
-FAIL
-FAIL	streamcatch/cmd/setup	0.154s
+ok  	streamcatch/cmd/setup	0.050s
 ?   	streamcatch/cmd/worker	[no test files]
-ok  	streamcatch/internal/domain	0.123s
-ok  	streamcatch/internal/downloader	2.559s
-ok  	streamcatch/internal/extractor	2.812s
+ok  	streamcatch/internal/domain	0.030s
+ok  	streamcatch/internal/downloader	2.242s
+ok  	streamcatch/internal/extractor	3.694s
 ?   	streamcatch/internal/faults	[no test files]
-ok  	streamcatch/internal/host	0.065s
-ok  	streamcatch/internal/ipc	0.267s
-ok  	streamcatch/internal/media	5.262s
-ok  	streamcatch/internal/netguard	0.100s
+ok  	streamcatch/internal/host	0.027s
+ok  	streamcatch/internal/ipc	0.264s
+ok  	streamcatch/internal/media	5.219s
+ok  	streamcatch/internal/netguard	0.036s
 ?   	streamcatch/internal/platform	[no test files]
-ok  	streamcatch/internal/protocol	0.100s
-ok  	streamcatch/internal/repository	0.138s
+ok  	streamcatch/internal/protocol	0.119s
+ok  	streamcatch/internal/repository	0.078s
 ?   	streamcatch/internal/testmedia	[no test files]
-ok  	streamcatch/internal/worker	55.210s
+ok  	streamcatch/internal/worker	58.857s
 ?   	streamcatch/tests/fakeytdlp	[no test files]
 ?   	streamcatch/tests/mediacheck	[no test files]
-FAIL

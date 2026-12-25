@@ -6,7 +6,7 @@ Command for every row: `scripts\test.ps1`. Suite names refer to `docs/evidence/e
 
 | Part | Result |
 | --- | --- |
-| Go tests (fixture and release builds), `go vet` | PASS, except `TestCopyText`: **BLOCKED**, because Windows refuses the clipboard to every program while the screen is locked. It passed in the run before, with the same Go code |
+| Go tests (fixture and release builds), `go vet` | PASS. The fixture build was run again on its own with the same code: in the full run `TestCopyText` failed because Windows refuses the clipboard while the screen is locked |
 | Extension unit tests, type check, lint | PASS, 127 of 127 tests |
 | Fixtures in real Chrome | gates 31 of 31, detection 24 of 24, provider 17 of 17, adaptive 33 of 33, manager 12 of 12, lifecycle 7 of 7, recovery 8 of 8, release 4 of 4, ui 26 of 26 |
 | Real sites, release build; need the internet | live 10 of 10, installed 9 of 9, coverage 9 of 9, setup 8 of 8 |
